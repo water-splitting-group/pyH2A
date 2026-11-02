@@ -10,24 +10,28 @@ class DummyDCF:
 
     def __init__(
         self, 
-        design_output_by_year, 
-        operating_capacity_factor,
+        operation_years_relative,
+        dummy_demand, 
         power_demand_kWh_per_m3, 
         operating_time_fraction, 
-        recovery_rate
+        recovery_rate,
+        device_output,
     ):
         self.functional_unit = resolve_functional_unit('kg[H2]')
         self.inp = {
-            "Technical Operating Parameters and Specifications": {
-                "Design output by year": {
-                    "Value": design_output_by_year, 
+            "Time": {
+                "Years": {
+                    "Value": operation_years_relative,
+                    "Unit": "-",   
+                    "Processed": "Yes",                    
+                },
+            },               
+            "Purified Water Yearly Demand": {
+                "Dummy demand": {
+                    "Value": dummy_demand, 
                     "Unit": "kg",
                     "Processed": "Yes"
-                }, 
-                "Operating capacity factor": {
-                    "Value": operating_capacity_factor, 
-                    "Unit": "-",
-                }                
+                },             
             },
             "Reverse Osmosis": {
                 "Power demand": {
@@ -42,6 +46,10 @@ class DummyDCF:
                     "Value": recovery_rate,
                     "Unit": "-"
                 },
+                "Device output": {
+                    "Value": device_output,
+                    "Unit": "m3/year"
+                },                
             },
         }
         
@@ -51,17 +59,21 @@ class DummyDCF:
     [
         {
             "input": {
-                "design_output_by_year": np.array([2250.0, 2375.0]),
-                "operating_capacity_factor": 0.8,
+                "operation_years_relative": {
+                    'Operation years relative': np.arange(5, 7) 
+                },                       
+                "dummy_demand": np.array([40500.0, 42750.0]),
                 "power_demand_kWh_per_m3": 10.0,          
                 "operating_time_fraction": 1.,                  
-                "recovery_rate": 0.1,                    
+                "recovery_rate": 0.1,    
+                "device_output": 500,                
             },
             "expected": {
-                "electricity_demand_kWh": Quantity(np.array([1613.3471844103742, 
-                                                             1702.977583544284]), 
+                "electricity_demand_by_year": Quantity(np.array([4062.4544742442554, 
+                                                             4288.146389480048]), 
                                                    "kWh"),
-                "max_capacity_m3_per_hour": Quantity(0.019440383373793193, "m3/h")
+                "maximum_sea_water_processing_flowrate": Quantity(0.04895144280228365, "m3/h"),
+                "number_of_devices": Quantity(1, "-")
             },
         }
     ]
@@ -80,14 +92,20 @@ def test_reverse_osmosis_plugin(case):
     tolerance = 1e-12
 
     np.testing.assert_allclose(
-        plugin.electricity_demand_by_year.unit["J"],
-        expected["electricity_demand_kWh"].unit["J"],
+        plugin.electricity_demand_by_year.unit["kWh"],
+        expected["electricity_demand_by_year"].unit["kWh"],
         rtol=tolerance, 
         atol=tolerance
     )
 
-    assert plugin.maximum_sea_water_processing_flowrate.unit["m3/s"] == pytest.approx(
-        expected["max_capacity_m3_per_hour"].unit["m3/s"],
+    assert plugin.maximum_sea_water_processing_flowrate.unit["m3/h"] == pytest.approx(
+        expected["maximum_sea_water_processing_flowrate"].unit["m3/h"],
         abs=tolerance
     )
+
+    assert plugin.number_of_devices.unit["-"] == pytest.approx(
+        expected["number_of_devices"].unit["-"],
+        abs=tolerance
+    )
+
     
