@@ -103,12 +103,12 @@ Areal energy capacity | 32 | kWh/m2
 
 # Battery Cell Stack
 
-Name | Value | Unit 
---- | --- | --- 
-Area | 6 | m2
-Current density | 200 | A/m2
-Discharge voltage | 1.25 | V
-Lifetime | 20 | year
+Name | Value | Unit | comment
+--- | --- | --- | ---
+Area | 6.25 | m2 | 
+Current density | 800 | A/m2 | in OLCA KRA 507 we want 5 kW, from the excel of kra 495 we need 6.25 m² at 80 mA/cm² and 1 V
+Discharge voltage | 1. | V | 
+Lifetime | 20 | year | 
 
 # Battery Electrolyte
 

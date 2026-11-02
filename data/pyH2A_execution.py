@@ -129,7 +129,11 @@ def test():
 	print(Energy(285.83 * (1000./2.) * con.Avogadro, kJmol).J)
 
 def lca():
-	result = pyH2A('data/Redox_Flow_batteries/RFB_corresponding_KRA-507.md', '.')
+	#result = pyH2A('data/Redox_Flow_batteries/261001_S1_PV_Wind_RFB_Consumer_Spain.md', '.') # 137 kg/kWh these 3 are from kra 506
+	#result = pyH2A('data/Redox_Flow_batteries/261001_S1_PV_Wind_VRFB_Consumer_Spain.md', '.') # 137 kg/kWh
+	#result = pyH2A('data/Redox_Flow_batteries/261001_S2_PV_RFB_Consumer_Spain.md', '.') # 137 kg/kWh	
+	result = pyH2A('data/Redox_Flow_batteries/RFB_corresponding_KRA-507.md', '.') # 0.286 kg/kWh
+
 	lca_plugin = result.base_case.plugs['LCA_Plugin']
 	target = 'Climate change: total (excl. biogenic CO2) - Global warming potential (GWP100)'		
 	print(lca_plugin.lca_results[target])
