@@ -1,9 +1,9 @@
 # Input files to merge
 
-Name | Value
+Priority (lowest number means highest priority) | Value
 --- | ---
-Base | src/tests/e2e_lca/data/input_files/smartphone_3layer_gwp_base.md
-Defaults | pyH2A.Config~Defaults_LCA.md
+1 | src/tests/e2e_lca/data/input_files/smartphone_3layer_gwp_base.md
+2 | pyH2A.Config~Defaults_LCA.md
 
 # GT Circuit Board Input
 

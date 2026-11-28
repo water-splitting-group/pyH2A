@@ -1,9 +1,9 @@
 # Input files to merge
 
-Name | Value
+Priority (lowest number means highest priority) | Value
 --- | ---
-PV-E Base Model | src/tests/e2e_lca/data/PV_E/PV_E_TEA_LCA.md
-Default TEA + LCA | pyH2A.Config~Defaults_TEA_LCA.md
+1 | src/tests/e2e_lca/data/PV_E/PV_E_TEA_LCA.md
+2 | pyH2A.Config~Defaults_TEA_LCA.md
 
 # Dependent variable
 

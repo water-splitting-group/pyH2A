@@ -350,8 +350,12 @@ def convert_input_to_dictionary(file):
 	Notes
 	-----
 	If a ``Input files to merge`` table exists, each row's ``Value`` is treated as a
-	referenced file path. Referenced files are loaded in listed order and merged
-	into the current dictionary. Files listed first have higher priority. 
+	referenced file path. The first column (middle key) holds the integer priority of
+	the referenced file, with the lowest number having the highest priority: 1 is the
+	highest priority, 2 the second highest, and so on. The column header states this
+	convention: ``Priority (lowest number means highest priority)``. Referenced files
+	are merged into the current dictionary in order of priority. The main input file
+	has priority over all referenced files.
 
 	Only first-level references from the main input file are resolved. Nested
 	``Input files to merge`` tables inside referenced files are not followed.
@@ -362,7 +366,7 @@ def convert_input_to_dictionary(file):
 
 	if 'Input files to merge' in inp:
 
-		for _, row in inp['Input files to merge'].items():
+		for _, row in sorted(inp['Input files to merge'].items(), key = lambda item: int(item[0])):
 			raw_file = row['Value']
 			inp_file = convert_file_to_dictionary(file_import(raw_file, mode = 'r'))
 			inp = merge(inp_file, inp)

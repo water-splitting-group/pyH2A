@@ -1,8 +1,8 @@
 # Input files to merge
 
-Name | Value
+Priority (lowest number means highest priority) | Value
 --- | ---
-Defaults | pyH2A.Config~Defaults_LCA.md
+1 | pyH2A.Config~Defaults_LCA.md
 
 # Functional Unit
 

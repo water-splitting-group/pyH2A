@@ -30,7 +30,7 @@ At a high level, the method performs these steps:
 
    - The input file passed as the ``file`` argument has the highest priority.
    - Referenced input files have lower priority than the file that references them.
-   - Within the ``Input files to merge`` table, priority decreases from top to bottom.
+   - Within the ``Input files to merge`` table, the number in the first column sets the priority: the lowest number has the highest priority (``1`` highest, ``2`` second highest, and so on).
 
 5. When the same value is defined in multiple files, the value from the higher-priority input overrides the value from the lower-priority input.
 
@@ -137,15 +137,19 @@ To merge additional files, include this table in your main input file:
 
 	# Input files to merge
 
-	Name | Value
+	Priority (lowest number means highest priority) | Value
 	--- | ---
-	Layer 1 | ./override_level_1.md
-	Layer 2 | ./override_level_2.md
+	1 | ./override_level_1.md
+	2 | ./override_level_2.md
+
+The first column holds the priority of each file as an integer. As its header states, the
+lowest number has the highest priority: ``1`` is the highest priority, ``2`` the second highest,
+and so on. The rows can be listed in any order, but each priority number must be unique.
 
 Merge priority (high to low) for this example:
 1. Main input file
-2. ``Layer 1`` file.
-3. ``Layer 2`` file.
+2. ``override_level_1.md`` (priority ``1``).
+3. ``override_level_2.md`` (priority ``2``).
 4. Default file
 
 

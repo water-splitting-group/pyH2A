@@ -1,9 +1,9 @@
 # Input files to merge
 
-Name | Value
+Priority (lowest number means highest priority) | Value
 --- | ---
-File A | src/tests/end_to_end/PEC_Base_test.md
-Default TEA | pyH2A.Config~Defaults_TEA.md
+1 | src/tests/end_to_end/PEC_Base_test.md
+2 | pyH2A.Config~Defaults_TEA.md
 
 # Solar Concentrator
 

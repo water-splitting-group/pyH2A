@@ -1,8 +1,8 @@
 # Input files to merge
 
-Name | Value
+Priority (lowest number means highest priority) | Value
 --- | ---
-Missing | ./does_not_exist.md
+1 | ./does_not_exist.md
 
 # Process
 
