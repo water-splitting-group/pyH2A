@@ -34,7 +34,7 @@ def test_processed_bottom_keys():
 
 def test_no_double_processing():
     '''A bottom key which is read via a path before it is resolved itself is only processed once
-    (its path multiplier is only applied once).'''
+    (its path multiplier is only applied once) and is stored as a Quantity.'''
 
     dcf = Inp_Wrapper({
         'Factor': {'Row': {'Value': 2, 'Unit': '-'}},
@@ -45,6 +45,8 @@ def test_no_double_processing():
 
     # "Reader" is resolved first (processing "Target" by reading it via a path), "Target" afterwards
     reader = input_resolver_function({'Reader': {'Row': row_dict}}, dcf, 'Plugin_1')
+    check_dicts(dcf.inp['Target']['Row'], {'Value': Quantity(20, '-'), 'Unit': '-', 'Path': '{Factor > Row > Value, -}',
+                                           'Former Value': 10, 'Processed': {'Value'}})  # stored as Quantity
     target = input_resolver_function({'Target': {'Row': row_dict}}, dcf, 'Plugin_2')
 
     check_dicts(reader, {'Reader': {'Row': {'Value': Quantity(20, '-')}}})

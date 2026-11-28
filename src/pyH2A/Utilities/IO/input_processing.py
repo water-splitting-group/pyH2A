@@ -3,7 +3,7 @@ import numpy as np
 import numbers
 
 from pyH2A.Utilities.Unit_Handler import Quantity
-from pyH2A.Utilities.input_modification import parse_parameter, get_by_path, num
+from pyH2A.Utilities.input_modification import parse_parameter, get_by_path, num, insert, Inp_Wrapper
 from pyH2A.Utilities.constants import (VALUE_KEY, 
 									   UNIT_KEY, 
 									   PATH_KEY_INPUT,
@@ -155,7 +155,7 @@ def identify_bottom_keys(row_dict,
 
 def create_quantity_from_user_input_and_insert(dictionary, parsed_path):
 	'''
-	Creating quantity from user input  
+	Creating quantity from user input and inserting it at the path location (in place of the numerical value)
 	'''
 
 	# Obtain bottom keys for the given path to identify value, unit and path keys
@@ -177,8 +177,10 @@ def create_quantity_from_user_input_and_insert(dictionary, parsed_path):
 	# Retrieving the unit found at the path location
 	unit = dictionary[parsed_path[0]][parsed_path[1]][keys['Unit']]
 
-	# Creating quantity object
+	# Creating quantity object and inserting it in place of the numerical value
 	quantity = Quantity(value, unit)
+	insert(Inp_Wrapper(dictionary), *parsed_path, quantity, __name__,
+		   print_info = False, insert_path = False)
 
 	return quantity
 
@@ -193,7 +195,7 @@ def process_path(dictionary,
     and return the value in the requested unit.
 
     If the value at the path location is not a Quantity object but numerical, process_input is called and a Quantity 
-    object is created.
+    object is created (which replaces the numerical value at the path location).
 
     If the value at the path location is not numerical, it is simply returned.
     
