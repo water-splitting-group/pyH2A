@@ -22,7 +22,7 @@ class DummyDCF:
                 "Years": {
                     "Value": plant_years_relative,
                     "Unit": "-",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
 
@@ -38,7 +38,7 @@ class DummyDCF:
                 "Inflation factor full": {
                     "Value": inflation_factor,
                     "Unit": "-",
-                    "Processed": "Yes",                                        
+                    "Processed": {"Value"},                                        
                 },                
             },                              
             "Planned Replacement": {

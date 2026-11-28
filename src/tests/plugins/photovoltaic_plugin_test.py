@@ -22,14 +22,14 @@ class DummyDCF:
                 "Years": {
                     "Value": operation_years_relative,
                     "Unit": "-",   
-                    "Processed": "Yes",                    
+                    "Processed": {"Value"},                    
                 },
             },                   
             "Irradiation Used": {
                 "Data": {
                     "Value": irradiation_hourly.flatten(), 
                     "Unit": "kWh/m2",
-                    "Processed": "Yes"
+                    "Processed": {"Value"}
                 }
             },
             "Photovoltaic": {

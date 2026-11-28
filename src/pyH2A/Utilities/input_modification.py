@@ -8,6 +8,7 @@ import numpy as np
 
 from pyH2A.Utilities.Unit_Handler import Quantity
 from pyH2A.Utilities.Unit_Handler.config import DIMENSIONS
+from pyH2A.Utilities.constants import PROCESSED_KEY
 
 def import_plugin(plugin_name, plugin_module):
 	'''Importing module.
@@ -421,7 +422,7 @@ def insert(class_object, top_key, middle_key, bottom_key, value, name,
 	print_info : bool, optional
 		Flag to control if information on action of ``insert()`` is printed.
 	add_processed : bool, optional
-		Flag to control if 'Processed' key is added.
+		Flag to control if `bottom_key` is added to the set of processed bottom keys (stored under 'Processed' key).
 	insert_path : bool, optional
 		Flag to control if 'Path' key is added.
 	path_key : str, optional
@@ -463,7 +464,7 @@ def insert(class_object, top_key, middle_key, bottom_key, value, name,
 			if print_info is True: print("'{0}' is being created by {1}".format(top_key, name))
 
 	if add_processed is True:
-		class_object.inp[top_key][middle_key]['Processed'] = 'Yes'
+		class_object.inp[top_key][middle_key].setdefault(PROCESSED_KEY, set()).add(bottom_key)
 
 def parse_parameter(key, delimiter = '>'):
 	'''Provided `key` is split at delimiter(s) and returned as cleaned array'''

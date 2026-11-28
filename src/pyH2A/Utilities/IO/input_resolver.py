@@ -22,7 +22,8 @@ from pyH2A.Utilities.constants import (WILDCARD_MARKER,
                                        BOUNDS_KEY,
                                        DIMENSION_KEY,
                                        OPTIONS_KEY,
-                                       PATH_KEY)
+                                       PATH_KEY,
+                                       PROCESSED_KEY)
 
 def _get_specification_and_retrieved_value(top_key, 
                                            middle_key, 
@@ -397,7 +398,7 @@ def row_resolver_function(top_key, middle_key, row_dict, dcf_class):
     Resolve a single row in a table using its specification.
 
     This function handles optional rows, resolves each bottom-level entry,
-    and marks the row as processed in `dcf_class.inp`. 
+    and marks the resolved bottom keys as processed in `dcf_class.inp`.
     Decision between resolving values with units or simply values
 
     Parameters
@@ -460,8 +461,8 @@ def row_resolver_function(top_key, middle_key, row_dict, dcf_class):
         else:
             raise ValueError(f"Unexpected number of keys in bottom_key_group: {bottom_key_group}")
         
-    # Explicitly mark the middle key as Processed now that all bottom keys are handled
-    dcf_class.inp[top_key][middle_key]['Processed'] = 'Yes'    
+    # Explicitly mark the resolved bottom keys as processed now that all bottom keys are handled
+    dcf_class.inp[top_key][middle_key].setdefault(PROCESSED_KEY, set()).update(resolved_row)
 
     return resolved_row
 

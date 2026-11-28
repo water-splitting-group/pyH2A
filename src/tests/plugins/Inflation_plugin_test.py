@@ -39,7 +39,7 @@ class DummyDCF:
                 "Years": {
                     "Value": time_dict, 
                     "Unit": "-", 
-                    "Processed": "Yes",                      
+                    "Processed": {"Value"},                      
                 },
             },
         }

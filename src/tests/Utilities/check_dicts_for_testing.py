@@ -42,6 +42,10 @@ def check_dicts(actual, expected, tolerance=1e-12, path=""):
         elif isinstance(expected[key], str):
             assert actual[key] == expected[key], f"String mismatch at {current_path}: {actual[key]} != {expected[key]}"
 
+        # Check that sets (e.g. set of processed bottom keys) are identical
+        elif isinstance(expected[key], set):
+            assert actual[key] == expected[key], f"Set mismatch at {current_path}: {actual[key]} != {expected[key]}"
+
         elif isinstance(expected[key], (int, float)):
             assert actual[key] == pytest.approx(expected[key], abs=tolerance), \
                 f"Numeric mismatch at {current_path}: {actual[key]} != {expected[key]}"

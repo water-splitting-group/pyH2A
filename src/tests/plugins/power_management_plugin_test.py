@@ -23,19 +23,19 @@ class DummyDCF:
                 "Years": {
                     "Value": operation_years_ones,
                     "Unit": "-",   
-                    "Processed": "Yes",                    
+                    "Processed": {"Value"},                    
                 },
             },               
             "Power Generation": {
                 "Available energy (daily)": {
                     "Value": available_daily,
                     "Unit": "kWh",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
                 "Stored energy (daily)": {
                     "Value": stored_daily,
                     "Unit": "kWh",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
             "Power Consumption": {
@@ -43,7 +43,7 @@ class DummyDCF:
                     "Value": power_consumption["value"],
                     "Type": power_consumption["type"],
                     "Unit": "kWh",
-                    "Processed": "Yes",
+                    "Processed": {"Value", "Type"},
                 },
             },
             "Grid Electricity": {

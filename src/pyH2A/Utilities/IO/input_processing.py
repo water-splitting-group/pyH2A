@@ -11,6 +11,7 @@ from pyH2A.Utilities.constants import (VALUE_KEY,
 									   UNIT_SUFFIX, 
 									   PATH_SUFFIX,
 									   SPECIAL_BOTTOM_KEYS,
+                                       PROCESSED_KEY,
                                        CELL_DELIMITER,
                                        EMPTY_CELL_PLACEHOLDER)
 
@@ -22,12 +23,13 @@ def is_numerical(value):
     else:
          return False
 
-def is_processed(dictionary, top_key, middle_key):
-    '''Check if a middle_key has been processed or not. Returns True if it has been processed, False otherwise.'''
+def is_processed(dictionary, top_key, middle_key, bottom_key):
+    '''Check if a bottom_key has been processed or not (i.e. if it is in the set of processed bottom keys
+    stored at the middle_key level). Returns True if it has been processed, False otherwise.'''
 
-    processed = dictionary[top_key][middle_key].get('Processed', None)
+    processed = dictionary[top_key][middle_key].get(PROCESSED_KEY, set())
 
-    if processed == 'Yes':
+    if bottom_key in processed:
         return True
     else:
         return False
@@ -335,8 +337,8 @@ def process_input(dictionary,
                          middle_key,
                          bottom_key,)
 
-    # If "Processed" exists, no further processing should be performed
-    if is_processed(dictionary, top_key, middle_key):
+    # If bottom_key has already been processed, no further processing should be performed
+    if is_processed(dictionary, top_key, middle_key, bottom_key):
         return value
 
     # If value is a Quantity, dict or str, it cannot be multiplied, thus no further processing is needed
