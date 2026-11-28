@@ -118,10 +118,17 @@ Edge Cases and Common Problems
 
 Paths and Referencing
 ---------------------
-The resolver natively supports pointing inputs toward other input components using the path definition natively implemented in pyH2A. 
-* **Important Tip regarding Paths and Units**: 
-  When a ``Path`` (or ``{Prefix}_Path``) references an **unprocessed** input (direct user input), the *Unit defined at the reference destination* must be the **exact same unit** as defined for the user input.
-  However, if a path string references **processed** input (input already resolved by a plugin or inserted as plugin output), it implies the value target has already been converted into a base ``Quantity``. **Therefore, any path referencing processed parameters must explicitly use the overarching physical default BASE UNIT (e.g. `'kg'`, `'J'`, base SI variations) to avoid duplicate unit multiplication or dimension mismatch errors.** You can view ``process_input()`` in ``pyH2A.Utilities.input_modification`` for internal path behavior.
+The resolver natively supports pointing inputs toward other input components using the path definition natively implemented in pyH2A.
+
+* **Important Tip regarding Paths and Units**:
+  The unit in a path (``{Table > Row > Key, unit}``) is the unit in which the referenced value is returned. The value is converted to this unit whether the target is plain user input (interpreted in the unit of its own row) or already a ``Quantity``, so any unit of the same dimension can be used (a different dimension raises an error).
+
+  The returned number is then read in the unit of the referencing row (its ``Unit`` or ``{Prefix}_Unit`` column), and the two units are not checked against each other: ``Value = {Source > Power > Value, kW}`` with ``Unit = W`` silently yields a value 1000 times too small. For a path used as a multiplier (``Path`` or ``{Prefix}_Path``), the unit of the row must match the product of the unit of its value and the unit of the path.
+* Paths to non-numerical values (strings, dictionaries) must use the unit ``-``, no conversion takes place.
+* A numerical target needs a unit column (``Unit`` or ``{Prefix}_Unit``) in its row, otherwise resolving the path fails with a ``KeyError`` for ``'Unit'``.
+* Reference labels in the unit of a path must either match those of the target or be omitted (e.g. ``kg[CO2]`` cannot be requested from a value in ``kg[H2]``, while ``kg`` can).
+
+Paths are resolved by ``process_path()`` in ``pyH2A.Utilities.IO.input_processing``.
 
 Missing Optional Modifiers
 --------------------------
