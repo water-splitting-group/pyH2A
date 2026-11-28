@@ -330,6 +330,9 @@ def process_input(dictionary,
 
     If the values has changed due to the processing, the dictionary is updated with the new value and the former value 
     is stored under a new key "Former {bottom_key}".
+
+    bottom_key is then added to the set of processed bottom keys, so that it is not processed again
+    (e.g. if it is first read via a path and later resolved itself, the multiplier is only applied once).
     '''
 
     value = process_cell(dictionary, 
@@ -379,6 +382,9 @@ def process_input(dictionary,
         former_bottom_key = 'Former ' + bottom_key 
         dictionary[top_key][middle_key][former_bottom_key] = dictionary[top_key][middle_key][bottom_key]
         dictionary[top_key][middle_key][bottom_key] = value  # setting dictionary entry to obtained value
+
+    # Mark bottom_key as processed, so that no further processing is performed on it
+    dictionary[top_key][middle_key].setdefault(PROCESSED_KEY, set()).add(bottom_key)
 
     return value
 
@@ -487,7 +493,7 @@ if __name__ == "__main__":
                 'Bag number': {
                     'Value': '{New entry > Value > Value, USD} * 2', 
                     'Unit': '-',
-                    'Processed': 'No',
+                    'Processed': set(),
                 }
             },  
 
@@ -495,7 +501,7 @@ if __name__ == "__main__":
             #     'Bag number': {
             #         'Value': '{Bag - Other Variable Operating Cost > Disposal > Value, MJ} * 2', 
             #         'Unit': '-',
-            #         'Processed': 'No',
+            #         'Processed': set(),
             #     }
             # }, 
 
@@ -530,14 +536,14 @@ if __name__ == "__main__":
                         '2024': np.array([500., 350., 450.])
                     }, 
                     'Unit': 'kWh',                    
-                    'Processed': 'Yes'
+                    'Processed': {'Value'}
                 },
                 'Stored Power': {
                     'Value': {
                         '2025': 200., '2024': 250.
                     }, 
                     'Unit': 'kWh',
-                    'Processed': 'Yes',
+                    'Processed': {'Value'},
                     }
                 },
                 
@@ -547,13 +553,13 @@ if __name__ == "__main__":
                     'Value': np.array([100., 120., 110.]),
                     'Type': 'on demand',
                     'Unit': 'kWh',
-                    'Processed': 'Yes'
+                    'Processed': {'Value', 'Type'}
                 },
                 'Another mid key': {
                     'Value': np.array([50., 40., 60.]), 
                     'Type': 'flexible',
                     'Unit': 'kWh',
-                    'Processed': 'Yes'
+                    'Processed': {'Value', 'Type'}
                 },
             }, 
             
@@ -562,7 +568,7 @@ if __name__ == "__main__":
                 'Maintenance': {
                     'Value': 12.5, 
                     'Unit': 'USD',
-                    'Processed': 'Yes',
+                    'Processed': {'Value'},
                 },
                 'lubrication':  {
                     'Value': 8.2, 
@@ -574,7 +580,7 @@ if __name__ == "__main__":
                 'Lubrication': {
                     'Value': np.array([1.3, 1.2, 1.1]),
                     'Unit': 'USD',
-                    'Processed': 'Yes'
+                    'Processed': {'Value'}
                 },
                 'Electricity': {
                     'Value': 2.2, 
@@ -621,21 +627,21 @@ if __name__ == "__main__":
                 'Other Data': {
                     'Value': np.array([1., 2., 3.]),
                     'Unit': 'J/m2',
-                    'Processed': 'Yes',
+                    'Processed': {'Value'},
                 },
                 'Only String': {
                     'Value': 'Just a string',
                 },
                 'Quantity object': {
                     'Value': Quantity(np.array([1., 2., 3.]), 'J/m2'),
-                    'Processed': 'Yes',
+                    'Processed': {'Value'},
                 }
             },
 
             'Quantity Path Testing': {
                 'Electrolyzer power': { 
                     'Value': Quantity(100, 'kW'),
-                    'Processed': 'Yes',
+                    'Processed': {'Value'},
                 },
                 'PV power': {
                     'Value': 1.5,

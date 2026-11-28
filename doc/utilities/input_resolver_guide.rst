@@ -121,7 +121,7 @@ Paths and Referencing
 The resolver natively supports pointing inputs toward other input components using the path definition natively implemented in pyH2A. 
 * **Important Tip regarding Paths and Units**: 
   When a ``Path`` (or ``{Prefix}_Path``) references an **unprocessed** input (direct user input), the *Unit defined at the reference destination* must be the **exact same unit** as defined for the user input.
-  However, if a path string references **processed** input (the referenced bottom key is contained in the ``'Processed'`` set of its row in the background data, e.g. ``'Processed': {'Value'}``), it implies the value target has already been converted into a base ``Quantity``. **Therefore, any path referencing processed parameters must explicitly use the overarching physical default BASE UNIT (e.g. `'kg'`, `'J'`, base SI variations) to avoid duplicate unit multiplication or dimension mismatch errors.** You can view ``process_input()`` in ``pyH2A.Utilities.input_modification`` for internal path behavior.
+  However, if a path string references **processed** input (input already resolved by a plugin or inserted as plugin output), it implies the value target has already been converted into a base ``Quantity``. **Therefore, any path referencing processed parameters must explicitly use the overarching physical default BASE UNIT (e.g. `'kg'`, `'J'`, base SI variations) to avoid duplicate unit multiplication or dimension mismatch errors.** You can view ``process_input()`` in ``pyH2A.Utilities.input_modification`` for internal path behavior.
 
 Missing Optional Modifiers
 --------------------------

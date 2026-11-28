@@ -1,5 +1,6 @@
 from pyH2A.Utilities.IO import input_resolver_function
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
+from pyH2A.Utilities.input_modification import Inp_Wrapper
 
 from tests.Utilities.Input_Resolver.input_resolver_test_data import DummyDCF, input_dict, input_dict_resolved
 from tests.Utilities.check_dicts_for_testing import check_dicts
@@ -31,6 +32,25 @@ def test_processed_bottom_keys():
     check_dicts(actual['Utilities']['Water'], expected_water)
     assert dummy_dcf.inp['Utilities']['Water']['Processed'] == {'Usage_Value', 'Cost_Value', 'Type'}
 
+def test_no_double_processing():
+    '''A bottom key which is read via a path before it is resolved itself is only processed once
+    (its path multiplier is only applied once).'''
+
+    dcf = Inp_Wrapper({
+        'Factor': {'Row': {'Value': 2, 'Unit': '-'}},
+        'Target': {'Row': {'Value': 10, 'Unit': '-', 'Path': '{Factor > Row > Value, -}'}},
+        'Reader': {'Row': {'Value': '{Target > Row > Value, -}', 'Unit': '-'}},
+    })
+    row_dict = {'Value': {'type': {float, int}}, 'Unit': {'dimension': 'dimensionless'}}
+
+    # "Reader" is resolved first (processing "Target" by reading it via a path), "Target" afterwards
+    reader = input_resolver_function({'Reader': {'Row': row_dict}}, dcf, 'Plugin_1')
+    target = input_resolver_function({'Target': {'Row': row_dict}}, dcf, 'Plugin_2')
+
+    check_dicts(reader, {'Reader': {'Row': {'Value': Quantity(20, '-')}}})
+    check_dicts(target, {'Target': {'Row': {'Value': Quantity(20, '-')}}})
+
 if __name__ == "__main__":
     test_input_resolver()
     test_processed_bottom_keys()
+    test_no_double_processing()

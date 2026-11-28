@@ -329,7 +329,8 @@ def test_plugin_IO():
 
 def test_check_processing(capsys):
     '''Checking that only bottom keys which have not been processed are reported by check_processing
-    (bottom keys which need no processing, e.g. units, paths or comments, are exempted).'''
+    (bottom keys which need no processing, e.g. units, paths or comments, are exempted). Inputs which
+    are only read via paths (e.g. "Layer 1 Unprocessed Input") are processed and hence not reported.'''
 
     pyH2A('src/tests/end_to_end/Testing_Plugin_IO.md',
           'src/tests/end_to_end/')
@@ -337,9 +338,7 @@ def test_check_processing(capsys):
     warnings = [line for line in capsys.readouterr().out.splitlines() if line.startswith('Warning')]
 
     assert warnings == [
-        'Warning: "Simple Unprocessed Input - read by Plugin B > Energy density > Value" has not been processed',
-        'Warning: "Layer 1 Unprocessed Input > Layer 1 Test > Value" has not been processed',
-        'Warning: "Layer 2 Unprocessed Input > Layer 2 Test > Usage_Value" has not been processed',
+        'Warning: "Unused Input - not read by any plugin > Unused entry > Value" has not been processed',
     ]
 
 if __name__ == '__main__':
