@@ -95,8 +95,8 @@ def process_parameters(parameters_inp : dict,
     whole_inp : dict
         Complete input dictionary, used to retrieve the base values of the parameters.
     keys : list of str, optional
-        Keys which have to be present in the rows. If 'Type' or 'File index' are included,
-        they are stored as well.
+        Keys which have to be present in the rows. If 'Type' is included, it is stored
+        as well.
 
     Returns
     -------
@@ -105,7 +105,7 @@ def process_parameters(parameters_inp : dict,
         ('Parameter', list of keys), sorted value range ('Values', ndarray), reference value
         ('Reference'), limit value ('Limit', the value of the range which is not the reference),
         column index ('Index') and position in the table ('Input Index'), as well as 'Type'
-        and 'File index' if requested.
+        if requested.
 
     Raises
     ------
@@ -154,9 +154,6 @@ def process_parameters(parameters_inp : dict,
 
         if 'Type' in keys:
             parameters[key]['Type'] = parameters_inp[key]['Type']
-
-        if 'File index' in keys:
-            parameters[key]['File index'] = parameters_inp[key]['File index']
         
     return parameters
 

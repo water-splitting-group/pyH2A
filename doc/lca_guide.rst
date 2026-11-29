@@ -344,16 +344,16 @@ collects the chosen impact category in the given unit:
 	--- | ---
 	Samples | 50000
 	Random seed | 2026
-	Output File | examples/LCA_example/Monte_Carlo_Output.csv
+	Output File | examples/LCA_example/Monte_Carlo_Output.npz
 
 	# Parameters - Monte_Carlo_Analysis
 
-	Name | Parameter path | Type | Values | File index | Comment
-	--- | --- | --- | --- | --- | ---
-	PV efficiency / - | Photovoltaic > Efficiency > Value | value | Base; 0.3 | 0 | PV module efficiency uncertainty range.
-	Battery energy density / kWh/kg[battery] | Battery > Energy density > Value | value | Base; 0.25 | 1 | Battery specific energy uncertainty range.
-	Electrolyzer efficiency / kg[H2]/kWh[electricity] | Electrolyzer > Hydrogen yield per unit energy > Value | value | Base; 0.022 | 2 | Electrolyzer efficiency uncertainty range.
-	Reverse osmosis recovery rate / - | Reverse Osmosis > Recovery rate > Value | value | Base; 80% | 3 | Reverse osmosis recovery range.
+	Name | Parameter path | Type | Values | Comment
+	--- | --- | --- | --- | ---
+	PV efficiency / - | Photovoltaic > Efficiency > Value | value | Base; 0.3 | PV module efficiency uncertainty range.
+	Battery energy density / kWh/kg[battery] | Battery > Energy density > Value | value | Base; 0.25 | Battery specific energy uncertainty range.
+	Electrolyzer efficiency / kg[H2]/kWh[electricity] | Electrolyzer > Hydrogen yield per unit energy > Value | value | Base; 0.022 | Electrolyzer efficiency uncertainty range.
+	Reverse osmosis recovery rate / - | Reverse Osmosis > Recovery rate > Value | value | Base; 80% | Reverse osmosis recovery range.
 
 
 Access LCA results

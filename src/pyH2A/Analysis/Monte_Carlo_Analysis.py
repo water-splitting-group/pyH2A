@@ -1,7 +1,7 @@
 import os
 import concurrent.futures 
 import copy
-from pathlib import Path
+from datetime import datetime
 from timeit import default_timer as timer
 import numpy as np
 from scipy.signal import savgol_filter
@@ -11,16 +11,13 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 from matplotlib.transforms import Bbox
 
+from pyH2A import __version__
 from pyH2A.Utilities.IO import input_resolver_function
-from pyH2A.Utilities.IO.input_processing import parse_parameter_to_array
 
 from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
-                                                parse_parameter, 
                                                 deep_get,
 												get_by_path, 
 												set_by_path, 
-												read_textfile, 
-												file_import, 
 												reverse_parameter_to_string,
 												Inp_Wrapper)
 
@@ -247,18 +244,19 @@ class Monte_Carlo_Analysis:
 		Number of samples for Monte Carlo analysis.
 	Monte_Carlo_Analysis > Random seed > Value : int, optional
 		Seed for the random number generator used to sample the parameter values. With a seed,
-		the samples (and hence the results) are reproducible. Without a seed, they differ
-		between runs.
+		the samples (and hence the results) are reproducible. Without a seed, a random seed is
+		drawn, so that the samples differ between runs. The seed is stored in the results file.
 	Monte_Carlo_Analysis > Output File > Value : str, optional
-		Path to location where output file containing Monte Carlo analysis
+		Path to location where output file (NumPy ".npz" file) containing Monte Carlo analysis
 		results should be saved.
 	Monte_Carlo_Analysis > Input File > Value : str, optional
-		Path to location of file containing Monte Carlo analysis results that
-		should be read (instead of performing the Monte Carlo analysis).
+		Path to location of file (".npz" file written via `Output File`) containing Monte Carlo
+		analysis results that should be read (instead of performing the Monte Carlo analysis).
 	Parameters - Monte_Carlo_Analysis > [...] > Parameter path : str
 		Path to parameter in input file (top key > middle key > bottom key format, without braces
 		and unit, e.g. Photovoltaic > Efficiency > Value). The row name is the display name of
-		the parameter, e.g. used for axis labels.
+		the parameter, e.g. used for axis labels. Results read via `Input File` are matched with
+		the parameters by their path, so that parameters can be renamed and reordered.
 	Parameters - Monte_Carlo_Analysis > [...] > Type : str
 		Type of parameter values. If `Type` is 'value', provided values are
 		used as is. If `Type` is 'factor', provided values are multiplied 
@@ -269,13 +267,6 @@ class Monte_Carlo_Analysis:
 		'Base' or 'Reference' can be used to retrieve base value of parameter in input file
 		as one of the values. E.g. 'Base; 20%'. For parameters of type 'factor', the base
 		value is a factor of 1 (e.g. '1; 1.5').
-	Parameters - Monte_Carlo_Analysis > [...] > File index : int
-		Column position of the parameter in the results file read via `Input File`. Parameters
-		are matched with the columns of the results file by name. Parameters whose name differs
-		from the one in the results file are matched by `File index` instead. This mapping
-		allows for changing the display name and position of a parameter in the
-		`Parameters - Monte_Carlo_Analysis` analysis table and still ensure correct mapping
-		of the read results.
 
 	Attributes
 	----------
@@ -290,6 +281,8 @@ class Monte_Carlo_Analysis:
 		parameter given by its 'Index') and the value of the dependent variable (last column).
 	target_range : ndarray
 		Target range of the dependent variable.
+	random_seed : int
+		Seed of the random number generator with which the samples were drawn.
 	target_price_data : ndarray
 		Rows of `results` within the target range, sorted by the dependent variable.
 	distances : ndarray
@@ -350,21 +343,22 @@ class Monte_Carlo_Analysis:
 					},
 					'optional': True,
 					'description': 'Seed for the random number generator used to sample the parameter values. '
-									'With a seed, the samples (and hence the results) are reproducible.'
+									'With a seed, the samples (and hence the results) are reproducible. Without a seed, '
+									'a random seed is drawn. The seed is stored in the results file.'
 				},
 				'Output File': {
 					'Value': {
 						'type': {str}
 					},
 					'optional': True,
-					'description': 'Path to location where output file containing newly computed Monte Carlo analysis results should be saved.'
+					'description': 'Path to location where output file (NumPy ".npz" file) containing newly computed Monte Carlo analysis results should be saved.'
 				},
 				'Input File': {
 					'Value': {
 						'type': {str}
 					},
 					'optional': True,
-					'description': 'Path to location of input file containing already computed Monte Carlo analysis results. '
+					'description': 'Path to location of input file (".npz" file written via "Output File") containing already computed Monte Carlo analysis results. '
 									'If specified, these results are read instead of performing the Monte Carlo analysis.'
 				}
 			},
@@ -379,9 +373,6 @@ class Monte_Carlo_Analysis:
 					'Values': {
 						'type': {str},
 					},
-					'File index': {
-						'type': {int},
-					},
 					'description': 'The parameters to be varied in the Monte Carlo analysis. '
 								   '"Parameter path": The path to the parameter in the input file is specified (without braces and units '
 							       'since the parameter is adjusted directly in place). '
@@ -391,10 +382,8 @@ class Monte_Carlo_Analysis:
 								   '"Values": value range for parameter in Monte Carlo analysis. Specified in following format: upper limit; lower limit '
 								   '(order is irrelevant). Instead of actual values, "Base" or "Reference" can be used to retrieve base value of parameter '
 								   'in input file as one of the values. E.g. "Base; 20%". For parameters of type "factor", the base value is a factor of 1 (e.g. "1; 1.5"). '
-								   '"File index": If Monte Carlo results are read from a provided input file, parameters whose name differs from the one '
-								   'in that file are matched by their `File index`, the column position of each parameter in the read input file. This mapping allows for changing the '
-								   'display name and position of a parameter in the `Parameters - Monte_Carlo_Analysis` analysis table and '
-								   'still ensure correct mapping of the read results.'
+								   'If Monte Carlo results are read from a provided input file, they are matched with the parameters by "Parameter path", '
+								   'so that the display name and position of a parameter in the `Parameters - Monte_Carlo_Analysis` analysis table can be changed.'
 
 			}
 		}
@@ -426,6 +415,7 @@ class Monte_Carlo_Analysis:
 		inp = convert_input_to_dictionary(input_file)
 		self.inp_resolved = input_resolver_function(self.input_dict, Inp_Wrapper(inp), 'Monte_Carlo_Analysis')
 		self.inp = inp # used for further model evaluations, e.g. by `target_price_2D_region()`
+		self.input_file = input_file
 
 		# Set color and display name for plotting (based on 'Display Parameters' table in input file, if specified)
 		self.color = deep_get(inp, 'Display Parameters', 'Color', 'Value', default = 'darkgreen')
@@ -436,7 +426,7 @@ class Monte_Carlo_Analysis:
 		self.target_range = self.dependent_variable['Target range']
 		self.parameters = process_parameters(self.inp_resolved['Parameters - Monte_Carlo_Analysis'],
 		                                     inp,
-											 keys = ['Parameter path', 'Values', 'Type', 'File index'])
+											 keys = ['Parameter path', 'Values', 'Type'])
 
 		# If 'Input File' is specified in Monte_Carlo_Analysis table of input file, read provided file containing
 		# Monte Carlo results
@@ -474,14 +464,19 @@ class Monte_Carlo_Analysis:
 		Notes
 		-----
 		Values are drawn with :func:`numpy.random.default_rng`, seeded with
-		'Monte_Carlo_Analysis > Random seed > Value' (if specified, otherwise with fresh entropy).
+		'Monte_Carlo_Analysis > Random seed > Value' (if specified, otherwise with a randomly
+		drawn seed), which is stored in `self.random_seed`.
 		For each parameter (in the order of the parameters table), all samples are drawn at once,
 		so that a given seed always results in the same parameter values.
 		'''
 
 		samples = self.inp_resolved['Monte_Carlo_Analysis']['Samples']['Value']
-		seed = deep_get(self.inp_resolved, 'Monte_Carlo_Analysis', 'Random seed', 'Value')
-		random_generator = np.random.default_rng(seed)
+		self.random_seed = deep_get(self.inp_resolved, 'Monte_Carlo_Analysis', 'Random seed', 'Value')
+
+		if self.random_seed is None:
+			self.random_seed = int(np.random.default_rng().integers(2**63))
+
+		random_generator = np.random.default_rng(self.random_seed)
 
 		number_parameters = len(self.parameters)
 		values = np.empty((samples, number_parameters))
@@ -592,8 +587,8 @@ class Monte_Carlo_Analysis:
 		end = timer()
 		print('Time Monte Carlo Multi:', end - start)
 
-	def results_header_entries(self, parameter):
-		'''Header entries of a parameter in the results file.
+	def results_file_entries(self, parameter):
+		'''Path, type and value range of a parameter, as stored in the results file.
 
 		Parameters
 		----------
@@ -602,49 +597,42 @@ class Monte_Carlo_Analysis:
 
 		Returns
 		-------
-		list of str
+		list
 			Path (top key > middle key > bottom key), type and value range
-			(lower value; upper value) of the parameter.
+			(list of lower and upper value) of the parameter.
 		'''
 
 		return [reverse_parameter_to_string(parameter['Parameter']),
-				str(parameter['Type']),
-				'; '.join(str(float(value)) for value in parameter['Values'])]
+				parameter['Type'],
+				parameter['Values'].tolist()]
 
 	def save_results(self, file_name):
-		'''Results of Monte Carlo simulation are saved in `file_name` and a 
-		formatted header is added. Contains name, parameter path, type and values range 
-		from `self.parameters`.
+		'''Results of Monte Carlo simulation are saved in `file_name` (NumPy ".npz" file),
+		together with name, parameter path, type and values range from `self.parameters`.
 
 		Parameters
 		----------
 		file_name : str
-			Path to the results file.
+			Path to the results file (NumPy appends ".npz" if missing).
 
 		Notes
 		-----
-		`self.results` is saved as tab separated text file (one row per sample, the last column
-		containing the dependent variable). The four header lines (starting with "#") contain the
-		names of the parameters and the label of the dependent variable ("Name / Unit"), as well as
-		path, type and value range of each parameter (see `results_header_entries()`).
+		The file contains the arrays `results` (`self.results`: one row per sample, the last
+		column containing the dependent variable), `dependent_variable` (label of the dependent
+		variable, "Name / Unit") and, for each parameter column, `names`, `paths`, `types` and
+		`value_ranges` (see `results_file_entries()`). Metadata: `random_seed`, `input_file`,
+		`timestamp` (time of saving) as well as `pyH2A_version` and `numpy_version`.
+		It can be read with ``numpy.load()``.
 		'''
 
-		header_string = ''
-		path_string = ''
-		type_string = ''
-		values_string = ''
+		names = sorted(self.parameters, key = lambda name: self.parameters[name]['Index'])
+		paths, types, value_ranges = zip(*[self.results_file_entries(self.parameters[name]) for name in names])
 
-		for key in sorted(self.parameters, key = lambda key: self.parameters[key]['Index']):
-			path, value_type, values = self.results_header_entries(self.parameters[key])
-			header_string += str(key) + '	'
-			path_string += path + '	'
-			type_string += value_type + '	'
-			values_string += values + '	'
-
-		header_string += self.dependent_variable['Label']
-		complete_string = header_string + '\n' + path_string + '\n' + type_string + '\n' + values_string
-
-		np.savetxt(Path(file_name), self.results, header = complete_string, delimiter = '	')
+		np.savez(file_name, results = self.results, dependent_variable = self.dependent_variable['Label'],
+				 names = names, paths = paths, types = types, value_ranges = value_ranges,
+				 random_seed = self.random_seed, input_file = str(self.input_file),
+				 timestamp = datetime.now().astimezone().isoformat(timespec = 'seconds'),
+				 pyH2A_version = __version__, numpy_version = np.__version__)
 
 	def read_results(self, file_name):
 		'''Reads Monte Carlo simulation results from `file_name`.
@@ -658,6 +646,8 @@ class Monte_Carlo_Analysis:
 		-------
 		self.results : ndarray
 			Array containing parameter values and value of the dependent variable for each sample.
+		self.random_seed : int
+			Seed with which the samples were drawn.
 
 		Raises
 		------
@@ -667,46 +657,37 @@ class Monte_Carlo_Analysis:
 
 		Notes
 		-----
-		Assumes formatting created by `self.save_results()` function.
-		Header must contain name of parameters (and the label of the dependent variable),
-		path to parameters in input file, type of parameter and value range.
+		Assumes a file created by `self.save_results()` function.
 		Each parameter in `self.parameters` (specified in the input file) is mapped onto the column
-		of `file_name` with the same name. If the name of a parameter has been changed in the input
-		file and is different from the parameter stored in `file_name`, it is mapped onto the column
-		specified by its `File index`. The column is stored as 'Index' of the parameter.
-		Path, type and value range of each parameter have to match those stored in `file_name`
-		and each parameter stored in `file_name` has to be mapped.
+		of `file_name` with the same parameter path, which is stored as 'Index' of the parameter.
+		Hence, parameters can be renamed and reordered in the input file (their order, 'Input Index',
+		determines the order in plots). Type and value range of each parameter have to match those
+		stored in `file_name` and each parameter stored in `file_name` has to be mapped.
 		'''
 
-		self.results = read_textfile(file_name, delimiter = '	', mode = 'r')
+		with np.load(file_name) as data:
+			self.results = data['results']
+			self.random_seed = data['random_seed'].item()
+			dependent_variable = data['dependent_variable'].item()
+			columns = list(zip(data['paths'].tolist(), data['types'].tolist(), data['value_ranges'].tolist()))
 
-		# Header lines: names, paths, types and value ranges of the stored parameters
-		header = []
+		if dependent_variable != self.dependent_variable['Label']:
+			raise ValueError(f'Dependent variable "{dependent_variable}" in {file_name} differs from the one in the input file ("{self.dependent_variable["Label"]}").')
 
-		with file_import(file_name, mode = 'r') as file_read:
-			for line in file_read:
-				if line[0] != '#':
-					break
-				header.append(parse_parameter(line.strip(' #\n'), delimiter = '	'))
-
-		names = header[0][:-1] # Last column contains dependent variable
-		columns = list(zip(*header[1:]))
-
-		if header[0][-1] != self.dependent_variable['Label']:
-			raise ValueError(f'Dependent variable "{header[0][-1]}" in {file_name} differs from the one in the input file ("{self.dependent_variable["Label"]}").')
+		paths = [column[0] for column in columns]
 
 		for name, parameter in self.parameters.items():
-			# Identical name: mapping by name, otherwise mapping by File index
-			index = names.index(name) if name in names else parameter['File index']
-			stored = list(columns[index]) if 0 <= index < len(names) else None
+			# Matching by path, independent of name and position of the parameter in the input file
+			entries = self.results_file_entries(parameter)
+			index = paths.index(entries[0]) if entries[0] in paths else None
 
-			if stored != self.results_header_entries(parameter):
-				raise ValueError(f'Parameter "{name}" ({self.results_header_entries(parameter)}) does not match column {index} of {file_name} ({stored}).')
+			if index is None or list(columns[index]) != entries:
+				raise ValueError(f'Parameter "{name}" ({entries}) does not match the parameters stored in {file_name} ({columns}).')
 
 			parameter['Index'] = index
 
-		if sorted(parameter['Index'] for parameter in self.parameters.values()) != list(range(len(names))):
-			raise ValueError(f'Parameters stored in {file_name} ({names}) differ from those in the input file ({list(self.parameters)}).')
+		if sorted(parameter['Index'] for parameter in self.parameters.values()) != list(range(len(columns))):
+			raise ValueError(f'Parameters stored in {file_name} ({paths}) differ from those in the input file ({list(self.parameters)}).')
 
 	def check_parameter_integrity(self, values):
 		'''Checking that parameters in `self.results` are within 
