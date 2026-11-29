@@ -1,7 +1,6 @@
 import os
 import concurrent.futures 
 import copy
-from pathlib import Path
 from timeit import default_timer as timer
 import numpy as np
 from scipy.signal import savgol_filter
@@ -12,15 +11,11 @@ import matplotlib.ticker as mticker
 from matplotlib.transforms import Bbox
 
 from pyH2A.Utilities.IO import input_resolver_function
-from pyH2A.Utilities.IO.input_processing import parse_parameter_to_array
 
 from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
-                                                parse_parameter, 
                                                 deep_get,
 												get_by_path, 
 												set_by_path, 
-												read_textfile, 
-												file_import, 
 												reverse_parameter_to_string,
 												Inp_Wrapper)
 
@@ -250,11 +245,11 @@ class Monte_Carlo_Analysis:
 		the samples (and hence the results) are reproducible. Without a seed, they differ
 		between runs.
 	Monte_Carlo_Analysis > Output File > Value : str, optional
-		Path to location where output file containing Monte Carlo analysis
+		Path to location where output file (NumPy ".npz" file) containing Monte Carlo analysis
 		results should be saved.
 	Monte_Carlo_Analysis > Input File > Value : str, optional
-		Path to location of file containing Monte Carlo analysis results that
-		should be read (instead of performing the Monte Carlo analysis).
+		Path to location of file (".npz" file written via `Output File`) containing Monte Carlo
+		analysis results that should be read (instead of performing the Monte Carlo analysis).
 	Parameters - Monte_Carlo_Analysis > [...] > Parameter path : str
 		Path to parameter in input file (top key > middle key > bottom key format, without braces
 		and unit, e.g. Photovoltaic > Efficiency > Value). The row name is the display name of
@@ -357,14 +352,14 @@ class Monte_Carlo_Analysis:
 						'type': {str}
 					},
 					'optional': True,
-					'description': 'Path to location where output file containing newly computed Monte Carlo analysis results should be saved.'
+					'description': 'Path to location where output file (NumPy ".npz" file) containing newly computed Monte Carlo analysis results should be saved.'
 				},
 				'Input File': {
 					'Value': {
 						'type': {str}
 					},
 					'optional': True,
-					'description': 'Path to location of input file containing already computed Monte Carlo analysis results. '
+					'description': 'Path to location of input file (".npz" file written via "Output File") containing already computed Monte Carlo analysis results. '
 									'If specified, these results are read instead of performing the Monte Carlo analysis.'
 				}
 			},
@@ -592,8 +587,8 @@ class Monte_Carlo_Analysis:
 		end = timer()
 		print('Time Monte Carlo Multi:', end - start)
 
-	def results_header_entries(self, parameter):
-		'''Header entries of a parameter in the results file.
+	def results_file_entries(self, parameter):
+		'''Path, type and value range of a parameter, as stored in the results file.
 
 		Parameters
 		----------
@@ -602,49 +597,37 @@ class Monte_Carlo_Analysis:
 
 		Returns
 		-------
-		list of str
+		list
 			Path (top key > middle key > bottom key), type and value range
-			(lower value; upper value) of the parameter.
+			(list of lower and upper value) of the parameter.
 		'''
 
 		return [reverse_parameter_to_string(parameter['Parameter']),
-				str(parameter['Type']),
-				'; '.join(str(float(value)) for value in parameter['Values'])]
+				parameter['Type'],
+				parameter['Values'].tolist()]
 
 	def save_results(self, file_name):
-		'''Results of Monte Carlo simulation are saved in `file_name` and a 
-		formatted header is added. Contains name, parameter path, type and values range 
-		from `self.parameters`.
+		'''Results of Monte Carlo simulation are saved in `file_name` (NumPy ".npz" file),
+		together with name, parameter path, type and values range from `self.parameters`.
 
 		Parameters
 		----------
 		file_name : str
-			Path to the results file.
+			Path to the results file (NumPy appends ".npz" if missing).
 
 		Notes
 		-----
-		`self.results` is saved as tab separated text file (one row per sample, the last column
-		containing the dependent variable). The four header lines (starting with "#") contain the
-		names of the parameters and the label of the dependent variable ("Name / Unit"), as well as
-		path, type and value range of each parameter (see `results_header_entries()`).
+		The file contains the arrays `results` (`self.results`: one row per sample, the last
+		column containing the dependent variable), `dependent_variable` (label of the dependent
+		variable, "Name / Unit") and, for each parameter column, `names`, `paths`, `types` and
+		`value_ranges` (see `results_file_entries()`). It can be read with ``numpy.load()``.
 		'''
 
-		header_string = ''
-		path_string = ''
-		type_string = ''
-		values_string = ''
+		names = sorted(self.parameters, key = lambda name: self.parameters[name]['Index'])
+		paths, types, value_ranges = zip(*[self.results_file_entries(self.parameters[name]) for name in names])
 
-		for key in sorted(self.parameters, key = lambda key: self.parameters[key]['Index']):
-			path, value_type, values = self.results_header_entries(self.parameters[key])
-			header_string += str(key) + '	'
-			path_string += path + '	'
-			type_string += value_type + '	'
-			values_string += values + '	'
-
-		header_string += self.dependent_variable['Label']
-		complete_string = header_string + '\n' + path_string + '\n' + type_string + '\n' + values_string
-
-		np.savetxt(Path(file_name), self.results, header = complete_string, delimiter = '	')
+		np.savez(file_name, results = self.results, dependent_variable = self.dependent_variable['Label'],
+				 names = names, paths = paths, types = types, value_ranges = value_ranges)
 
 	def read_results(self, file_name):
 		'''Reads Monte Carlo simulation results from `file_name`.
@@ -667,9 +650,7 @@ class Monte_Carlo_Analysis:
 
 		Notes
 		-----
-		Assumes formatting created by `self.save_results()` function.
-		Header must contain name of parameters (and the label of the dependent variable),
-		path to parameters in input file, type of parameter and value range.
+		Assumes a file created by `self.save_results()` function.
 		Each parameter in `self.parameters` (specified in the input file) is mapped onto the column
 		of `file_name` with the same name. If the name of a parameter has been changed in the input
 		file and is different from the parameter stored in `file_name`, it is mapped onto the column
@@ -678,30 +659,22 @@ class Monte_Carlo_Analysis:
 		and each parameter stored in `file_name` has to be mapped.
 		'''
 
-		self.results = read_textfile(file_name, delimiter = '	', mode = 'r')
+		with np.load(file_name) as data:
+			self.results = data['results']
+			dependent_variable = data['dependent_variable'].item()
+			names = data['names'].tolist()
+			columns = list(zip(data['paths'].tolist(), data['types'].tolist(), data['value_ranges'].tolist()))
 
-		# Header lines: names, paths, types and value ranges of the stored parameters
-		header = []
-
-		with file_import(file_name, mode = 'r') as file_read:
-			for line in file_read:
-				if line[0] != '#':
-					break
-				header.append(parse_parameter(line.strip(' #\n'), delimiter = '	'))
-
-		names = header[0][:-1] # Last column contains dependent variable
-		columns = list(zip(*header[1:]))
-
-		if header[0][-1] != self.dependent_variable['Label']:
-			raise ValueError(f'Dependent variable "{header[0][-1]}" in {file_name} differs from the one in the input file ("{self.dependent_variable["Label"]}").')
+		if dependent_variable != self.dependent_variable['Label']:
+			raise ValueError(f'Dependent variable "{dependent_variable}" in {file_name} differs from the one in the input file ("{self.dependent_variable["Label"]}").')
 
 		for name, parameter in self.parameters.items():
 			# Identical name: mapping by name, otherwise mapping by File index
 			index = names.index(name) if name in names else parameter['File index']
 			stored = list(columns[index]) if 0 <= index < len(names) else None
 
-			if stored != self.results_header_entries(parameter):
-				raise ValueError(f'Parameter "{name}" ({self.results_header_entries(parameter)}) does not match column {index} of {file_name} ({stored}).')
+			if stored != self.results_file_entries(parameter):
+				raise ValueError(f'Parameter "{name}" ({self.results_file_entries(parameter)}) does not match column {index} of {file_name} ({stored}).')
 
 			parameter['Index'] = index
 

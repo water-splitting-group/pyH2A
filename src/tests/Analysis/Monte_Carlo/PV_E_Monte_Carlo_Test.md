@@ -17,7 +17,7 @@ Name | Value | Comment
 --- | --- | ---
 Samples | 100 | Number of samples in Monte Carlo simulation.
 Random seed | 2026 | Seed for reproducible sampling of the parameter values.
-Output File | src/tests/Analysis/Monte_Carlo/Monte_Carlo_Output.csv
+Output File | src/tests/Analysis/Monte_Carlo/Monte_Carlo_Output.npz
 
 # Parameters - Monte_Carlo_Analysis
 

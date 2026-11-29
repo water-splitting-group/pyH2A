@@ -52,14 +52,14 @@ Monte_Carlo_Analysis
 	--- | ---
 	Samples | 10000
 	Random seed | 2026
-	Output File | Monte_Carlo_Output.csv
+	Output File | Monte_Carlo_Output.npz
 
 - ``Samples``: number of samples.
 - ``Random seed`` (optional): seed of the random number generator. With a seed, the sampled
   parameter values, and hence all results, are reproducible. Without a seed, every run draws
   different samples.
-- ``Output File`` (optional): path of the results file in which the samples and the values of the
-  dependent variable are saved.
+- ``Output File`` (optional): path of the results file (NumPy ``.npz`` file) in which the samples
+  and the values of the dependent variable are saved.
 - ``Input File`` (optional): path of a results file (written via ``Output File``) which is read
   instead of performing the Monte Carlo analysis, see `Analyzing saved results`_.
 
@@ -124,19 +124,24 @@ sample: the parameter values and, in the last column, the dependent variable).
 Results file
 ============
 
-``Output File`` is a tab separated text file with one row per sample. Its four header lines contain
-the names of the parameters and the label of the dependent variable (``Name / Unit``), as well as
-path, type and value range of each parameter:
+``Output File`` is a NumPy ``.npz`` file (NumPy appends the suffix ``.npz`` if it is missing)
+containing the following arrays:
 
-.. code-block:: text
+- ``results``: one row per sample, containing the parameter values and, in the last column, the
+  dependent variable (the ``results`` attribute).
+- ``dependent_variable``: label of the dependent variable (``Name / Unit``).
+- ``names``, ``paths``, ``types`` and ``value_ranges``: name, path, type and value range of the
+  parameter in each column of ``results``.
 
-	# PV efficiency / -	Battery energy density / kWh/kg[battery]	...	Global warming potential (GWP100) / kg[$CO_{2}$-Eq]/kg[H2]
-	# Photovoltaic > Efficiency > Value	Battery > Energy density > Value	...
-	# value	value	...
-	# 0.2; 0.3	0.144; 0.25	...
-	2.178934813675436344e-01	2.303097645583949693e-01	...	1.494568097391681949e+00
+The file can be read with :func:`numpy.load`:
 
-The file can be read with ``numpy.loadtxt(file_name, delimiter = '\t')``.
+.. code-block:: Python
+
+	import numpy as np
+
+	with np.load('Monte_Carlo_Output.npz') as data:
+	    results = data['results']
+	    names = data['names']
 
 Analyzing saved results
 =======================
@@ -151,7 +156,7 @@ evaluating the model, replace ``Output File`` by ``Input File``:
 	Name | Value
 	--- | ---
 	Samples | 10000
-	Input File | Monte_Carlo_Output.csv
+	Input File | Monte_Carlo_Output.npz
 
 The parameters of the parameters table are matched with the columns of the results file by their
 name. A renamed parameter is matched by its ``File index`` instead, so that parameters can be

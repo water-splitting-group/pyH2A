@@ -22,7 +22,7 @@ from pyH2A.Utilities.input_modification import convert_input_to_dictionary, get_
 TEST_DIRECTORY = Path('src/tests/Analysis/Monte_Carlo')
 INPUT_FILE = TEST_DIRECTORY / 'PV_E_Monte_Carlo_Test.md'
 GROUND_TRUTH_FILE = TEST_DIRECTORY / 'Monte_Carlo_Ground_Truth.csv'
-OUTPUT_FILE_ROW = 'Output File | src/tests/Analysis/Monte_Carlo/Monte_Carlo_Output.csv'
+OUTPUT_FILE_ROW = 'Output File | src/tests/Analysis/Monte_Carlo/Monte_Carlo_Output.npz'
 
 # Monte Carlo analysis specified in INPUT_FILE
 SAMPLES = 100
@@ -104,7 +104,7 @@ def monte_carlo_run(tmp_path_factory):
     with results file and figures written to a temporary directory.'''
 
     directory = tmp_path_factory.mktemp('monte_carlo')
-    output_file = directory / 'Monte_Carlo_Output.csv'
+    output_file = directory / 'Monte_Carlo_Output.npz'
     input_file = write_input_file(directory, {OUTPUT_FILE_ROW: f'Output File | {output_file}'})
 
     result = pyH2A(input_file, str(directory))
@@ -135,10 +135,13 @@ def test_monte_carlo_end_to_end(monte_carlo_run):
     np.testing.assert_allclose(np.ravel(monte_carlo.distances), np.mean(np.abs(normalized), axis = 0))
 
     # Results file
-    header = [line for line in output_file.read_text().splitlines() if line.startswith('#')]
-    assert header[0] == '# ' + '\t'.join([*PARAMETERS, DEPENDENT_VARIABLE_LABEL])
-    assert header[1] == '# ' + '\t'.join(' > '.join(path) for path, _ in PARAMETERS.values()) + '\t'
-    np.testing.assert_array_equal(np.loadtxt(output_file, delimiter = '\t'), results)
+    with np.load(output_file) as data:
+        np.testing.assert_array_equal(data['results'], results)
+        assert data['dependent_variable'].item() == DEPENDENT_VARIABLE_LABEL
+        assert data['names'].tolist() == list(PARAMETERS)
+        assert data['paths'].tolist() == [' > '.join(path) for path, _ in PARAMETERS.values()]
+        assert data['types'].tolist() == ['value'] * len(PARAMETERS)
+        assert data['value_ranges'].tolist() == [sorted([get_by_path(inp, path), limit]) for path, limit in PARAMETERS.values()]
 
     # Figures returned and saved by all plotting methods
     for row_name, figure_name in PLOTS.items():

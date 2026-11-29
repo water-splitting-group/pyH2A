@@ -344,7 +344,7 @@ collects the chosen impact category in the given unit:
 	--- | ---
 	Samples | 50000
 	Random seed | 2026
-	Output File | examples/LCA_example/Monte_Carlo_Output.csv
+	Output File | examples/LCA_example/Monte_Carlo_Output.npz
 
 	# Parameters - Monte_Carlo_Analysis
 
