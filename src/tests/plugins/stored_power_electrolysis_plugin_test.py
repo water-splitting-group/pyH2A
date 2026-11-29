@@ -29,7 +29,7 @@ class DummyDCF:
                 "Years": {
                     "Value": operation_years_relative,
                     "Unit": "-",   
-                    "Processed": "Yes",                    
+                    "Processed": {"Value"},                    
                 },
             },                 
             "Electrolysis Using Stored Power": {
@@ -61,7 +61,7 @@ class DummyDCF:
                 "H2 production (yearly)": {
                     "Value": electrolyzer_yearly_H2_production_kg, 
                     "Unit" : "kg",
-                    "Processed": "Yes"
+                    "Processed": {"Value"}
                     },
                 "Yearly operation data": {
                     "Year_Value" : yearly_operation_data_year, 
@@ -70,14 +70,14 @@ class DummyDCF:
                     "Production_Unit" : "kg", 
                     "Duration_Value": yearly_operation_data_duration, 
                     "Duration_Unit" : "h", 
-                    "Processed": "Yes"
+                    "Processed": {"Year_Value", "Production_Value", "Duration_Value"}
                     },
             },
             "Power Generation": {
                 "Stored energy (daily)": {
                     "Value": stored_power_daily_kWh, 
                     "Unit" : "kWh",
-                    "Processed": "Yes"
+                    "Processed": {"Value"}
                 }
             },
         }

@@ -29,7 +29,7 @@ class DummyDCF:
                         "Start index": start_index,
                     },
                     "Unit": "-",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
             "Inflation": {
@@ -44,7 +44,7 @@ class DummyDCF:
                 "Inflation factor full": {
                     "Value": inflation_factor_full,
                     "Unit": "-",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
             "Financial Input Values": {

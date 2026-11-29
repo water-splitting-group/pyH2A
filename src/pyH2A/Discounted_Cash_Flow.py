@@ -2,6 +2,8 @@ from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
 												execute_plugin)
 
 from pyH2A.Utilities.functional_unit import resolve_functional_unit
+from pyH2A.Utilities.IO.input_processing import is_processed
+from pyH2A.Utilities.constants import NO_PROCESSING_BOTTOM_KEYS
 
 class Discounted_Cash_Flow:
 	'''Class to perform discounted cash flow analysis.
@@ -115,7 +117,9 @@ class Discounted_Cash_Flow:
 		-----
 		'Workflow' and 'Display Parameters' tables are exempted.
 		Furthermore, all tables that have the term 'Analysis' in their name
-		are also exempted.
+		are also exempted. Within each table, bottom keys which need no processing
+		(containing any of the strings in `NO_PROCESSING_BOTTOM_KEYS`, e.g. 'Unit' or 'Comment')
+		are exempted.
 
 		'''
 
@@ -129,6 +133,8 @@ class Discounted_Cash_Flow:
 		for top_key in self.inp:
 			if top_key not in exceptions and exception_group not in top_key:
 				for middle_key in self.inp[top_key]:
-					if 'Processed' not in self.inp[top_key][middle_key]:
-						print('Warning: "{0} > {1}" has not been processed'.format(top_key, middle_key))
+					for bottom_key in self.inp[top_key][middle_key]:
+						no_processing = any(key in bottom_key for key in NO_PROCESSING_BOTTOM_KEYS)
+						if not no_processing and not is_processed(self.inp, top_key, middle_key, bottom_key):
+							print('Warning: "{0} > {1} > {2}" has not been processed'.format(top_key, middle_key, bottom_key))
 

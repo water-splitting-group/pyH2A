@@ -74,6 +74,12 @@ Name | Usage_Value | Usage_Path | Usage_Unit
 --- | --- | --- | ---
 Layer 2 Test | 2 | {Layer 1 Unprocessed Input > Layer 1 Test > Value, kg/J} | kg/J
 
+# Unused Input - not read by any plugin
+
+Name | Value | Unit | Comment
+--- | --- | --- | ---
+Unused entry | 1 | USD | Only "Value" should be reported by check_processing, "Unit" and "Comment" need no processing
+
 # Plugin B Input
 
 Name | Value | Path | Unit | Comment
