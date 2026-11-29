@@ -115,7 +115,8 @@ class Discounted_Cash_Flow:
 
 		Notes
 		-----
-		'Workflow' and 'Display Parameters' tables are exempted.
+		'Workflow', 'Display Parameters', 'Functional Unit', 'Input files to merge' and
+		'Dependent variable' (read by analysis modules) tables are exempted.
 		Furthermore, all tables that have the term 'Analysis' in their name
 		are also exempted. Within each table, bottom keys which need no processing
 		(containing any of the strings in `NO_PROCESSING_BOTTOM_KEYS`, e.g. 'Unit' or 'Comment')
@@ -126,7 +127,8 @@ class Discounted_Cash_Flow:
 		exceptions = ['Workflow', 
 					  'Display Parameters', 
 					  'Functional Unit',
-					  'Input files to merge']
+					  'Input files to merge',
+					  'Dependent variable']
 		
 		exception_group = 'Analysis'  # tables with this term in their name are also exempted
 

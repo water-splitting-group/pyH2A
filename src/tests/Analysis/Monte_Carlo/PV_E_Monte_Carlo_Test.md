@@ -16,13 +16,25 @@ Global warming potential (GWP100) | Dependent Variables > Climate change: fossil
 Name | Value | Comment
 --- | --- | ---
 Samples | 100 | Number of samples in Monte Carlo simulation.
-Output File | src/tests/Analysis/Monte_Carlo/Monte_Carlo_Output.csv
+Random seed | 2026 | Seed for reproducible sampling of the parameter values.
+Output File | src/tests/Analysis/Monte_Carlo/Monte_Carlo_Output.npz
 
 # Parameters - Monte_Carlo_Analysis
 
-Name | Parameter path | Type | Values | File index | Comment
---- | --- | --- | --- | --- | --- 
-PV efficiency / - | Photovoltaic > Efficiency > Value | value | Base; 0.3 | 0 | Efficiency of PV panels, affects required amount of solar panels
-Battery energy density / kWh/kg[battery] | Battery > Energy density > Value | value | Base; 0.25 | 1 | Energy density of batteries in kWh/kg[battery]
-Electrolyzer efficiency / kg[H2]/kWh[electricity] | Electrolyzer > Hydrogen yield per unit energy > Value | value | Base; 0.22 | 2 | Efficiency of electrolyzer for the conversion of electricity to hydrogen
-Reverse osmosis recovery rate / - | Reverse Osmosis > Recovery rate > Value | value | Base; 80% | 3 | Recovery rate for purified water from seawater for reverse osmosis 
+Name | Parameter path | Type | Values | Comment
+--- | --- | --- | --- | --- 
+PV efficiency / - | Photovoltaic > Efficiency > Value | value | Base; 0.3 | Efficiency of PV panels, affects required amount of solar panels
+Battery energy density / kWh/kg[battery] | Battery > Energy density > Value | value | Base; 0.25 | Energy density of batteries in kWh/kg[battery]
+Electrolyzer efficiency / kg[H2]/kWh[electricity] | Electrolyzer > Hydrogen yield per unit energy > Value | value | Base; 0.022 | Efficiency of electrolyzer for the conversion of electricity to hydrogen
+Reverse osmosis recovery rate / - | Reverse Osmosis > Recovery rate > Value | value | Base; 80% | Recovery rate for purified water from seawater for reverse osmosis 
+
+# Methods - Monte_Carlo_Analysis
+
+Name | Method Name | Arguments
+--- | --- | ---
+Complete histogram | plot_complete_histogram | {'save': True, 'pdf': False}
+Colored scatter | plot_colored_scatter | {'save': True, 'pdf': False, 'grid_points': 5}
+Colored scatter 3D | plot_colored_scatter_3D | {'save': True, 'pdf': False}
+Distance histogram | plot_distance_histogram | {'save': True, 'pdf': False}
+Distance cost relationship | plot_distance_cost_relationship | {'save': True, 'pdf': False}
+Target parameters by distance | plot_target_parameters_by_distance | {'save': True, 'pdf': False}
