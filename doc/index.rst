@@ -15,6 +15,7 @@ pyH2A
    utilities/utilities
    plugins/plugins
    analysis/analysis
+   monte_carlo_guide
    lca_guide
    
 pyH2A is a Python framework for techno-economic and life-cycle assessment.

@@ -6,6 +6,7 @@ Utilities
    :caption: Utilities
 
    Energy_Conversion
+   analysis_utilities
    find_nearest
    input_modification
    input_resolver
