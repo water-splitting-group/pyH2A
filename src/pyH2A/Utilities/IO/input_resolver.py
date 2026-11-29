@@ -6,12 +6,14 @@ from pyH2A.Utilities.check_functions import (check_type,
                                              check_dimension, 
                                              check_bounds)
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
-from pyH2A.Utilities.input_modification import (process_input,
-                                                sum_table_quantity, 
+from pyH2A.Utilities.input_modification import (sum_table_quantity, 
                                                 sum_all_tables_quantity, 
                                                 retrieve_base_unit,
-                                                insert,
-                                                identify_bottom_keys)
+                                                insert)
+
+from pyH2A.Utilities.IO.input_processing import (process_input, 
+                                                 identify_bottom_keys)
+
 from pyH2A.Utilities.constants import (WILDCARD_MARKER,
                                        SPECIAL_MIDDLE_KEYS,
                                        SUM_TABLES_KEY,
@@ -252,8 +254,7 @@ def value_resolver_function(top_key,
                   top_key, 
                   middle_key,
                   bottom_key,
-                  path_key = specific_path_key,
-                  add_processed = False)
+                  path_key = specific_path_key,)
 
     value_specification, value_retrieved = _get_specification_and_retrieved_value(top_key, 
                                                                                  middle_key, 
@@ -395,8 +396,8 @@ def row_resolver_function(top_key, middle_key, row_dict, dcf_class):
     '''
     Resolve a single row in a table using its specification.
 
-    This function handles optional rows, resolves each bottom-level entry,
-    and marks the row as processed in `dcf_class.inp`. 
+    This function handles optional rows and resolves each bottom-level entry
+    (resolved bottom keys are marked as processed in `dcf_class.inp` by `process_input()`).
     Decision between resolving values with units or simply values
 
     Parameters
@@ -459,9 +460,6 @@ def row_resolver_function(top_key, middle_key, row_dict, dcf_class):
         else:
             raise ValueError(f"Unexpected number of keys in bottom_key_group: {bottom_key_group}")
         
-    # Explicitly mark the middle key as Processed now that all bottom keys are handled
-    dcf_class.inp[top_key][middle_key]['Processed'] = 'Yes'    
-
     return resolved_row
 
 def wildcard_row_resolver_function(top_key, row_dict, dcf_class):

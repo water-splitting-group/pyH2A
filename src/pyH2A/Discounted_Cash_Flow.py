@@ -1,113 +1,9 @@
-import copy
-import numbers
 from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
-												set_by_path,
 												execute_plugin)
 
 from pyH2A.Utilities.functional_unit import resolve_functional_unit
-
-def discounted_cash_flow_function(inp, 
-								  values, 
-								  parameters, 
-								  dependent_variable = '{Dependent Variables > Levelized Cost > Value, USD/kg}',
-								  attribute = 'h2_cost',
-								  plugin = None, 
-								  plugin_attr = None):
-	'''Wrapper function for ``Discounted_Cash_Flow``, substituting provided values 
-	at specified parameter positions and returning desired attribute of 
-	``Discounted_Cash_Flow`` object.
-
-	Parameters
-	----------
-	inp : dict or str
-		Dictionary containing input information. If `inp` is a file path, the provided 
-		file is converted to a dictionary using ``convert_input_to_dictionary``.
-	values : ndarray
-		1D (in case of one parameter) or 2D array (in case of multiple parameters)
-		containing the values which are to be used.
-	parameters : ndarray
-		1D or 2D array containing the parameter specifications (location within inp);
-		Format: [top_key, middle_key, bottom_key].
-	attribute : str, optional
-		Desired attribute of ``Discounted_Cash_Flow`` object, which should be returned.
-		If the attribute is `plugs`, the `.plugs` dictionary attribute is accessed, which 
-		contains information of all used plugins (see `plugin` and `plugin_attr`).
-		Defaults to `h2_cost`.
-	plugin : str, optional
-		If `attribute` is set to `plugs`, a `plugin` has to be specified, which should be 
-		accessed. Furthermore, a corresponding attribute of the plugin needs to be provided,
-		see `plugin_attr`.
-	plugin_attr : str, optional
-		If `attribute` is set to `plugs`, `plugin_attr` controls which attribute of the 
-		specified `plugin` is accessed.
-
-	Returns
-	-------
-	results : ndarray
-		For each value (1D array) or set of values (2D array), the values are 
-		substituted in inp, Discounted_Cash_Flow (dcf) is executed and the dcf 
-		object is generated. Then, the requested attribute is stored in results, 
-		which is finally returned.
-	'''
-
-	if isinstance(inp, str):
-		inp = convert_input_to_dictionary(inp)
-
-	results = []
-
-	for value_set in values:
-		input_dict = copy.deepcopy(inp)
-
-		if isinstance(value_set, numbers.Number):
-			set_by_path(input_dict, parameters, value_set)
-
-		else:
-			for value, parameter in zip(value_set, parameters):
-				set_by_path(input_dict, parameter, value)
-
-		dcf = Discounted_Cash_Flow(input_dict, print_info = False)
-
-		result = getattr(dcf, attribute)
-
-		if attribute == 'plugs':
-			result = result[plugin]
-			result = getattr(result, plugin_attr)
-
-		results.append(result)
-
-	return results
-
-def discounted_cash_flow_function_1D(values, 
-									 parameters, 
-									 inp, 
-									 attribute = 'h2_cost', 
-									 plugin = None, 
-									 plugin_attr = None):
-	'''
-	Wrapper function for ``Discounted_Cash_Flow``, substituting provided values
-	at specified parameter positions and returning desired attribute of
-	``Discounted_Cash_Flow`` object.
-	
-
-	'''
-
-	if isinstance(inp, str):
-		inp = convert_input_to_dictionary(inp)
-
-	input_dict = copy.deepcopy(inp)
-
-	for value, parameter in zip(values, parameters):
-		set_by_path(input_dict, parameter, value)
-		
-	dcf = Discounted_Cash_Flow(input_dict, print_info = False)
-
-	result = getattr(dcf, attribute)
-
-	if attribute == 'plugs':
-		result = result[plugin]
-		result = getattr(result, plugin_attr)
-
-	return result
+from pyH2A.Utilities.IO.input_processing import is_processed
+from pyH2A.Utilities.constants import NO_PROCESSING_BOTTOM_KEYS
 
 class Discounted_Cash_Flow:
 	'''Class to perform discounted cash flow analysis.
@@ -221,7 +117,9 @@ class Discounted_Cash_Flow:
 		-----
 		'Workflow' and 'Display Parameters' tables are exempted.
 		Furthermore, all tables that have the term 'Analysis' in their name
-		are also exempted.
+		are also exempted. Within each table, bottom keys which need no processing
+		(containing any of the strings in `NO_PROCESSING_BOTTOM_KEYS`, e.g. 'Unit' or 'Comment')
+		are exempted.
 
 		'''
 
@@ -235,6 +133,8 @@ class Discounted_Cash_Flow:
 		for top_key in self.inp:
 			if top_key not in exceptions and exception_group not in top_key:
 				for middle_key in self.inp[top_key]:
-					if 'Processed' not in self.inp[top_key][middle_key]:
-						print('Warning: "{0} > {1}" has not been processed'.format(top_key, middle_key))
+					for bottom_key in self.inp[top_key][middle_key]:
+						no_processing = any(key in bottom_key for key in NO_PROCESSING_BOTTOM_KEYS)
+						if not no_processing and not is_processed(self.inp, top_key, middle_key, bottom_key):
+							print('Warning: "{0} > {1} > {2}" has not been processed'.format(top_key, middle_key, bottom_key))
 

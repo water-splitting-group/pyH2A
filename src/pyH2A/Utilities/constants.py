@@ -1,3 +1,8 @@
+# Delimiter to separate multiple values in a cell, e.g. "{Top key > middle key > bottom key, unit} * 2"
+CELL_DELIMITER = "*"
+
+EMPTY_CELL_PLACEHOLDER = ['', ' ', 'nan', 'NaN', 'N/A', 'n/a', 'None', 'none']
+
 # This marker indicates either a table group (when in top_key) or a wildcard row (when in middle_key). 
 # It is used to indicate that the number of tables/rows is flexible and can be determined based on the content of dcf_class.inp
 WILDCARD_MARKER = "<...>"
@@ -25,6 +30,13 @@ VALUE_SUFFIX = "_Value"
 UNIT_SUFFIX = "_Unit"
 PATH_SUFFIX = "_Path"
 
+# Key (at middle level of dcf.inp) for the set of bottom keys which have been processed
+PROCESSED_KEY = "Processed"
+
+# Bottom keys which need no processing (exempted when checking if all inputs have been processed).
+# Bottom keys containing any of these strings are exempted, e.g. "Usage_Unit" or "Former Value"
+NO_PROCESSING_BOTTOM_KEYS = [UNIT_KEY, PATH_KEY_INPUT, PROCESSED_KEY, 'Comment', 'Full Name', 'Former']
+
 # Specifications (checks) for values 
 TYPE_KEY = 'type'
 BOUNDS_KEY = 'bounds'
@@ -35,7 +47,6 @@ PATH_KEY = 'path'
 
 ### Output inserter keys ####
 
-ADD_PROCESSED_KEY = 'add_processed'
 INSERT_PATH_KEY = 'insert_path'
 PATH_KEY_OUTPUT = 'path_key'
 
@@ -43,7 +54,7 @@ PATH_KEY_OUTPUT = 'path_key'
 SPECIAL_TOP_LEVEL_KEYS = ['special_insertions']
 
 # Special keys (not considered while iterating through middle level of output dictionary
-SPECIAL_KEYS_OUTPUT_INSERTER = [DESCRIPTION_KEY, OPTIONAL_KEY, ADD_PROCESSED_KEY, INSERT_PATH_KEY, PATH_KEY_OUTPUT]
+SPECIAL_KEYS_OUTPUT_INSERTER = [DESCRIPTION_KEY, OPTIONAL_KEY, INSERT_PATH_KEY, PATH_KEY_OUTPUT]
 
 # Properties of values (bottom level)
 INSERTED_VALUE_KEY = 'inserted_value'

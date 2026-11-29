@@ -30,7 +30,7 @@ class DummyDCF:
                 "Years": {
                     "Value": {"Analysis years ones": analysis_years_ones},
                     "Unit": "-",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
             "Inflation": {
@@ -49,7 +49,7 @@ class DummyDCF:
                 "Inflation factor full": {
                     "Value": inflation_factor_full,
                     "Unit": "-",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
             "Construction": {

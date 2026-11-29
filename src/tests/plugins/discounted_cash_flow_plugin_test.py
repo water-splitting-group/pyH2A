@@ -45,21 +45,21 @@ class DummyDCF:
                         "Start index": start_index,
                     },
                     "Unit": "-",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
             "Technical Operating Parameters and Specifications": {
                 "Output at gate by year": {
                     "Value": output_at_gate,
                     "Unit": "kg[H2]",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
             "Inflation": {
                 "Inflation factor full": {
                     "Value": inflation_factor_full,
                     "Unit": "-",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
                 "Inflation correction": {
                     "Value": inflation_correction,
@@ -76,7 +76,7 @@ class DummyDCF:
                 "Annual equity": {
                     "Value": annual_equity_depreciable_capital,
                     "Unit": "USD",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
                 "Initial equity": {
                     "Value": initial_equity_depreciable_capital,
@@ -91,7 +91,7 @@ class DummyDCF:
                 "Annual": {
                     "Value": annual_non_depreciable_capital,
                     "Unit": "USD",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
                 "Inflation corrected": {
                     "Value": non_depreciable_capital_inflation_corrected,
@@ -102,21 +102,21 @@ class DummyDCF:
                 "Total": {
                     "Value": annual_replacement_costs,
                     "Unit": "USD",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
             "Fixed Operating Costs": {
                 "Annual": {
                     "Value": annual_fixed_operating_costs,
                     "Unit": "USD",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
             "Variable Operating Costs": {
                 "Annual": {
                     "Value": annual_variable_operating_costs,
                     "Unit": "USD",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
         }

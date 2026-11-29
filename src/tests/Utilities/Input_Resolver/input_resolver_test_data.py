@@ -50,7 +50,7 @@ class DummyDCF:
                 'Bag number': {
                     'Value': 50, 
                     'Unit': '-',
-                    'Processed': 'No',
+                    'Processed': set(),
                 }
             },  
             
@@ -82,14 +82,14 @@ class DummyDCF:
                         '2024': np.array([500., 350., 450.])
                     }, 
                     'Unit': 'kWh',                    
-                    'Processed': 'Yes'
+                    'Processed': {'Value'}
                 },
                 'Stored Power': {
                     'Value': {
                         '2025': 200., '2024': 250.
                     }, 
                     'Unit': 'kWh',
-                    'Processed': 'Yes',
+                    'Processed': {'Value'},
                     }
                 },
                 
@@ -99,13 +99,13 @@ class DummyDCF:
                     'Value': np.array([100., 120., 110.]),
                     'Type': 'on demand',
                     'Unit': 'kWh',
-                    'Processed': 'Yes'
+                    'Processed': {'Value', 'Type'}
                 },
                 'Another mid key': {
                     'Value': np.array([50., 40., 60.]), 
                     'Type': 'flexible',
                     'Unit': 'kWh',
-                    'Processed': 'Yes'
+                    'Processed': {'Value', 'Type'}
                 },
             }, 
             
@@ -114,7 +114,7 @@ class DummyDCF:
                 'Maintenance': {
                     'Value': 12.5, 
                     'Unit': 'USD',
-                    'Processed': 'Yes',
+                    'Processed': {'Value'},
                 },
                 'lubrication':  {
                     'Value': 8.2, 
@@ -126,7 +126,7 @@ class DummyDCF:
                 'Lubrication': {
                     'Value': np.array([1.3, 1.2, 1.1]),
                     'Unit': 'USD',
-                    'Processed': 'Yes'
+                    'Processed': {'Value'}
                 },
                 'Electricity': {
                     'Value': 2.2, 
@@ -147,7 +147,7 @@ class DummyDCF:
                 'Recycling': {
                     'Value': 10,
                     'Unit': 'USD',
-                    'Path': '{Number of units > Bag number > Value, -}; {Catalyst > Lifetime > Value, year}' # testing that multiple path information is correctly passed and used
+                    'Path': '{Number of units > Bag number > Value, -} * {Catalyst > Lifetime > Value, year}' # testing that multiple path information is correctly passed and used
                 }                     
             },
 
@@ -173,21 +173,21 @@ class DummyDCF:
                 'Other Data': {
                     'Value': np.array([1., 2., 3.]),
                     'Unit': 'J/m2',
-                    'Processed': 'Yes',
+                    'Processed': {'Value'},
                 },
                 'Only String': {
                     'Value': 'Just a string',
                 },
                 'Quantity object': {
                     'Value': Quantity(np.array([1., 2., 3.]), 'J/m2'),
-                    'Processed': 'Yes',
+                    'Processed': {'Value'},
                 }
             },
 
             'Quantity Path Testing': {
                 'Electrolyzer power': { 
                     'Value': Quantity(100, 'kW'),
-                    'Processed': 'Yes',
+                    'Processed': {'Value'},
                 },
                 'PV power': {
                     'Value': 1.5,
