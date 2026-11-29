@@ -42,7 +42,6 @@ TYPE_KEY = 'type'
 BOUNDS_KEY = 'bounds'
 DIMENSION_KEY = 'dimension'
 OPTIONS_KEY = 'options'
-PATH_KEY = 'path'
 
 
 ### Output inserter keys ####

@@ -242,7 +242,6 @@ input_dict = {
             'Usage_Value': {
                     'type': {float, int},
                     'bounds': (0, None),
-                    'path': 'Usage_Path',
             },
             'Usage_Unit': {
                     'dimension': 'energy / mass'
@@ -250,7 +249,6 @@ input_dict = {
             'Cost_Value': {
                     'type': {float, int},
                     'bounds': (0, None),
-                    'path': 'Cost_Path',
             },
             'Cost_Unit': {
                     'dimension': 'currency / energy'

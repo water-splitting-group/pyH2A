@@ -1,4 +1,5 @@
 
+import re
 import numpy as np
 import numbers
 
@@ -16,9 +17,10 @@ from pyH2A.Utilities.constants import (VALUE_KEY,
                                        EMPTY_CELL_PLACEHOLDER)
 
 def is_numerical(value):
-    '''Check if a value is numerical (float, int, np.ndarray) or not. Returns True if it is numerical, False otherwise.'''
+    '''Check if a value is numerical (real number, including numpy scalars such as np.int64, or np.ndarray) or not.
+    Booleans are not numerical. Returns True if it is numerical, False otherwise.'''
 
-    if isinstance(value, (float, int, np.ndarray)):
+    if isinstance(value, (numbers.Real, np.ndarray)) and not isinstance(value, bool):
          return True
     else:
          return False
@@ -76,6 +78,22 @@ def validate_path(path,
 
     return parsed_path, unit
 
+def get_path_key(bottom_key):
+    '''Return the key of the path column containing the multiplier for the value at `bottom_key`:
+    "Path" for "Value" and "{Prefix}_Path" for "{Prefix}_Value" (e.g. "Usage_Path" for "Usage_Value").
+    Returns None for other bottom keys.
+
+    The path column only depends on `bottom_key`, so that the same multiplier is applied
+    no matter if a value is first processed by the input resolver or read via a path from another cell.
+    '''
+
+    if bottom_key == VALUE_KEY:
+        return PATH_KEY_INPUT
+    elif bottom_key.endswith(VALUE_SUFFIX):
+        return bottom_key[:-len(VALUE_SUFFIX)] + PATH_SUFFIX
+    else:
+        return None
+
 def identify_bottom_keys(row_dict,
                          return_paths=False,
                          return_as_lists=False):
@@ -121,8 +139,8 @@ def identify_bottom_keys(row_dict,
         if key == VALUE_KEY and UNIT_KEY in row_dict:
             entry = {'Value': key, 'Unit': UNIT_KEY}
 
-            if return_paths and PATH_KEY_INPUT in row_dict:
-                entry['Path'] = PATH_KEY_INPUT
+            if return_paths and get_path_key(key) in row_dict:
+                entry['Path'] = get_path_key(key)
 
             result[key] = entry
             processed_keys.update(entry.values())
@@ -131,13 +149,12 @@ def identify_bottom_keys(row_dict,
         elif key.endswith(VALUE_SUFFIX):
             prefix    = key[:-len(VALUE_SUFFIX)]
             unit_key  = prefix + UNIT_SUFFIX
-            path_key  = prefix + PATH_SUFFIX
 
             if unit_key in row_dict:          # only treat as a pair when unit exists
                 entry = {'Value': key, 'Unit': unit_key}
 
-                if return_paths and path_key in row_dict:
-                    entry['Path'] = path_key
+                if return_paths and get_path_key(key) in row_dict:
+                    entry['Path'] = get_path_key(key)
 
                 result[key] = entry
                 processed_keys.update(entry.values())
@@ -158,11 +175,9 @@ def create_quantity_from_user_input_and_insert(dictionary, parsed_path):
 	Creating quantity from user input and inserting it at the path location (in place of the numerical value)
 	'''
 
-	# Obtain bottom keys for the given path to identify value, unit and path keys
-	# e.g. for a path like "Table > Entry > Usage_Value", identify that value is at "Usage_Value", unit is at "Usage_Unit" and path is at "Usage_Path"
-	bottom_keys = identify_bottom_keys(dictionary[parsed_path[0]][parsed_path[1]], 
-									   return_paths = True,
-									   return_as_lists = False)
+	# Obtain bottom keys for the given path to identify value and unit keys
+	# e.g. for a path like "Table > Entry > Usage_Value", identify that value is at "Usage_Value" and unit is at "Usage_Unit"
+	bottom_keys = identify_bottom_keys(dictionary[parsed_path[0]][parsed_path[1]])
 
 	# Getting the keys for target bottom key (e.g. "Usage_Value")
 	keys = bottom_keys[parsed_path[2]]
@@ -171,8 +186,7 @@ def create_quantity_from_user_input_and_insert(dictionary, parsed_path):
 	value = process_input(dictionary,
 					   	  parsed_path[0],
 						  parsed_path[1],
-						  parsed_path[2],
-						  path_key = keys.get('Path', PATH_KEY_INPUT),)
+						  parsed_path[2],)
 
 	# Retrieving the unit found at the path location
 	unit = dictionary[parsed_path[0]][parsed_path[1]][keys['Unit']]
@@ -236,6 +250,27 @@ def process_path(dictionary,
     # Return target value in requested unit
     return target_value.unit[unit]
  
+# CELL_DELIMITER outside of braces (i.e. not followed by "}" before the next "{"),
+# so that units of paths can contain it (e.g. "{Table > Entry > Bottom Key, kW*h}")
+CELL_DELIMITER_OUTSIDE_BRACES = re.compile(re.escape(CELL_DELIMITER) + r'(?![^{]*\})')
+
+def split_multiple_entry_string(string):
+    '''Split a string at CELL_DELIMITER ("*") outside of braces and return the stripped entries.
+    Example: "{Table > Entry > Bottom Key, kW*h} * 2" -> ["{Table > Entry > Bottom Key, kW*h}", "2"]
+    '''
+
+    return [entry.strip() for entry in CELL_DELIMITER_OUTSIDE_BRACES.split(string)]
+
+def is_multiple_entry_string(string):
+    '''Check if a string contains multiple entries separated by CELL_DELIMITER (e.g. "{Table > Entry > Bottom Key, unit} * 2"),
+    which are all numbers or paths. Returns True if it is such a string, False otherwise
+    (e.g. for text containing CELL_DELIMITER, such as "A * B").
+    '''
+
+    entries = split_multiple_entry_string(string)
+
+    return len(entries) > 1 and all(isinstance(num(entry), numbers.Number) or detect_path(entry) for entry in entries)
+
 def process_multiple_entry_string(dictionary,
                                   top_key,
                                   middle_key,
@@ -248,7 +283,7 @@ def process_multiple_entry_string(dictionary,
     '''
     
     # Split string at cell delimiter (e.g. "{Top key > middle key > bottom key, unit} * 2") to separate multiple values in a cell
-    entries = parse_parameter(string, delimiter = CELL_DELIMITER)
+    entries = split_multiple_entry_string(string)
 
     final_value = 1.
 
@@ -291,12 +326,12 @@ def process_cell(dictionary,
         raise KeyError(f'Value at "{top_key} > {middle_key} > {bottom_key}" could not be retrieved.')
 
     # If value is already a valid type, simply return it
-    if isinstance(cell_value, (float, int, np.ndarray, dict, Quantity)):
+    if is_numerical(cell_value) or isinstance(cell_value, (dict, Quantity)):
         return cell_value
 
     elif isinstance(cell_value, str):
-        # If CELL_DELIMITER ("*") is in cell value process all entries (e.g. "{A > B > C, unit} * 2")
-        if CELL_DELIMITER in cell_value:
+        # If cell value contains multiple entries separated by CELL_DELIMITER ("*"), process all entries (e.g. "{A > B > C, unit} * 2")
+        if is_multiple_entry_string(cell_value):
             value = process_multiple_entry_string(dictionary,
                                                 top_key,
                                                 middle_key,
@@ -315,7 +350,7 @@ def process_cell(dictionary,
 
             return value
 
-        # If string is neither one that contains CELLS_DELIMITER nor a path, simply return it
+        # If string is neither one that contains multiple entries nor a path (e.g. text), simply return it
         else:
             return cell_value
 
@@ -325,10 +360,10 @@ def process_cell(dictionary,
 def process_input(dictionary, 
                   top_key, 
                   middle_key, 
-                  bottom_key, 
-                  path_key = 'Path',):
+                  bottom_key,):
     '''Process an input by calling process_cell (which handles multiple entries and paths)
-    and optionally multiplying the value with a multiplier retrieved from the path_key location (if it exists).
+    and optionally multiplying the value with a multiplier retrieved from its path column
+    (if it exists, see get_path_key(), e.g. "Path" for "Value").
 
     If the values has changed due to the processing, the dictionary is updated with the new value and the former value 
     is stored under a new key "Former {bottom_key}".
@@ -351,18 +386,22 @@ def process_input(dictionary,
         pass
 
     # If value is numerical (float, int, np.ndarray), 
-    # it can be multiplied with a multiplier retrieved from the path_key location (if it exists)
+    # it can be multiplied with a multiplier retrieved from its path column (if it exists)
     elif is_numerical(value):
-        # Try to retrieve the multiplier from the path_key, if it exists, and multiply it with the value
-        try:
+        path_key = get_path_key(bottom_key)
+
+        # Retrieve the multiplier, if the path column exists (path_key is None if bottom_key has no path column),
+        # and multiply it with the value. Errors while retrieving the multiplier (e.g. invalid paths) are raised.
+        if path_key in dictionary[top_key][middle_key]:
             multiplier = process_cell(dictionary, 
                                       top_key, 
                                       middle_key, 
                                       path_key,)
 
-            # Multiply value with retrieved multiplier, if it is numerical
+            # Multiply value with retrieved multiplier, if it is numerical (not in place, since value can be
+            # an array shared with another cell, e.g. the array of a Quantity at a path location)
             if is_numerical(multiplier):
-                value *= multiplier
+                value = value * multiplier
 
             elif isinstance(multiplier, str) and multiplier in EMPTY_CELL_PLACEHOLDER:
                 pass  # do nothing, multiplier is empty
@@ -370,10 +409,6 @@ def process_input(dictionary,
             # If retrieved multiplier is not numerical nor empty, raise an error
             else:
                 raise ValueError(f'Value retrieved at "{top_key} > {middle_key} > {path_key}" is not numerical (value is "{multiplier}"), cannot multiply with value at "{top_key} > {middle_key} > {bottom_key}".')
-
-        # Pass if there is no value at "top_key > middle_key > path_key" (KeyError)
-        except KeyError: 
-            pass 
 
     else:
         raise ValueError(f'Unexpected type (Type: {type(value)}) "{value}" at "{top_key} > {middle_key} > {bottom_key}". Expected a str, float, int, np.ndarray, dict or Quantity')
