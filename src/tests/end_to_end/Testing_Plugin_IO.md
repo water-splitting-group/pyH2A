@@ -25,21 +25,21 @@ Power | 10 | {Plugin A - Photovoltaic Input > Nominal Power > Value, kW} | kW
 
 # Input X - Sum Testing
 
-Name | Value | Sum Path | Unit
+Name | Value | Path | Unit
 --- | --- | --- | ---
 Compressor | 100 | None | USD
 Adsorber | 500 | None | EUR
 
 # Input Y - Sum Testing
 
-Name | Value | Sum Path | Unit
+Name | Value | Path | Unit
 --- | --- | --- | ---
 Reactor | 20% | {Input X - Sum Testing > Summed Total > Value, USD} | USD
 Pumps | 30% | {Input X - Sum Testing > Compressor > Value, USD} | USD
 
 # Sum Testing
 
-Name | Value | Sum Path | Unit
+Name | Value | Path | Unit
 --- | --- | --- | ---
 Other | 100 | None | USD
 

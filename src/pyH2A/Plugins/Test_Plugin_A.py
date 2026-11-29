@@ -45,7 +45,6 @@ class Test_Plugin_A:
                     'Value': {
                         'type': {float, int},
                         'bounds': (0, None),
-                        'path': 'Sum Path'
                     },
                     'Unit': {
                         'dimension': 'currency'
@@ -69,7 +68,6 @@ class Test_Plugin_A:
                     'Value': {
                         'type': {float, int},
                         'bounds': (0, None),
-                        'path': 'Sum Path'
                     },
                     'Unit': {
                         'dimension': 'mass'
@@ -94,7 +92,6 @@ class Test_Plugin_A:
                     'Value': {
                         'type': {float, int},
                         'bounds': (0, None),
-                        'path': 'Path'
                     },
                     'Unit': {
                         'dimension': 'currency'
@@ -118,7 +115,6 @@ class Test_Plugin_A:
                     'Value': {
                         'type': {float, int},
                         'bounds': (0, None),
-                        'path': 'Path'
                     },
                     'Unit': {
                         'dimension': 'currency'

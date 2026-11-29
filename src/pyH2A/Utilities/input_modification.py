@@ -8,7 +8,7 @@ import numpy as np
 
 from pyH2A.Utilities.Unit_Handler import Quantity
 from pyH2A.Utilities.Unit_Handler.config import DIMENSIONS
-from pyH2A.Utilities.constants import PROCESSED_KEY
+from pyH2A.Utilities.constants import PROCESSED_KEY, CELL_DELIMITER
 
 def import_plugin(plugin_name, plugin_module):
 	'''Importing module.
@@ -190,7 +190,7 @@ def num(s):
 	If the input string ends with a "%" sign, it will be converted to a number divided by 100.
 	'''
 
-	if s[-1] == '%': #String ends with '%', trying to convert percentage into regular value
+	if s.endswith('%'): #String ends with '%', trying to convert percentage into regular value
 		try:
 			return num(s[:-1])/100.
 		except TypeError:
@@ -394,10 +394,15 @@ def set_by_path(root, items, value, value_type = 'value'):
 	-----
 	Existing value is either multiplied by provided one 
 	(value_type = factor) or is replaced by provided one.
+	If the existing value is a string (e.g. a path), the factor is appended as an additional
+	entry (e.g. "{Table > Entry > Bottom Key, unit} * 1.2"), which is multiplied when the input is processed.
 	In-place replacement, should only be used on deep copy of self.inp dictionary
 	'''
 	if value_type == 'factor':
-		get_by_path(root, items[:-1])[items[-1]] *= value
+		if isinstance(get_by_path(root, items), str):
+			get_by_path(root, items[:-1])[items[-1]] += f' {CELL_DELIMITER} {value}'
+		else:
+			get_by_path(root, items[:-1])[items[-1]] *= value
 	else:
 		get_by_path(root, items[:-1])[items[-1]] = value
 
