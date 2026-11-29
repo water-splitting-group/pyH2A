@@ -21,12 +21,12 @@ Output File | src/tests/Analysis/Monte_Carlo/Monte_Carlo_Output.npz
 
 # Parameters - Monte_Carlo_Analysis
 
-Name | Parameter path | Type | Values | File index | Comment
---- | --- | --- | --- | --- | --- 
-PV efficiency / - | Photovoltaic > Efficiency > Value | value | Base; 0.3 | 0 | Efficiency of PV panels, affects required amount of solar panels
-Battery energy density / kWh/kg[battery] | Battery > Energy density > Value | value | Base; 0.25 | 1 | Energy density of batteries in kWh/kg[battery]
-Electrolyzer efficiency / kg[H2]/kWh[electricity] | Electrolyzer > Hydrogen yield per unit energy > Value | value | Base; 0.022 | 2 | Efficiency of electrolyzer for the conversion of electricity to hydrogen
-Reverse osmosis recovery rate / - | Reverse Osmosis > Recovery rate > Value | value | Base; 80% | 3 | Recovery rate for purified water from seawater for reverse osmosis 
+Name | Parameter path | Type | Values | Comment
+--- | --- | --- | --- | --- 
+PV efficiency / - | Photovoltaic > Efficiency > Value | value | Base; 0.3 | Efficiency of PV panels, affects required amount of solar panels
+Battery energy density / kWh/kg[battery] | Battery > Energy density > Value | value | Base; 0.25 | Energy density of batteries in kWh/kg[battery]
+Electrolyzer efficiency / kg[H2]/kWh[electricity] | Electrolyzer > Hydrogen yield per unit energy > Value | value | Base; 0.022 | Efficiency of electrolyzer for the conversion of electricity to hydrogen
+Reverse osmosis recovery rate / - | Reverse Osmosis > Recovery rate > Value | value | Base; 80% | Recovery rate for purified water from seawater for reverse osmosis 
 
 # Methods - Monte_Carlo_Analysis
 

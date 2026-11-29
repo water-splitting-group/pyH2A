@@ -56,8 +56,8 @@ Monte_Carlo_Analysis
 
 - ``Samples``: number of samples.
 - ``Random seed`` (optional): seed of the random number generator. With a seed, the sampled
-  parameter values, and hence all results, are reproducible. Without a seed, every run draws
-  different samples.
+  parameter values, and hence all results, are reproducible. Without a seed, a random seed is
+  drawn, so that every run draws different samples. The seed is stored in the results file.
 - ``Output File`` (optional): path of the results file (NumPy ``.npz`` file) in which the samples
   and the values of the dependent variable are saved.
 - ``Input File`` (optional): path of a results file (written via ``Output File``) which is read
@@ -73,11 +73,11 @@ name is the display name of the parameter (used for plot labels and tables).
 
 	# Parameters - Monte_Carlo_Analysis
 
-	Name | Parameter path | Type | Values | File index
-	--- | --- | --- | --- | ---
-	PV efficiency / - | Photovoltaic > Efficiency > Value | value | Base; 0.3 | 0
-	Battery energy density / kWh/kg[battery] | Battery > Energy density > Value | value | Base; 0.25 | 1
-	Electrolyzer efficiency / kg[H2]/kWh[electricity] | Electrolyzer > Hydrogen yield per unit energy > Value | value | Base; 0.022 | 2
+	Name | Parameter path | Type | Values
+	--- | --- | --- | ---
+	PV efficiency / - | Photovoltaic > Efficiency > Value | value | Base; 0.3
+	Battery energy density / kWh/kg[battery] | Battery > Energy density > Value | value | Base; 0.25
+	Electrolyzer efficiency / kg[H2]/kWh[electricity] | Electrolyzer > Hydrogen yield per unit energy > Value | value | Base; 0.022
 
 - ``Parameter path``: path of the parameter in the input file (``top key > middle key > bottom key``,
   without braces and unit). The value at this location is replaced for each sample, so it is
@@ -90,8 +90,6 @@ name is the display name of the parameter (used for plot labels and tables).
   the other one the limit value: ``Base; 0.3`` varies the parameter between its base value
   and 0.3, with 0.3 being the limit. For ``factor`` parameters, the reference is a factor of 1
   (e.g. ``1; 1.5``).
-- ``File index``: column of the parameter in the results file, used when results are read from an
-  ``Input File`` (see `Analyzing saved results`_).
 
 The order of the rows determines the order of the parameters in plots (e.g. x axis, y axis and color
 in ``plot_colored_scatter``).
@@ -132,6 +130,8 @@ containing the following arrays:
 - ``dependent_variable``: label of the dependent variable (``Name / Unit``).
 - ``names``, ``paths``, ``types`` and ``value_ranges``: name, path, type and value range of the
   parameter in each column of ``results``.
+- ``random_seed`` (seed with which the samples were drawn), ``input_file``, ``timestamp`` (time of
+  saving), ``pyH2A_version`` and ``numpy_version``.
 
 The file can be read with :func:`numpy.load`:
 
@@ -159,8 +159,9 @@ evaluating the model, replace ``Output File`` by ``Input File``:
 	Input File | Monte_Carlo_Output.npz
 
 The parameters of the parameters table are matched with the columns of the results file by their
-name. A renamed parameter is matched by its ``File index`` instead, so that parameters can be
-renamed and reordered. Path, type and value range of each parameter, and the label of the dependent
+``Parameter path``. Hence, parameters can be renamed and reordered: their names are used for labels
+and their order in the table determines the order in plots (e.g. x axis, y axis and color in
+``plot_colored_scatter``). Type and value range of each parameter, and the label of the dependent
 variable, have to be the same as in the results file, and each column of the results file has to
 be matched, otherwise an error is raised.
 
