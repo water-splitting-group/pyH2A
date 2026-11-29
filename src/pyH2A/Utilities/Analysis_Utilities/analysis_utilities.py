@@ -11,6 +11,18 @@ from pyH2A.Utilities.input_modification import (parse_parameter,
 
 def select_non_reference_value(reference, values):
 	'''Select value from values which is not the reference one.
+
+	Parameters
+	----------
+	reference : float
+		Reference (base) value.
+	values : ndarray
+		Value range, which contains `reference` as one of its values.
+
+	Returns
+	-------
+	float
+		First value of `values` which is not equal to `reference` (the limit value).
 	'''
 
 	idx = np.invert(np.equal(values, reference))
@@ -21,6 +33,28 @@ def read_dependent_variable(dependent_variable_inp : dict,
     '''
     Read dependent variable information from `dependent_variable_inp` dictionary 
     and return a dictionary containing the dependent variable information.
+
+    Parameters
+    ----------
+    dependent_variable_inp : dict
+        Resolved `Dependent variable` table. Only its first row is used, the row
+        name being the name of the dependent variable.
+    keys : list of str, optional
+        Keys which have to be present in the row. If 'Target range' is included,
+        the target range is read as well.
+
+    Returns
+    -------
+    dict
+        Dictionary with the name ('Name'), path ('Path', list of keys) and unit ('Unit')
+        of the dependent variable, its label for plots and results files
+        ('Label', "Name / Unit") and, if requested, its target range ('Target range',
+        ndarray of the two bounds in the unit of the dependent variable).
+
+    Raises
+    ------
+    KeyError
+        If one of `keys` is missing in the row.
     '''
 
     name = list(dependent_variable_inp)[0]
@@ -36,7 +70,8 @@ def read_dependent_variable(dependent_variable_inp : dict,
 
     dependent_variable_dict = {'Name': name,
                                'Path': path,
-                               'Unit': dependent_variable['Variable unit'],}
+                               'Unit': dependent_variable['Variable unit'],
+                               'Label': f"{name} / {dependent_variable['Variable unit']}",}
 
     if 'Target range' in keys:
         target_range = parse_parameter_to_array(dependent_variable['Target range'],
@@ -52,11 +87,39 @@ def process_parameters(parameters_inp : dict,
     Read parameters from `parameters_inp` dictionary, retrieve the corresponding values from `whole_inp` 
     and return a dictionary containing the parameter information. 
 
+    Parameters
+    ----------
+    parameters_inp : dict
+        Resolved parameters table of an analysis module (e.g. `Parameters - Monte_Carlo_Analysis`).
+        Each row name is the display name of a parameter.
+    whole_inp : dict
+        Complete input dictionary, used to retrieve the base values of the parameters.
+    keys : list of str, optional
+        Keys which have to be present in the rows. If 'Type' or 'File index' are included,
+        they are stored as well.
+
+    Returns
+    -------
+    dict
+        Dictionary with one entry per parameter (keyed by its name) containing its path
+        ('Parameter', list of keys), sorted value range ('Values', ndarray), reference value
+        ('Reference'), limit value ('Limit', the value of the range which is not the reference),
+        column index ('Index') and position in the table ('Input Index'), as well as 'Type'
+        and 'File index' if requested.
+
+    Raises
+    ------
+    KeyError
+        If one of `keys` is missing in the rows.
+
     Notes
     -----
     The ranges for each parameter are defined in `Values` column as ';' seperated entries. Entries can
     either be a number or a `special_value` such as `Base` or `Reference`. If such a `special_value`
-    is specified, the base value of that parameter is retrieved from `self.inp`.
+    is specified, the base value of that parameter is retrieved from `whole_inp`.
+
+    Parameters of type 'factor' are multiplied with their base value, so their reference is a
+    factor of 1 (`Base` and `Reference` cannot be used for them, e.g. use "1; 1.5" instead).
     '''
 
     # Check that all keys are in the parameters_inp dictionary
@@ -69,14 +132,17 @@ def process_parameters(parameters_inp : dict,
     for counter, key in enumerate(parameters_inp):
         path = parse_parameter(parameters_inp[key]['Parameter path'], delimiter = '>')
 
+        # Factors are multiplied with the base value, so the reference of a factor is 1
+        is_factor = parameters_inp[key].get('Type') == 'factor'
+
         values_range = parse_parameter_to_array(parameters_inp[key]['Values'],
                                                 delimiter = ';',
                                                 path = path,
                                                 dictionary = whole_inp,
-                                                special_values = ['Base', 'Reference'])
+                                                special_values = [] if is_factor else ['Base', 'Reference'])
         values_range = values_range[np.argsort(values_range)]
 
-        reference = get_by_path(whole_inp, path)
+        reference = 1. if is_factor else get_by_path(whole_inp, path)
         limit = select_non_reference_value(reference, values_range)
     
         parameters[key] = {'Parameter': path, 
