@@ -11,6 +11,7 @@ Plugins allow for modelling of different hydrogen production pathways. They proc
    Battery_Plugin
    Capital_Cost_Plugin
    Catalyst_Separation_Plugin
+   Cooling_Tower_Plugin
    Electrolyzer_Plugin
    Fixed_Operating_Cost_Plugin
    Hourly_Irradiation_Plugin
@@ -22,6 +23,7 @@ Plugins allow for modelling of different hydrogen production pathways. They proc
    Photovoltaic_Plugin
    Power_Management_Plugin
    Production_Plugin
+   Pump_Plugin
    Replacement_Plugin
    Reverse_Osmosis_Plugin
    Solar_Concentrator_Plugin
@@ -29,4 +31,5 @@ Plugins allow for modelling of different hydrogen production pathways. They proc
    Stored_Power_Electrolysis_Plugin
    Time_Plugin
    Variable_Operating_Cost_Plugin
+   Water_Treatment_Plugin
 
