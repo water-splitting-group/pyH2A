@@ -11,8 +11,6 @@ Plugins allow for modelling of different hydrogen production pathways. They proc
    Battery_Plugin
    Capital_Cost_Plugin
    Catalyst_Separation_Plugin
-   Compressor_Plugin
-   Cooler_Condenser_Plugin   
    Cooling_Tower_Plugin
    Electrolyzer_Plugin
    Fixed_Operating_Cost_Plugin
