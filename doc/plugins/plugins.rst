@@ -17,6 +17,7 @@ Plugins allow for modelling of different hydrogen production pathways. They proc
    Hourly_Irradiation_Plugin
    Inflation_Plugin
    LCA_Plugin
+   Membrane_Separation_Plugin
    Multiple_Modules_Plugin
    PEC_Plugin
    Photocatalytic_Plugin
