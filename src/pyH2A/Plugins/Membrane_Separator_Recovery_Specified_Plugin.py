@@ -5,7 +5,7 @@ from pyH2A.Utilities.newton_solver import bounded_newton
 from numba import njit
 import numpy as np
 
-class Membrane_Separator_Plugin:
+class Membrane_Separator_Recovery_Specified_Plugin:
     '''Simulation of a gas separation membrane, 0D at steady state, hour by hour. Both sides of the membrane are perfectly mixed.
     The membrane area adapts every hour so that the imposed recovery of the key species is met. The permeate becomes the Main Stream.
     '''
@@ -209,11 +209,11 @@ class Membrane_Separator_Plugin:
         }
 
     def _run(self, dcf):
-        self.input_dict_resolved = input_resolver_function(self.input_dict, dcf, 'Membrane_Separator_Plugin')
+        self.input_dict_resolved = input_resolver_function(self.input_dict, dcf, 'Membrane_Separator_Recovery_Specified_Plugin')
 
         self.separation()
 
-        output_inserter_function(self.output_dict, self, dcf, 'Membrane_Separator_Plugin')
+        output_inserter_function(self.output_dict, self, dcf, 'Membrane_Separator_Recovery_Specified_Plugin')
 
     def separation(self):
         '''Hourly calculation of permeate fluid proeprties and flowrate.
@@ -229,13 +229,14 @@ class Membrane_Separator_Plugin:
         r = P^Permeate / P^Retentate the pressure ratio, R the key species recovery, F^in the inlet molar flow and A the membrane area.
         '''
 
+        self.outlet_pressure = self.input_dict_resolved['Membrane Separator']['Permeate pressure']['Value']
+
         key_species = self.input_dict_resolved['Membrane Separator']['Key recovered species']['Value']
+        # Dimensionless quantities introduced to rewrite the implicit system as a function of a unique variable
         recovery = self.input_dict_resolved['Membrane Separator']['Key species recovery']['Value'].unit['-']
         pressure_ratio = self.input_dict_resolved['Membrane Separator']['Permeate pressure']['Value'].unit['Pa'] / self.input_dict_resolved['Main Stream']['Pressure']['Value'].unit['Pa']
         # stage cut in the limit of an infinite membrane area (no driving force left for the key species)
         minimum_stage_cut = pressure_ratio * recovery / (1 - recovery + pressure_ratio * recovery)
-
-        self.outlet_pressure = self.input_dict_resolved['Membrane Separator']['Permeate pressure']['Value']
 
         relative_permeance = {species: self.input_dict_resolved['Membrane Permeances'][species]['Value'].unit['mol/s/Pa/m2']
                                 /

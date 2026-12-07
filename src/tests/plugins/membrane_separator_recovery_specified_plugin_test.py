@@ -1,6 +1,6 @@
 import pytest
-from pyH2A.Plugins.Membrane_Separator_Plugin import Membrane_Separator_Plugin
-from pyH2A.Plugins import Membrane_Separator_Plugin as membrane_separator_module
+from pyH2A.Plugins.Membrane_Separator_Recovery_Specified_Plugin import Membrane_Separator_Recovery_Specified_Plugin
+from pyH2A.Plugins import Membrane_Separator_Recovery_Specified_Plugin as membrane_separator_recovery_specified_module
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 from pyH2A.Utilities.functional_unit import resolve_functional_unit
 from tests.Utilities.check_dicts_for_testing import check_dicts
@@ -8,7 +8,7 @@ import numpy as np
 
 
 class DummyDCF:
-    """DCF object for Membrane_Separator_Plugin with configurable inputs."""
+    """DCF object for Membrane_Separator_Recovery_Specified_Plugin with configurable inputs."""
 
     def __init__(self, 
                  relative_years, 
@@ -165,14 +165,14 @@ class DummyDCF:
         "O2 key - more permeable species present",
     ]
 )
-def test_membrane_separator_plugin(case, capsys):
-    """Check Membrane_Separator_Plugin calculates the membrane area and the permeate stream correctly."""
+def test_membrane_separator_recovery_specified_plugin(case, capsys):
+    """Check Membrane_Separator_Recovery_Specified_Plugin calculates the membrane area and the permeate stream correctly."""
 
     # Unpack inputs from case
     dcf = DummyDCF(**case["input"])
 
     # Run plugin    
-    plugin = Membrane_Separator_Plugin(dcf, print_info=False)
+    plugin = Membrane_Separator_Recovery_Specified_Plugin(dcf, print_info=False)
     expected = case["expected"]
 
     # Tolerance (very small)    
@@ -200,13 +200,13 @@ def test_membrane_separator_plugin(case, capsys):
 
 #def test_recovery_deviation_warning(monkeypatch, capsys):
 #    """A stage cut off the root gives a recovery that deviates from the specified one: a warning is printed, the calculation goes on."""
-#    original_solver = membrane_separator_module.solve_stage_cut
-#    monkeypatch.setattr(membrane_separator_module, 'solve_stage_cut', lambda *args: original_solver(*args) * (1 + 1e-6))
+#    original_solver = membrane_separator_recovery_specified_module.solve_stage_cut
+#    monkeypatch.setattr(membrane_separator_recovery_specified_module, 'solve_stage_cut', lambda *args: original_solver(*args) * (1 + 1e-6))
 #
 #    dcf = DummyDCF(relative_years=np.array([0]), key_species="H2", recovery=0.9, permeate_pressure=1., permeances={"H2": 1e-6, "H2O": 5e-8},
 #                   independent_from_year=None, temperature={0: np.full(2, 40.)}, pressure=20.,
 #                   mass_fraction={0: {'H2': np.full(2, 0.5), 'H2O': np.full(2, 0.5)}}, hourly_mass_flow={0: np.array([1., 2.])})
-#    Membrane_Separator_Plugin(dcf, print_info=False)
+#    Membrane_Separator_Recovery_Specified_Plugin(dcf, print_info=False)
 #
 #    assert capsys.readouterr().out.count('Warning') == 1
 #    assert "Mass flow (hourly)" in dcf.inp["Main Stream"]
