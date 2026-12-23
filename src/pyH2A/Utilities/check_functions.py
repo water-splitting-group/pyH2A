@@ -11,6 +11,10 @@ def check_type(top_key,
     '''
     if isinstance(expected_type, set):
         expected_type = tuple(expected_type)
+
+    # numpy scalars (e.g. np.int64) are checked as their Python equivalents (e.g. int)
+    if isinstance(value, np.generic):
+        value = value.item()
         
     if not isinstance(value, expected_type):
         raise TypeError(f"'{top_key} > {middle_key} > {bottom_key}' (entry: '{value}'): Expected {expected_type}, but got {type(value)}")

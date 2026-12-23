@@ -1,5 +1,4 @@
 import pprint as pp
-import numpy as np
 
 from pyH2A.Utilities.check_functions import (check_type, 
                                              check_if_in_options, 
@@ -12,7 +11,8 @@ from pyH2A.Utilities.input_modification import (sum_table_quantity,
                                                 insert)
 
 from pyH2A.Utilities.IO.input_processing import (process_input, 
-                                                 identify_bottom_keys)
+                                                 identify_bottom_keys,
+                                                 is_numerical)
 
 from pyH2A.Utilities.constants import (WILDCARD_MARKER,
                                        SPECIAL_MIDDLE_KEYS,
@@ -21,8 +21,7 @@ from pyH2A.Utilities.constants import (WILDCARD_MARKER,
                                        TYPE_KEY,
                                        BOUNDS_KEY,
                                        DIMENSION_KEY,
-                                       OPTIONS_KEY,
-                                       PATH_KEY)
+                                       OPTIONS_KEY)
 
 def _get_specification_and_retrieved_value(top_key, 
                                            middle_key, 
@@ -189,7 +188,7 @@ def _create_quantity_and_validate(value_retrieved,
         return value_retrieved
     
     # Upon finding numerical values, run our processing
-    elif isinstance(value_retrieved, (float, int, np.ndarray)):
+    elif is_numerical(value_retrieved):
         # 1. Create Quantity object
         quantity = Quantity(value_retrieved, unit_retrieved)
         
@@ -246,15 +245,11 @@ def value_resolver_function(top_key,
         True, otherwise just the retrieved value.
     '''
 
-    # Get specific_path_key from value specifications (if not present, default to 'Path')
-    specific_path_key = row_dict[bottom_key].get(PATH_KEY, 'Path')
-
-    # Process input (resolving paths etc.)
+    # Process input (resolving paths, applying multiplier from path column etc.)
     process_input(dcf_class.inp, 
                   top_key, 
                   middle_key,
-                  bottom_key,
-                  path_key = specific_path_key,)
+                  bottom_key,)
 
     value_specification, value_retrieved = _get_specification_and_retrieved_value(top_key, 
                                                                                  middle_key, 
@@ -345,7 +340,7 @@ def value_with_unit_resolver_function(top_key,
     
     # If retrieved value is numerical, quantity object is created, 
     # checks are performed and newly created quantity object is returned
-    elif isinstance(value_retrieved, (int, float, np.ndarray, dict)):
+    elif is_numerical(value_retrieved) or isinstance(value_retrieved, dict):
 
         unit_specification = row_dict[bottom_key_group[1]]
 
