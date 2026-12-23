@@ -207,7 +207,13 @@ def test_pec_base():
     dependent_variables = result.base_case.inp['Dependent Variables']
 
     check_dicts(dependent_variables['Levelized cost'], ground_truth)
+
+
+if __name__ == '__main__':
+    test_pec_base()
 ```
+
+**End-to-end test files always end with an `if __name__ == '__main__':` section** that runs the test manually from within the file, as shown above. For a parametrized test, call it there with one of its cases. Run the file from the repository root, for example `uv run --extra performance python src/tests/e2e_lcoh/plugin_IO_test.py`.
 
 - `src/tests/e2e_lcoh/` and `src/tests/e2e_lca/` run complete input files and compare the final result with a reference value. Input files for `e2e_lcoh` are in `src/tests/end_to_end/`; variants in `upper_level_files/` merge a base file and override only what they test.
 - `src/tests/plugins/` tests single plugins with a minimal `DummyDCF`, and `src/tests/Utilities/` tests shared functions.
