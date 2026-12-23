@@ -1,3 +1,5 @@
+import re
+
 # Delimiter to separate multiple values in a cell, e.g. "{Top key > middle key > bottom key, unit} * 2"
 CELL_DELIMITER = "*"
 
@@ -57,3 +59,7 @@ SPECIAL_KEYS_OUTPUT_INSERTER = [DESCRIPTION_KEY, OPTIONAL_KEY, INSERT_PATH_KEY, 
 
 # Properties of values (bottom level)
 INSERTED_VALUE_KEY = 'inserted_value'
+
+# CELL_DELIMITER outside of braces (i.e. not followed by "}" before the next "{"),
+# so that units of paths can contain it (e.g. "{Table > Entry > Bottom Key, kW*h}")
+CELL_DELIMITER_OUTSIDE_BRACES = re.compile(re.escape(CELL_DELIMITER) + r'(?![^{]*\})')

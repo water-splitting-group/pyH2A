@@ -13,7 +13,7 @@ from pyH2A.Utilities.constants import (VALUE_KEY,
 									   PATH_SUFFIX,
 									   SPECIAL_BOTTOM_KEYS,
                                        PROCESSED_KEY,
-                                       CELL_DELIMITER,
+                                       CELL_DELIMITER_OUTSIDE_BRACES,
                                        EMPTY_CELL_PLACEHOLDER)
 
 def is_numerical(value):
@@ -250,9 +250,7 @@ def process_path(dictionary,
     # Return target value in requested unit
     return target_value.unit[unit]
  
-# CELL_DELIMITER outside of braces (i.e. not followed by "}" before the next "{"),
-# so that units of paths can contain it (e.g. "{Table > Entry > Bottom Key, kW*h}")
-CELL_DELIMITER_OUTSIDE_BRACES = re.compile(re.escape(CELL_DELIMITER) + r'(?![^{]*\})')
+
 
 def split_multiple_entry_string(string):
     '''Split a string at CELL_DELIMITER ("*") outside of braces and return the stripped entries.
@@ -269,7 +267,18 @@ def is_multiple_entry_string(string):
 
     entries = split_multiple_entry_string(string)
 
-    return len(entries) > 1 and all(isinstance(num(entry), numbers.Number) or detect_path(entry) for entry in entries)
+    # A single entry (or none) is not a multiple entry string
+    if len(entries) <= 1:
+        return False
+
+    for entry in entries:
+        if isinstance(num(entry), numbers.Number):
+            continue
+        if detect_path(entry):
+            continue
+        return False
+
+    return True
 
 def process_multiple_entry_string(dictionary,
                                   top_key,
