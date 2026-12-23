@@ -55,7 +55,9 @@ if len(entries) < 2:
     return False
 
 for entry in entries:
-    is_number = isinstance(num(entry), numbers.Number)
+    number = num(entry)
+    is_number = isinstance(number,
+                           numbers.Number)
     is_path = detect_path(entry)
 
     if not is_number and not is_path:
@@ -83,7 +85,8 @@ Every function has a NumPy-style docstring in `'''` quotes: a summary, then brie
 **Docstrings of complex functions always contain an `Examples` section** showing example inputs and the resulting outputs. Simple functions do not need one.
 
 ```python
-def parse_parameter(key, delimiter = '>'):
+def parse_parameter(key,
+                    delimiter = '>'):
     '''Split a parameter path into its individual keys.
 
     Parameters
@@ -107,14 +110,49 @@ def parse_parameter(key, delimiter = '>'):
 
 **Plugin class docstrings are parsed by the program.** `pyH2A generate` builds input templates from their `Parameters` and `Returns` sections. Write each entry as `Table > Row > Column : type`, with the description indented on the next line, and leave no blank lines within a section. Keep them in step with `input_dict` and `output_dict`.
 
-### Comments and formatting
+### Arguments
+
+**Always spread arguments across lines, one argument per line**, both in function definitions and in function calls. A single argument stays on the same line as the function name. Either align the arguments with the opening bracket, or use a hanging indent with a trailing comma and the closing bracket on its own line. In definitions, align with the opening bracket.
+
+```python
+def convert_power(power,
+                  source_unit,
+                  target_unit):
+    quantity = Quantity(
+        power,
+        source_unit,
+    )
+
+    return quantity.unit[target_unit]
+```
+
+### Comments
 
 - Comments explain the why: hidden constraints, invariants, surprising decisions, references to bugs or tickets. Do not restate what well-named code already shows, and do not leave commented-out code behind.
-- Separate logical blocks within a function with blank lines.
-- The codebase contains both tab-indented and space-indented files. Match the file you are editing, never mix the two or re-indent a file as a side effect, and use four spaces in new files.
-- Put spaces around `=` in keyword arguments and defaults (`print_info = False`), as most of the package does.
-- Break long calls and formulas over several aligned lines, with one argument or factor per line.
-- Use f-strings, and absolute imports (`from pyH2A.Utilities...`).
+- Write comments as complete sentences, starting with `# `, and update them with the code. A comment that contradicts the code is worse than none. Use inline comments sparingly, separated from the code by two spaces.
+
+### PEP 8
+
+**All Python code follows common best practices, especially [PEP 8](https://peps.python.org/pep-0008/).** Where this file is more specific, this file wins. The most important points are:
+
+- **Indentation:** use four spaces per level. Some older files use tabs: match the file you are editing, never mix the two, and do not re-indent a file as a side effect.
+- **Line length:** at most 79 characters for code and 72 for comments and docstrings. Wrap inside brackets instead of using backslashes.
+- **Formulas:** break long formulas before the operator, with one term or factor per line.
+- **Blank lines:** two around top-level functions and classes, one around methods, and single blank lines between logical blocks within a function.
+- **Imports:** at the top of the file, one module per line, in three groups separated by blank lines (standard library, third-party, pyH2A). Use absolute imports, and no wildcard imports.
+- **Whitespace:** one space around assignments and comparisons and after commas; none directly inside brackets, before commas or colons, or at the end of a line. Do not pad with spaces to align `=` signs.
+- **Statements:** one per line, with the body of `if` and `for` on its own line. Use `def` instead of assigning a `lambda` to a name.
+- **Comparisons:** use `is None` and `is not None`, `isinstance()` instead of comparing types, `if values:` instead of `if len(values):` for lists, strings and dictionaries, and `if flag:` instead of `if flag is True:`. The truth value of a NumPy array is ambiguous, so check `array.size`.
+- **Strings:** use `startswith()` and `endswith()` instead of slicing. Use f-strings for formatting.
+- **Exceptions:** catch specific exceptions, never use a bare `except:`, and keep the `try` block to the one operation that can fail. Chain with `raise ... from error` when replacing an exception.
+- **Returns:** either every `return` in a function returns a value or none does. Write `return None` explicitly where needed.
+- **Resources:** open files with a `with` statement.
+
+pyH2A currently differs from PEP 8 in these points:
+
+- Spaces around `=` in keyword arguments and defaults (`print_info = False`).
+- `Capitalized_Words_With_Underscores` for plugin and analysis classes and their files.
+- `'''` instead of `"""` for docstrings.
 
 ## Working with pyH2A data
 
@@ -152,16 +190,23 @@ def test_pec_base():
     '''End-to-end test of the PEC base case.'''
 
     ground_truth = {
-        'Value': Quantity(139.41887561917213, 'USD/kg[H2]'),
+        'Value': Quantity(
+            139.41887561917213,
+            'USD/kg[H2]',
+        ),
         'Processed': 'Yes',
     }
 
     result = pyH2A(
         'src/tests/end_to_end/PEC_Base_test.md',
-        'src/tests/end_to_end/'
+        'src/tests/end_to_end/',
     )
+    dependent_variables = result.base_case.inp['Dependent Variables']
 
-    check_dicts(result.base_case.inp['Dependent Variables']['Levelized cost'], ground_truth)
+    check_dicts(
+        dependent_variables['Levelized cost'],
+        ground_truth,
+    )
 ```
 
 - `src/tests/e2e_lcoh/` and `src/tests/e2e_lca/` run complete input files and compare the final result with a reference value. Input files for `e2e_lcoh` are in `src/tests/end_to_end/`; variants in `upper_level_files/` merge a base file and override only what they test.
