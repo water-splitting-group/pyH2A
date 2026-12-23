@@ -56,7 +56,6 @@ class Test_Plugin_B:
                     'Usage_Value': {
                         'type': {float, int},
                         'bounds': (0, None),
-                        'path': 'Usage_Path'
                     },
                     'Usage_Unit': {
                         'dimension': 'power'
@@ -64,7 +63,6 @@ class Test_Plugin_B:
                     'Cost_Value': {
                         'type': {float, int},
                         'bounds': (0, None),
-                        'path': 'Cost_Path'
                     },
                     'Cost_Unit': {
                         'dimension': 'currency'

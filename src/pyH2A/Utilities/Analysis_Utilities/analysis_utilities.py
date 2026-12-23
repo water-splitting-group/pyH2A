@@ -3,7 +3,7 @@ from typing import List
 import copy
 
 from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
-from pyH2A.Utilities.IO.input_processing import parse_parameter_to_array
+from pyH2A.Utilities.IO.input_processing import parse_parameter_to_array, process_cell
 from pyH2A.Utilities.input_modification import (parse_parameter, 
 												get_by_path, 
 												set_by_path,)
@@ -118,6 +118,9 @@ def process_parameters(parameters_inp : dict,
     either be a number or a `special_value` such as `Base` or `Reference`. If such a `special_value`
     is specified, the base value of that parameter is retrieved from `whole_inp`.
 
+    Base values are retrieved from a copy of `whole_inp`, since resolving paths in a cell
+    (e.g. "{Table > Entry > Bottom Key, unit} * 2") modifies the dictionary.
+
     Parameters of type 'factor' are multiplied with their base value, so their reference is a
     factor of 1 (`Base` and `Reference` cannot be used for them, e.g. use "1; 1.5" instead).
     '''
@@ -131,6 +134,7 @@ def process_parameters(parameters_inp : dict,
 
     for counter, key in enumerate(parameters_inp):
         path = parse_parameter(parameters_inp[key]['Parameter path'], delimiter = '>')
+        base_inp = copy.deepcopy(whole_inp)
 
         # Factors are multiplied with the base value, so the reference of a factor is 1
         is_factor = parameters_inp[key].get('Type') == 'factor'
@@ -138,11 +142,11 @@ def process_parameters(parameters_inp : dict,
         values_range = parse_parameter_to_array(parameters_inp[key]['Values'],
                                                 delimiter = ';',
                                                 path = path,
-                                                dictionary = whole_inp,
+                                                dictionary = base_inp,
                                                 special_values = [] if is_factor else ['Base', 'Reference'])
         values_range = values_range[np.argsort(values_range)]
 
-        reference = 1. if is_factor else get_by_path(whole_inp, path)
+        reference = 1. if is_factor else process_cell(base_inp, *path)
         limit = select_non_reference_value(reference, values_range)
     
         parameters[key] = {'Parameter': path, 

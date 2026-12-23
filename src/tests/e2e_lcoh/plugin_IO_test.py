@@ -14,13 +14,13 @@ def test_plugin_IO():
     expected_input_x_sum_testing_dcf = {
         'Adsorber': {
               'Processed': {'Value'},
-              'Sum Path': 'None',
+              'Path': 'None',
               'Unit': 'EUR',
               'Value': Quantity(500, 'EUR')
               },
         'Compressor': {
                 'Processed': {'Value'},
-                'Sum Path': 'None',
+                'Path': 'None',
                 'Unit': 'USD',
                 'Value': Quantity(100, 'USD')
                 },
@@ -34,14 +34,14 @@ def test_plugin_IO():
         'Pumps': {
            'Former Value': 0.3,
            'Processed': {'Value'},
-           'Sum Path': '{Input X - Sum Testing > Compressor > Value, USD}',
+           'Path': '{Input X - Sum Testing > Compressor > Value, USD}',
            'Unit': 'USD',
            'Value': Quantity(30.0, 'USD')
            },
         'Reactor': {
             'Former Value': 0.2,
             'Processed': {'Value'},
-            'Sum Path': '{Input X - Sum Testing > Summed Total > Value, USD}',
+            'Path': '{Input X - Sum Testing > Summed Total > Value, USD}',
             'Unit': 'USD',
             'Value': Quantity(100.0, 'USD')},
         'Summed Total': {
@@ -65,7 +65,7 @@ def test_plugin_IO():
             },
         'Other': {
             'Processed': {'Value'}, 
-            'Sum Path': 'None', 
+            'Path': 'None', 
             'Unit': 'USD', 
             'Value': Quantity(100.0, 'USD')
             },
