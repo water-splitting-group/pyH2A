@@ -56,8 +56,7 @@ if len(entries) < 2:
 
 for entry in entries:
     number = num(entry)
-    is_number = isinstance(number,
-                           numbers.Number)
+    is_number = isinstance(number, numbers.Number)
     is_path = detect_path(entry)
 
     if not is_number and not is_path:
@@ -112,18 +111,25 @@ def parse_parameter(key,
 
 ### Arguments
 
-**Always spread arguments across lines, one argument per line**, both in function definitions and in function calls. A single argument stays on the same line as the function name. Either align the arguments with the opening bracket, or use a hanging indent with a trailing comma and the closing bracket on its own line. In definitions, align with the opening bracket.
+**Spread arguments across lines, one argument per line**, in function definitions with more than one argument and in long function calls. Short calls with a few simple arguments stay on one line, such as `isinstance(value, str)` or `Quantity(5, 'kg/day')`.
+
+Either align the arguments with the opening bracket, or use a hanging indent with a trailing comma and the closing bracket on its own line. In definitions, align with the opening bracket.
 
 ```python
-def convert_power(power,
-                  source_unit,
-                  target_unit):
-    quantity = Quantity(
-        power,
-        source_unit,
+def resolve_plant_capacity(top_key,
+                           middle_key,
+                           row_specification,
+                           dcf):
+    capacity = value_resolver_function(
+        top_key,
+        middle_key,
+        'Value',
+        row_specification,
+        dcf,
+        return_specification = False,
     )
 
-    return quantity.unit[target_unit]
+    return Quantity(capacity, 'kg/day')
 ```
 
 ### Comments
@@ -136,7 +142,7 @@ def convert_power(power,
 **All Python code follows common best practices, especially [PEP 8](https://peps.python.org/pep-0008/).** Where this file is more specific, this file wins. The most important points are:
 
 - **Indentation:** use four spaces per level. Some older files use tabs: match the file you are editing, never mix the two, and do not re-indent a file as a side effect.
-- **Line length:** at most 79 characters for code and 72 for comments and docstrings. Wrap inside brackets instead of using backslashes.
+- **Line length:** at most 99 characters for code, and 72 for comments and docstrings. Wrap inside brackets instead of using backslashes.
 - **Formulas:** break long formulas before the operator, with one term or factor per line.
 - **Blank lines:** two around top-level functions and classes, one around methods, and single blank lines between logical blocks within a function.
 - **Imports:** at the top of the file, one module per line, in three groups separated by blank lines (standard library, third-party, pyH2A). Use absolute imports, and no wildcard imports.
@@ -148,7 +154,7 @@ def convert_power(power,
 - **Returns:** either every `return` in a function returns a value or none does. Write `return None` explicitly where needed.
 - **Resources:** open files with a `with` statement.
 
-pyH2A currently differs from PEP 8 in these points:
+pyH2A deliberately differs from PEP 8 in these points. Do not "correct" them:
 
 - Spaces around `=` in keyword arguments and defaults (`print_info = False`).
 - `Capitalized_Words_With_Underscores` for plugin and analysis classes and their files.
@@ -190,10 +196,7 @@ def test_pec_base():
     '''End-to-end test of the PEC base case.'''
 
     ground_truth = {
-        'Value': Quantity(
-            139.41887561917213,
-            'USD/kg[H2]',
-        ),
+        'Value': Quantity(139.41887561917213, 'USD/kg[H2]'),
         'Processed': 'Yes',
     }
 
@@ -203,10 +206,7 @@ def test_pec_base():
     )
     dependent_variables = result.base_case.inp['Dependent Variables']
 
-    check_dicts(
-        dependent_variables['Levelized cost'],
-        ground_truth,
-    )
+    check_dicts(dependent_variables['Levelized cost'], ground_truth)
 ```
 
 - `src/tests/e2e_lcoh/` and `src/tests/e2e_lca/` run complete input files and compare the final result with a reference value. Input files for `e2e_lcoh` are in `src/tests/end_to_end/`; variants in `upper_level_files/` merge a base file and override only what they test.
