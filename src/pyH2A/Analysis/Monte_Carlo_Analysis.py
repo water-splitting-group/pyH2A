@@ -12,6 +12,7 @@ import matplotlib.ticker as mticker
 from matplotlib.transforms import Bbox
 
 from pyH2A import __version__
+from pyH2A.Utilities.constants import MAXIMUM_RANDOM_SEED
 from pyH2A.Utilities.IO import input_resolver_function
 
 from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
@@ -37,13 +38,15 @@ def _mc_response_worker(values: np.ndarray,
                         inp: dict,
 						parameters: dict,
 						dependent_variable: dict) -> np.ndarray:
-	'''Evaluate the model for each set of parameter values (worker function for parallel execution).
+	'''Evaluate the model for each set of parameter values.
+
+	Worker function for parallel execution.
 
 	Parameters
 	----------
 	values : ndarray
-		2D array of parameter values, one row per model evaluation (the column
-		of each parameter is given by its 'Index').
+		2D array of parameter values, one row per model evaluation (the
+		column of each parameter is given by its 'Index').
 	inp : dict
 		Input dictionary of the model.
 	parameters : dict
@@ -56,8 +59,8 @@ def _mc_response_worker(values: np.ndarray,
 	Returns
 	-------
 	ndarray
-		1D array containing the value of the dependent variable (in its unit) for each
-		row of `values`.
+		1D array containing the value of the dependent variable (in its
+		unit) for each row of `values`.
 	'''
 
 	response_values = []
@@ -85,12 +88,18 @@ def normalize_parameter(parameter, base, limit, log_normalize = False):
 	limit : float
 		Limit value, which is normalized to 1.
 	log_normalize : bool, optional
-		If True, logarithmic normalization is used instead of linear normalization.
+		If True, logarithmic normalization is used instead of linear
+		normalization.
 
 	Returns
 	-------
 	float or ndarray
 		Normalized parameter value(s).
+
+	Examples
+	--------
+	>>> normalize_parameter(15., base = 10., limit = 20.)
+	0.5
 	'''
 
 	if log_normalize:
@@ -176,7 +185,8 @@ def extend_limits(limits_original, extension):
 	limits_original : ndarray
 		Lower and upper limit.
 	extension : float
-		Fraction of the range (upper - lower limit) by which both limits are extended.
+		Fraction of the range (upper - lower limit) by which both limits
+		are extended.
 
 	Returns
 	-------
@@ -210,8 +220,8 @@ def coordinate_position(x_reference, x_values, y_reference, y_values):
 	Returns
 	-------
 	xtext, ytext : float
-		Position of the label in axis fraction coordinates, in the corner of the
-		plot in which the base case is located.
+		Position of the label in axis fraction coordinates, in the
+		corner of the plot in which the base case is located.
 	'''
 
 	if x_reference - select_non_reference_value(x_reference, x_values) > 0:
@@ -226,47 +236,93 @@ def coordinate_position(x_reference, x_values, y_reference, y_values):
 
 	return xtext, ytext
 
+
+def _describe_parameter(parameter):
+	'''Collect the properties which identify a parameter in a results file.
+
+	Parameters
+	----------
+	parameter : dict
+		Entry of the dictionary returned by `process_parameters()`.
+
+	Returns
+	-------
+	path : str
+		Path to the parameter.
+	parameter_type : str
+		Type of the parameter values.
+	value_range : list of float
+		Lower and upper value.
+
+	Examples
+	--------
+	>>> _describe_parameter({
+	...     'Parameter': ['Photovoltaic', 'Efficiency', 'Value'],
+	...     'Type': 'value',
+	...     'Values': np.array([0.2, 0.3]),
+	... })
+	('Photovoltaic > Efficiency > Value', 'value', [0.2, 0.3])
+	'''
+
+	path = reverse_parameter_to_string(parameter['Parameter'])
+	value_range = parameter['Values'].tolist()
+
+	return path, parameter['Type'], value_range
+
+
 class Monte_Carlo_Analysis:
-	'''Monte Carlo analysis of a pyH2A model (e.g. of its levelized cost or of a life cycle impact).
+	'''Monte Carlo analysis of a pyH2A model.
+
+	The dependent variable can be e.g. the levelized cost or a life
+	cycle impact.
 
 	Parameters 
 	----------
 	Dependent variable > [...] > Path to variable : str
-		Path to the dependent variable in the model (top key > middle key > bottom key format,
-		e.g. Dependent Variables > Levelized cost > Value). The row name is the display name of
-		the dependent variable. If several rows are given, the first one is used.
+		Path to the dependent variable in the model (top key > middle
+		key > bottom key format, e.g. Dependent Variables > Levelized
+		cost > Value). The row name is the display name of the dependent
+		variable. If several rows are given, the first one is used.
 	Dependent variable > [...] > Variable unit : str
-		Unit in which the dependent variable is analyzed and reported (e.g. USD/kg[H2]).
+		Unit in which the dependent variable is analyzed and reported
+		(e.g. USD/kg[H2]).
 	Dependent variable > [...] > Target range : str
-		Target range of the dependent variable (in `Variable unit`) specified in the following
-		format: lower value; higher value (e.g. "1.5; 1.6").
+		Target range of the dependent variable (in `Variable unit`)
+		specified in the following format: lower value; higher value
+		(e.g. "1.5; 1.6").
 	Monte_Carlo_Analysis > Samples > Value : int
 		Number of samples for Monte Carlo analysis.
 	Monte_Carlo_Analysis > Random seed > Value : int, optional
-		Seed for the random number generator used to sample the parameter values. With a seed,
-		the samples (and hence the results) are reproducible. Without a seed, a random seed is
-		drawn, so that the samples differ between runs. The seed is stored in the results file.
+		Seed for the random number generator used to sample the
+		parameter values. With a seed, the samples (and hence the
+		results) are reproducible. Without a seed, a random seed is
+		drawn, so that the samples differ between runs. The seed is
+		stored in the results file.
 	Monte_Carlo_Analysis > Output File > Value : str, optional
-		Path to location where output file (NumPy ".npz" file) containing Monte Carlo analysis
-		results should be saved.
+		Path to location where output file (NumPy ".npz" file)
+		containing Monte Carlo analysis results should be saved.
 	Monte_Carlo_Analysis > Input File > Value : str, optional
-		Path to location of file (".npz" file written via `Output File`) containing Monte Carlo
-		analysis results that should be read (instead of performing the Monte Carlo analysis).
+		Path to location of file (".npz" file written via `Output File`)
+		containing Monte Carlo analysis results that should be read
+		(instead of performing the Monte Carlo analysis).
 	Parameters - Monte_Carlo_Analysis > [...] > Parameter path : str
-		Path to parameter in input file (top key > middle key > bottom key format, without braces
-		and unit, e.g. Photovoltaic > Efficiency > Value). The row name is the display name of
-		the parameter, e.g. used for axis labels. Results read via `Input File` are matched with
-		the parameters by their path, so that parameters can be renamed and reordered.
+		Path to parameter in input file (top key > middle key > bottom
+		key format, without braces and unit, e.g. Photovoltaic >
+		Efficiency > Value). The row name is the display name of the
+		parameter, e.g. used for axis labels. Results read via `Input
+		File` are matched with the parameters by their path, so that
+		parameters can be renamed and reordered.
 	Parameters - Monte_Carlo_Analysis > [...] > Type : str
 		Type of parameter values. If `Type` is 'value', provided values are
 		used as is. If `Type` is 'factor', provided values are multiplied 
 		with base value of parameter in input file.
 	Parameters - Monte_Carlo_Analysis > [...] > Values : str
-		Value range for parameter in Monte Carlo analysis. Specified in following
-		format: upper limit; lower limit (order is irrelevant). Instead of actual values,
-		'Base' or 'Reference' can be used to retrieve base value of parameter in input file
-		as one of the values. E.g. 'Base; 20%'. For parameters of type 'factor', the base
-		value is a factor of 1 (e.g. '1; 1.5').
+		Value range for parameter in Monte Carlo analysis. Specified in
+		following format: upper limit; lower limit (order is
+		irrelevant). Instead of actual values, 'Base' or 'Reference' can
+		be used to retrieve base value of parameter in input file as one
+		of the values. E.g. 'Base; 20%'. For parameters of type
+		'factor', the base value is a factor of 1 (e.g. '1; 1.5').
 
 	Attributes
 	----------
@@ -277,14 +333,17 @@ class Monte_Carlo_Analysis:
 		Varied parameters, see
 		:func:`~pyH2A.Utilities.Analysis_Utilities.analysis_utilities.process_parameters`.
 	results : ndarray
-		2D array with one row per sample, containing the parameter values (column of each
-		parameter given by its 'Index') and the value of the dependent variable (last column).
+		2D array with one row per sample, containing the parameter
+		values (column of each parameter given by its 'Index') and the
+		value of the dependent variable (last column).
 	target_range : ndarray
 		Target range of the dependent variable.
 	random_seed : int
-		Seed of the random number generator with which the samples were drawn.
+		Seed of the random number generator with which the samples were
+		drawn.
 	target_price_data : ndarray
-		Rows of `results` within the target range, sorted by the dependent variable.
+		Rows of `results` within the target range, sorted by the
+		dependent variable.
 	distances : ndarray
 		Development distances of the samples in `target_price_data`.
 
@@ -297,12 +356,12 @@ class Monte_Carlo_Analysis:
 	affects the mapping onto different axis in `plot_colored_scatter` (first parameter
 	is on x axis, second on y axis, etc.). The name of parameters is displayed during plotting.
 
-	Afterwards, the samples within the target range of the dependent variable are
-	selected and their development distances (normalized distances of the parameter
-	values from their base values, see
-	:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.calculate_distance`) are calculated.
-	The results are visualized using the plotting methods, which can be requested in a
-	`Methods - Monte_Carlo_Analysis` table.
+	Afterwards, the samples within the target range of the dependent
+	variable are selected and their development distances (normalized
+	distances of the parameter values from their base values, see
+	:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.calculate_distance`) are
+	calculated. The results are visualized using the plotting methods,
+	which can be requested in a `Methods - Monte_Carlo_Analysis` table.
 	'''
 
 	def __init__(self, input_file, run = True):
@@ -324,10 +383,14 @@ class Monte_Carlo_Analysis:
 					'Target range': {
 						'type': {str}
 					},
-					'description': 'The dependent variable to be analyzed, e.g. levelized cost or kg[CO2-eq]/kg[H2], '
-									'including the unit and label (used for plotting). Also, the target range for the '
-									'dependent variable is specified as a string in the format "lower; upper" (e.g. "1.5; 1.54") '
-									'in the units of the dependent variable. If several rows are given, the first one is used.'
+					'description': (
+						'The dependent variable to be analyzed, e.g. levelized cost or '
+						'kg[CO2-eq]/kg[H2], including the unit and label (used for '
+						'plotting). Also, the target range for the dependent variable is '
+						'specified as a string in the format "lower; upper" (e.g. "1.5; '
+						'1.54") in the units of the dependent variable. If several rows are '
+						'given, the first one is used.'
+					),
 				}
 			},
 			'Monte_Carlo_Analysis': {
@@ -342,24 +405,34 @@ class Monte_Carlo_Analysis:
 						'type': {int}
 					},
 					'optional': True,
-					'description': 'Seed for the random number generator used to sample the parameter values. '
-									'With a seed, the samples (and hence the results) are reproducible. Without a seed, '
-									'a random seed is drawn. The seed is stored in the results file.'
+					'description': (
+						'Seed for the random number generator used to sample the parameter '
+						'values. With a seed, the samples (and hence the results) are '
+						'reproducible. Without a seed, a random seed is drawn. The seed is '
+						'stored in the results file.'
+					),
 				},
 				'Output File': {
 					'Value': {
 						'type': {str}
 					},
 					'optional': True,
-					'description': 'Path to location where output file (NumPy ".npz" file) containing newly computed Monte Carlo analysis results should be saved.'
+					'description': (
+						'Path to location where output file (NumPy ".npz" file) containing '
+						'newly computed Monte Carlo analysis results should be saved.'
+					),
 				},
 				'Input File': {
 					'Value': {
 						'type': {str}
 					},
 					'optional': True,
-					'description': 'Path to location of input file (".npz" file written via "Output File") containing already computed Monte Carlo analysis results. '
-									'If specified, these results are read instead of performing the Monte Carlo analysis.'
+					'description': (
+						'Path to location of input file (".npz" file written via "Output '
+						'File") containing already computed Monte Carlo analysis results. '
+						'If specified, these results are read instead of performing the '
+						'Monte Carlo analysis.'
+					),
 				}
 			},
 			'Parameters - Monte_Carlo_Analysis': {
@@ -373,18 +446,25 @@ class Monte_Carlo_Analysis:
 					'Values': {
 						'type': {str},
 					},
-					'description': 'The parameters to be varied in the Monte Carlo analysis. '
-								   '"Parameter path": The path to the parameter in the input file is specified (without braces and units '
-							       'since the parameter is adjusted directly in place). '
-								   '"Type": The type of the parameter is specified as either "value" or "factor".'
-								   ' If `Type` is "value", provided values are used as is. If `Type` is "factor", '
-								   'provided values are multiplied with base value of parameter in input file. '
-								   '"Values": value range for parameter in Monte Carlo analysis. Specified in following format: upper limit; lower limit '
-								   '(order is irrelevant). Instead of actual values, "Base" or "Reference" can be used to retrieve base value of parameter '
-								   'in input file as one of the values. E.g. "Base; 20%". For parameters of type "factor", the base value is a factor of 1 (e.g. "1; 1.5"). '
-								   'If Monte Carlo results are read from a provided input file, they are matched with the parameters by "Parameter path", '
-								   'so that the display name and position of a parameter in the `Parameters - Monte_Carlo_Analysis` analysis table can be changed.'
-
+					'description': (
+						'The parameters to be varied in the Monte Carlo analysis. '
+						'"Parameter path": The path to the parameter in the input file is '
+						'specified (without braces and units since the parameter is '
+						'adjusted directly in place). "Type": The type of the parameter is '
+						'specified as either "value" or "factor". If `Type` is "value", '
+						'provided values are used as is. If `Type` is "factor", provided '
+						'values are multiplied with base value of parameter in input file. '
+						'"Values": value range for parameter in Monte Carlo analysis. '
+						'Specified in following format: upper limit; lower limit (order is '
+						'irrelevant). Instead of actual values, "Base" or "Reference" can '
+						'be used to retrieve base value of parameter in input file as one '
+						'of the values. E.g. "Base; 20%". For parameters of type "factor", '
+						'the base value is a factor of 1 (e.g. "1; 1.5"). If Monte Carlo '
+						'results are read from a provided input file, they are matched with '
+						'the parameters by "Parameter path", so that the display name and '
+						'position of a parameter in the `Parameters - Monte_Carlo_Analysis` '
+						'table can be changed.'
+					),
 			}
 		}
 	}
@@ -414,33 +494,37 @@ class Monte_Carlo_Analysis:
 
 		inp = convert_input_to_dictionary(input_file)
 		self.inp_resolved = input_resolver_function(self.input_dict, Inp_Wrapper(inp), 'Monte_Carlo_Analysis')
-		self.inp = inp # used for further model evaluations, e.g. by `target_price_2D_region()`
+
+		# The input is kept for further model evaluations, e.g. by
+		# `target_price_2D_region()`.
+		self.inp = inp
 		self.input_file = input_file
 
 		# Set color and display name for plotting (based on 'Display Parameters' table in input file, if specified)
 		self.color = deep_get(inp, 'Display Parameters', 'Color', 'Value', default = 'darkgreen')
 		self.display_name = deep_get(inp, 'Display Parameters', 'Name', 'Value', default = 'Model')
 
-		self.dependent_variable = read_dependent_variable(self.inp_resolved['Dependent variable'],
-														  keys = ['Path to variable', 'Variable unit', 'Target range'])
+		self.dependent_variable = read_dependent_variable(
+			self.inp_resolved['Dependent variable'],
+			keys = ['Path to variable', 'Variable unit', 'Target range'],
+		)
 		self.target_range = self.dependent_variable['Target range']
-		self.parameters = process_parameters(self.inp_resolved['Parameters - Monte_Carlo_Analysis'],
-		                                     inp,
-											 keys = ['Parameter path', 'Values', 'Type'])
+		self.parameters = process_parameters(
+			self.inp_resolved['Parameters - Monte_Carlo_Analysis'],
+			inp,
+			keys = ['Parameter path', 'Values', 'Type'],
+		)
 
-		# If 'Input File' is specified in Monte_Carlo_Analysis table of input file, read provided file containing
-		# Monte Carlo results
-		if 'Input File' in self.inp_resolved['Monte_Carlo_Analysis']:
-			self.read_results(self.inp_resolved['Monte_Carlo_Analysis']['Input File']['Value'])
+		settings = self.inp_resolved['Monte_Carlo_Analysis']
 
-		# If 'Input File' is not specified, perform Monte Carlo simulation and
-		# store results in 'Output File' (if specified)
+		if 'Input File' in settings:
+			self.read_results(settings['Input File']['Value'])
 		else:
 			self.values = self.generate_random_values()
 			self.perform_full_monte_carlo(inp)
 
-			if 'Output File' in self.inp_resolved['Monte_Carlo_Analysis']:
-				self.save_results(self.inp_resolved['Monte_Carlo_Analysis']['Output File']['Value'])
+			if 'Output File' in settings:
+				self.save_results(settings['Output File']['Value'])
 
 		# Check integrity of parameters in Monte Carlo results,
 		# select datapoints within target range,
@@ -452,42 +536,41 @@ class Monte_Carlo_Analysis:
 		self.full_distance_cost_relationship()
 
 	def generate_random_values(self):
-		'''Random parameter values (uniform distribution within the value range of each
-		parameter) are generated.
+		'''Draw random values of all parameters from uniform distributions.
 
 		Returns
 		-------
 		values : ndarray
-			2D array of shape (samples, number of parameters), the column of each parameter
-			being given by its 'Index'.
+			2D array with one row per sample. The column of each
+			parameter is given by its 'Index'.
 
 		Notes
 		-----
-		Values are drawn with :func:`numpy.random.default_rng`, seeded with
-		'Monte_Carlo_Analysis > Random seed > Value' (if specified, otherwise with a randomly
-		drawn seed), which is stored in `self.random_seed`.
-		For each parameter (in the order of the parameters table), all samples are drawn at once,
-		so that a given seed always results in the same parameter values.
+		The seed is read from 'Monte_Carlo_Analysis > Random seed > Value'
+		and stored in `self.random_seed`. If it is not specified, a seed is
+		drawn, so that every run can be reproduced from its results file.
+		All samples of a parameter are drawn at once, in the order of the
+		parameters table.
 		'''
 
-		samples = self.inp_resolved['Monte_Carlo_Analysis']['Samples']['Value']
-		self.random_seed = deep_get(self.inp_resolved, 'Monte_Carlo_Analysis', 'Random seed', 'Value')
+		settings = self.inp_resolved['Monte_Carlo_Analysis']
+		samples = settings['Samples']['Value']
 
-		if self.random_seed is None:
-			self.random_seed = int(np.random.default_rng().integers(2**63))
+		if 'Random seed' in settings:
+			self.random_seed = settings['Random seed']['Value']
+		else:
+			self.random_seed = int(np.random.default_rng().integers(MAXIMUM_RANDOM_SEED))
 
 		random_generator = np.random.default_rng(self.random_seed)
+		values = np.empty((samples, len(self.parameters)))
 
-		number_parameters = len(self.parameters)
-		values = np.empty((samples, number_parameters))
-
-		for key in self.parameters:
-			values_range = self.parameters[key]['Values']
-			idx = self.parameters[key]['Index']
-
-			values[:,idx] = random_generator.uniform(values_range[0],
-													 values_range[1],
-													 samples)
+		for parameter in self.parameters.values():
+			lower_value, upper_value = parameter['Values']
+			values[:, parameter['Index']] = random_generator.uniform(
+				lower_value,
+				upper_value,
+				samples,
+			)
 
 		return values
 
@@ -530,9 +613,10 @@ class Monte_Carlo_Analysis:
 		batch_results = []
 
 		if len(remaining) > 0:
-			# os.process_cpu_count() is only available for Python >= 3.13
-			cpu_count = getattr(os, 'process_cpu_count', os.cpu_count)()
-			max_workers = min(cpu_count or 1, len(remaining))
+			# os.process_cpu_count() is only available for Python >= 3.13.
+			count_cpus = getattr(os, 'process_cpu_count', os.cpu_count)
+			available_cpus = count_cpus() or 1
+			max_workers = min(available_cpus, len(remaining))
 
 			# ~10 batches per worker, so progress is reported regularly during the run
 			value_batches = np.array_split(remaining, min(10 * max_workers, len(remaining)))
@@ -576,8 +660,8 @@ class Monte_Carlo_Analysis:
 		Returns
 		-------
 		self.results : ndarray
-			2D array containing the parameter values and the value of the dependent variable
-			(last column) for each sample.
+			2D array containing the parameter values and the value of
+			the dependent variable (last column) for each sample.
 		'''
 
 		start = timer()
@@ -587,28 +671,8 @@ class Monte_Carlo_Analysis:
 		end = timer()
 		print('Time Monte Carlo Multi:', end - start)
 
-	def results_file_entries(self, parameter):
-		'''Path, type and value range of a parameter, as stored in the results file.
-
-		Parameters
-		----------
-		parameter : dict
-			Parameter from `self.parameters`.
-
-		Returns
-		-------
-		list
-			Path (top key > middle key > bottom key), type and value range
-			(list of lower and upper value) of the parameter.
-		'''
-
-		return [reverse_parameter_to_string(parameter['Parameter']),
-				parameter['Type'],
-				parameter['Values'].tolist()]
-
 	def save_results(self, file_name):
-		'''Results of Monte Carlo simulation are saved in `file_name` (NumPy ".npz" file),
-		together with name, parameter path, type and values range from `self.parameters`.
+		'''Save the Monte Carlo results to a NumPy ".npz" file.
 
 		Parameters
 		----------
@@ -617,77 +681,126 @@ class Monte_Carlo_Analysis:
 
 		Notes
 		-----
-		The file contains the arrays `results` (`self.results`: one row per sample, the last
-		column containing the dependent variable), `dependent_variable` (label of the dependent
-		variable, "Name / Unit") and, for each parameter column, `names`, `paths`, `types` and
-		`value_ranges` (see `results_file_entries()`). Metadata: `random_seed`, `input_file`,
-		`timestamp` (time of saving) as well as `pyH2A_version` and `numpy_version`.
-		It can be read with ``numpy.load()``.
+		The file contains the arrays `results` (one row per sample, the last
+		column contains the dependent variable), `dependent_variable` (label
+		of the dependent variable) and, for each parameter column, `names`,
+		`paths`, `types` and `value_ranges`. Metadata: `random_seed`,
+		`input_file`, `timestamp` (time of saving), `pyH2A_version` and
+		`numpy_version`. It can be read with ``numpy.load()``.
 		'''
 
-		names = sorted(self.parameters, key = lambda name: self.parameters[name]['Index'])
-		paths, types, value_ranges = zip(*[self.results_file_entries(self.parameters[name]) for name in names])
+		descriptions = [_describe_parameter(parameter) for parameter in self.parameters.values()]
+		paths, types, value_ranges = zip(*descriptions)
+		current_time = datetime.now().astimezone()
 
-		np.savez(file_name, results = self.results, dependent_variable = self.dependent_variable['Label'],
-				 names = names, paths = paths, types = types, value_ranges = value_ranges,
-				 random_seed = self.random_seed, input_file = str(self.input_file),
-				 timestamp = datetime.now().astimezone().isoformat(timespec = 'seconds'),
-				 pyH2A_version = __version__, numpy_version = np.__version__)
+		np.savez(
+			file_name,
+			results = self.results,
+			dependent_variable = self.dependent_variable['Label'],
+			names = list(self.parameters),
+			paths = paths,
+			types = types,
+			value_ranges = value_ranges,
+			random_seed = self.random_seed,
+			input_file = str(self.input_file),
+			timestamp = current_time.isoformat(timespec = 'seconds'),
+			pyH2A_version = __version__,
+			numpy_version = np.__version__,
+		)
 
 	def read_results(self, file_name):
-		'''Reads Monte Carlo simulation results from `file_name`.
+		'''Read Monte Carlo results saved by `save_results()`.
 
 		Parameters
 		----------
 		file_name : str
-			Path to file containing Monte Carlo simulation results.	
-
-		Returns
-		-------
-		self.results : ndarray
-			Array containing parameter values and value of the dependent variable for each sample.
-		self.random_seed : int
-			Seed with which the samples were drawn.
+			Path to the results file.
 
 		Raises
 		------
 		ValueError
-			If the dependent variable or the parameters stored in `file_name` do not match
-			those specified in the input file.
+			If the dependent variable or the parameters in the results
+			file do not match those in the input file.
 
 		Notes
 		-----
-		Assumes a file created by `self.save_results()` function.
-		Each parameter in `self.parameters` (specified in the input file) is mapped onto the column
-		of `file_name` with the same parameter path, which is stored as 'Index' of the parameter.
-		Hence, parameters can be renamed and reordered in the input file (their order, 'Input Index',
-		determines the order in plots). Type and value range of each parameter have to match those
-		stored in `file_name` and each parameter stored in `file_name` has to be mapped.
+		The results are stored in `self.results` and the seed with which the
+		samples were drawn in `self.random_seed`.
 		'''
 
 		with np.load(file_name) as data:
 			self.results = data['results']
 			self.random_seed = data['random_seed'].item()
-			dependent_variable = data['dependent_variable'].item()
-			columns = list(zip(data['paths'].tolist(), data['types'].tolist(), data['value_ranges'].tolist()))
+			stored_label = data['dependent_variable'].item()
+			paths = data['paths'].tolist()
+			types = data['types'].tolist()
+			value_ranges = data['value_ranges'].tolist()
 
-		if dependent_variable != self.dependent_variable['Label']:
-			raise ValueError(f'Dependent variable "{dependent_variable}" in {file_name} differs from the one in the input file ("{self.dependent_variable["Label"]}").')
+		label = self.dependent_variable['Label']
 
-		paths = [column[0] for column in columns]
+		if stored_label != label:
+			raise ValueError(
+				f"'Dependent variable' is '{label}' in the input file, "
+				f"but '{stored_label}' in '{file_name}'."
+			)
+
+		stored_parameters = list(zip(paths, types, value_ranges))
+		self.map_parameters_to_columns(stored_parameters, file_name)
+
+	def map_parameters_to_columns(self,
+								  stored_parameters,
+								  file_name):
+		'''Set 'Index' of each parameter to its column in a results file.
+
+		Parameters
+		----------
+		stored_parameters : list of tuple
+			Path, type and value range of the parameter in each column,
+			see `_describe_parameter()`.
+		file_name : str
+			Path to the results file, used in error messages.
+
+		Raises
+		------
+		ValueError
+			If a parameter is not stored in the results file, or a
+			column of the results file is not used by exactly one
+			parameter.
+
+		Notes
+		-----
+		Names are not compared, so that parameters can be renamed and
+		reordered in the input file without repeating the simulation.
+
+		Examples
+		--------
+		With 'PV efficiency' as the only parameter in the input file:
+
+		>>> stored = [('Photovoltaic > Efficiency > Value', 'value', [0.2, 0.3])]
+		>>> monte_carlo.map_parameters_to_columns(stored, 'results.npz')
+		>>> monte_carlo.parameters['PV efficiency']['Index']
+		0
+		'''
 
 		for name, parameter in self.parameters.items():
-			# Matching by path, independent of name and position of the parameter in the input file
-			entries = self.results_file_entries(parameter)
-			index = paths.index(entries[0]) if entries[0] in paths else None
+			description = _describe_parameter(parameter)
 
-			if index is None or list(columns[index]) != entries:
-				raise ValueError(f'Parameter "{name}" ({entries}) does not match the parameters stored in {file_name} ({columns}).')
+			if description not in stored_parameters:
+				raise ValueError(
+					f"'Parameters - Monte_Carlo_Analysis > {name}' {description} "
+					f"is not stored in '{file_name}', which contains {stored_parameters}."
+				)
 
-			parameter['Index'] = index
+			parameter['Index'] = stored_parameters.index(description)
 
-		if sorted(parameter['Index'] for parameter in self.parameters.values()) != list(range(len(columns))):
-			raise ValueError(f'Parameters stored in {file_name} ({paths}) differ from those in the input file ({list(self.parameters)}).')
+		used_columns = sorted(parameter['Index'] for parameter in self.parameters.values())
+
+		if used_columns != list(range(len(stored_parameters))):
+			raise ValueError(
+				f"'Parameters - Monte_Carlo_Analysis' uses the columns {used_columns} "
+				f"of '{file_name}', but has to use each of its {len(stored_parameters)} "
+				"parameter columns once."
+			)
 
 	def check_parameter_integrity(self, values):
 		'''Checking that parameters in `self.results` are within 
@@ -696,13 +809,15 @@ class Monte_Carlo_Analysis:
 		Parameters
 		----------
 		values : ndarray
-			2D array of parameter values (column of each parameter given by its 'Index').
+			2D array of parameter values (column of each parameter given
+			by its 'Index').
 
 		Raises
 		------
 		AssertionError
-			If a parameter value is outside of the value range of the parameter, or
-			reference or limit value are not part of the value range.
+			If a parameter value is outside of the value range of the
+			parameter, or reference or limit value are not part of the
+			value range.
 		'''
 
 		for name, parameter in self.parameters.items():
@@ -838,32 +953,33 @@ class Monte_Carlo_Analysis:
 		plot_edge('last', 0)
 
 	def target_price_components(self):
-		'''Monte Carlo simulation results are sorted by the dependent variable and the entries of
-		`self.results` with a dependent variable value within the specified target range are stored
-		in `self.target_price_data`.
-
-		Returns
-		-------
-		self.target_price_data : ndarray
-			Rows of `self.results` within the target range (bounds included), sorted
-			by the dependent variable.
+		'''Select the samples within the target range.
 
 		Raises
 		------
 		ValueError
 			If no sample is within the target range.
+
+		Notes
+		-----
+		The rows of `self.results` within the target range (bounds included)
+		are stored in `self.target_price_data`, sorted by the dependent
+		variable.
 		'''
 
-		results_sorted = self.results[np.argsort(self.results[:,-1])]
-		within_target_range = ((results_sorted[:,-1] >= np.amin(self.target_range)) &
-							   (results_sorted[:,-1] <= np.amax(self.target_range)))
-		data = results_sorted[within_target_range]
+		results_sorted = self.results[np.argsort(self.results[:, -1])]
+		dependent_values = results_sorted[:, -1]
 
-		if len(data) == 0:
-			raise ValueError(f'None of the {len(self.results)} Monte Carlo samples is within the target range '
-							 f'{self.target_range} ({self.dependent_variable["Label"]}).')
+		above_lower_bound = dependent_values >= np.amin(self.target_range)
+		below_upper_bound = dependent_values <= np.amax(self.target_range)
+		self.target_price_data = results_sorted[above_lower_bound & below_upper_bound]
 
-		self.target_price_data = data
+		if self.target_price_data.size == 0:
+			raise ValueError(
+				f"None of the {len(self.results)} Monte Carlo samples is within "
+				f"'Dependent variable > {self.dependent_variable['Name']} > Target range' "
+				f"({self.target_range} {self.dependent_variable['Unit']})."
+			)
 
 	def determine_principal_components(self):
 		'''Converting parameters to list sorted by input index.
@@ -871,10 +987,11 @@ class Monte_Carlo_Analysis:
 		Returns
 		-------
 		self.principal : list
-			Parameter names, in the order of the parameters table (`Input Index`).
+			Parameter names, in the order of the parameters table
+			(`Input Index`).
 		self.base_case : list
-			Reference values of the parameters, in the order of the columns of
-			`self.results` (`Index`).
+			Reference values of the parameters, in the order of the
+			columns of `self.results` (`Index`).
 		'''
 
 		# placeholder for actual PCA
@@ -900,9 +1017,10 @@ class Monte_Carlo_Analysis:
 		Returns
 		-------
 		target_price_2D_region : dict
-			Dict of ndarrays with information of target price 2D region: the grid values of
-			the first two parameters ('Grid Values', output of `numpy.meshgrid`) and the
-			corresponding values of the dependent variable ('Dependent Variable 2D').
+			Dict of ndarrays with information of target price 2D region:
+			the grid values of the first two parameters ('Grid Values',
+			output of `numpy.meshgrid`) and the corresponding values of
+			the dependent variable ('Dependent Variable 2D').
 
 		Notes
 		-----		
@@ -941,10 +1059,17 @@ class Monte_Carlo_Analysis:
 
 		self.check_parameter_integrity(values)	
 
-		response = self.perform_monte_carlo_multiprocessing(self.inp, values, return_full_array = False)
+		response = self.perform_monte_carlo_multiprocessing(
+			self.inp,
+			values,
+			return_full_array = False,
+		)
 		response_2D = np.reshape(response, (grid_points, grid_points))
 
-		return {'Grid Values': grid_values, 'Dependent Variable 2D': response_2D}
+		return {
+			'Grid Values': grid_values,
+			'Dependent Variable 2D': response_2D,
+		}
 
 	def development_distance(self, metric = 'cityblock', log_normalize = False, sum_distance = False):
 		'''Calculation of development distance for models within target price range.
@@ -954,10 +1079,11 @@ class Monte_Carlo_Analysis:
 		metric: str, optional
 			Metric used for distance calculation, defaults to `cityblock`.
 		log_normalize : bool, optional
-			Flag to control if log normalization is used instead of linear normalization.
+			Flag to control if log normalization is used instead of
+			linear normalization.
 		sum_distance : bool, optional
-			Flag to control if distance is calculated by simply summing individual
-			normalized values (see
+			Flag to control if distance is calculated by simply summing
+			individual normalized values (see
 			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.calculate_distance`).
 
 		Returns
@@ -965,11 +1091,12 @@ class Monte_Carlo_Analysis:
 		self.distances: ndarrray
 			Array containing distances for models within target price range.
 		self.target_distances_sorted : ndarray
-			Rows of `self.target_price_data` with their distance appended as last
-			column, sorted by distance.
+			Rows of `self.target_price_data` with their distance
+			appended as last column, sorted by distance.
 		self.shortest_target_distance : dict
-			Parameter values, value of the dependent variable (keyed by its name) and
-			distance of the model within the target range with the shortest distance.
+			Parameter values, value of the dependent variable (keyed by
+			its name) and distance of the model within the target range
+			with the shortest distance.
 
 		Notes
 		-----
@@ -988,11 +1115,13 @@ class Monte_Carlo_Analysis:
 
 		self.shortest_target_distance = {}
 
-		for key, item in self.parameters.items():
-			self.shortest_target_distance[key] = self.target_distances_sorted[0][item['Index']]
+		closest_sample = self.target_distances_sorted[0]
 
-		self.shortest_target_distance[self.dependent_variable['Name']] = self.target_distances_sorted[0][-2]
-		self.shortest_target_distance['Distance'] = self.target_distances_sorted[0][-1]
+		for key, item in self.parameters.items():
+			self.shortest_target_distance[key] = closest_sample[item['Index']]
+
+		self.shortest_target_distance[self.dependent_variable['Name']] = closest_sample[-2]
+		self.shortest_target_distance['Distance'] = closest_sample[-1]
 
 	def full_distance_cost_relationship(self, metric = 'cityblock', reduction_factor = 25, 
 										poly_order = 4, log_normalize = False, sum_distance = False):
@@ -1002,18 +1131,20 @@ class Monte_Carlo_Analysis:
 		Parameters
 		----------
 		metric : str, optional
-			Distance metric used for 
+			Distance metric used for
 			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.calculate_distance`
 		reduction_factor : int, optional
-			Determines window size for Savitzky-Golay filter (number of samples divided
-			by `reduction_factor`, at least `poly_order` + 1).
+			Determines window size for Savitzky-Golay filter (number of
+			samples divided by `reduction_factor`, at least `poly_order`
+			+ 1).
 		poly_order : int, optional
 			Order of polynomial for Savitzky-Golay filter
 		log_normalize : bool, optional
-			Flag to control if log normalization is used instead of linear normalization.
+			Flag to control if log normalization is used instead of
+			linear normalization.
 		sum_distance : bool, optional
-			Flag to control if distance is calculated by simply summing individual
-			normalized values (see
+			Flag to control if distance is calculated by simply summing
+			individual normalized values (see
 			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.calculate_distance`).
 
 		Returns
@@ -1024,8 +1155,10 @@ class Monte_Carlo_Analysis:
 			Savitzky-Golay filter results.
 		'''
 
-		# Window length has to be odd and larger than poly_order
-		window_length = max(int(len(self.results)/reduction_factor), poly_order + 1)
+		# The Savitzky-Golay filter requires an odd window length, which is
+		# larger than the order of the polynomial.
+		reduced_length = int(len(self.results) / reduction_factor)
+		window_length = max(reduced_length, poly_order + 1)
 
 		if window_length % 2 == 0:
 			window_length += 1
@@ -1042,21 +1175,32 @@ class Monte_Carlo_Analysis:
 	
 		self.distances_cost_savgol = np.c_[self.results_distances_sorted[:,-1], smoothed]
 
-	def target_range_title(self, title_string):
-		'''Title stating the target range of the dependent variable, used in plots.
+	def format_target_range_title(self, title_string):
+		'''Format a plot title which states the target range.
 
 		Parameters
 		----------
 		title_string : str
-			Beginning of the title, e.g. 'Target range:'.
+			Beginning of the title.
 
 		Returns
 		-------
 		str
-			`title_string` followed by the target range and the unit of the dependent variable.
+			Title with the target range and unit of the dependent
+			variable.
+
+		Examples
+		--------
+		With a target range of 1.5 to 1.6 USD/kg[H2]:
+
+		>>> monte_carlo.format_target_range_title('Target range:')
+		'Target range: 1.5 - 1.6 USD/kg[H2]'
 		'''
 
-		return f'{title_string.strip()} {self.target_range[0]} - {self.target_range[1]} {self.dependent_variable["Unit"]}'
+		lower_bound, upper_bound = self.target_range
+		unit = self.dependent_variable['Unit']
+
+		return f'{title_string.strip()} {lower_bound} - {upper_bound} {unit}'
 
 	def plot_complete_histogram(self, bins = None, xlim_low = None, xlim_high = None,
 								xlabel_string = None,
@@ -1075,7 +1219,8 @@ class Monte_Carlo_Analysis:
 		xlim_high : float or None, optional
 			Higher x axis limit.
 		xlabel_string : str or None, optional
-			String for x axis label. If `None`, the label of the dependent variable is used.
+			String for x axis label. If `None`, the label of the
+			dependent variable is used.
 		ylabel_string : str, optional
 			String for y axis label.
 		image_kwargs: dict, optional
@@ -1143,8 +1288,9 @@ class Monte_Carlo_Analysis:
 		base_string : str, optional
 			String to label base case datapoint.
 		grid_points : int, optional
-			Number of grid points per axis used to determine the shaded target region
-			(see :func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.target_price_2D_region`,
+			Number of grid points per axis used to determine the shaded
+			target region (see
+			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.target_price_2D_region`,
 			requires `grid_points` squared model evaluations).
 		image_kwargs: dict, optional
 			Dictionary containing optional keyword arguments for
@@ -1219,7 +1365,7 @@ class Monte_Carlo_Analysis:
 					par[pc[1]]['Reference']), xytext = (xtext, ytext), 
 					textcoords = 'axes fraction')
 
-		ax.set_title(self.target_range_title(title_string))
+		ax.set_title(self.format_target_range_title(title_string))
 
 		ax.grid(color = 'grey', linestyle = '--', linewidth = 0.2, zorder = 0)
 
@@ -1270,6 +1416,7 @@ class Monte_Carlo_Analysis:
 		pc = self.principal
 		par = self.parameters
 
+		# Figure_Lean only creates two-dimensional axes itself.
 		fig = plt.figure(figsize = (kwargs['fig_width'], kwargs['fig_height']))
 		ax = fig.add_subplot(projection = '3d')
 		figure = Figure_Lean(provided_figure_and_axis = (fig, ax), **kwargs)
@@ -1292,7 +1439,7 @@ class Monte_Carlo_Analysis:
 		ax.set_zlabel(pc[3])
 		colorbar.set_label(pc[2])
 
-		ax.set_title(self.target_range_title(make_bold(title_string)))
+		ax.set_title(self.format_target_range_title(make_bold(title_string)))
 	
 		ax.grid(color = 'grey', linestyle = '--', linewidth = 0.2, zorder = 0)
 
@@ -1374,7 +1521,7 @@ class Monte_Carlo_Analysis:
 			ax = figure.ax
 
 		if title is True:
-			ax.title.set_text(self.target_range_title(title_string))
+			ax.title.set_text(self.format_target_range_title(title_string))
 
 		yhist, xhist, rectangle = ax.hist(self.distances, bins = bins, density=False, 
 										  color=self.color, edgecolor = 'black')
@@ -1438,7 +1585,8 @@ class Monte_Carlo_Analysis:
 		xlabel_string : str, optional
 			String for x axis label.
 		ylabel_string : str or None, optional
-			String for y axis label. If `None`, the label of the dependent variable is used.
+			String for y axis label. If `None`, the label of the
+			dependent variable is used.
 		linewidth : float, optional
 			Line width for smoothed trendline.
 		markersize : float, optional
@@ -1515,94 +1663,66 @@ class Monte_Carlo_Analysis:
 			figure.execute()
 			return figure.fig
 
-	def plot_target_parameters_by_distance(self, ax = None, figure_lean = True,
-										   xlabel_string = 'Development distance',
-										   ylabel_string = 'Normalized value (0: base, 1: limit)',
-										   markersize = 8, format_cutoff = 7,
-										   image_kwargs = {}, plot_kwargs = {},
-										   **kwargs):
-		'''Plotting the parameter values of the models within the target range against their
-		development distance.
+	def plot_target_parameters_by_distance(self, **kwargs):
+		'''Plot the parameter values within the target range by distance.
 
 		Parameters
 		----------
-		ax : matplotlib.axes, optional
-			Axes object in which plot is drawn. Default is None, creating new plot.
-		figure_lean : bool, optional
-			If figure_lean is True, matplotlib.fig object is returned.
-		xlabel_string : str, optional
-			String for x axis label.
-		ylabel_string : str, optional
-			String for y axis label.
-		markersize : float, optional
-			Size of markers.
-		format_cutoff : int, optional
-			Length of number string at which base and limit values in the legend are
-			converted to scientific/millified representation.
-		image_kwargs: dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Utilities.output_utilities.insert_image`
-		plot_kwargs: dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has priority over `**kwargs`.
-		**kwargs: 
-			Additional `kwargs` passed to 
+		**kwargs :
+			Additional `kwargs` passed to
 			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
 
-		Returns 
+		Returns
 		-------
-		figure : matplotlib.fig or None
-			matplotlib.fig is returned if `figure_lean` is True.
+		figure : matplotlib.fig
+			matplotlib.fig is returned.
 
 		Notes
 		-----
-		Parameter values are normalized (0: base value, 1: limit value, see
-		:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.normalize_parameter`) so that all
-		parameters can be shown on the same axis. The plot shows which parameter values
-		allow for reaching the target range at a given development distance. The legend
-		(next to the plot) lists base and limit value of each parameter.
+		Parameter values are normalized (0: base value, 1: limit value), so
+		that all parameters can be shown on the same axis. The plot shows
+		which parameter values allow for reaching the target range at a given
+		development distance. The legend lists base and limit value of each
+		parameter.
 		'''
 
-		kwargs = {**{'left': 0.07, 'right': 0.5, 'bottom': 0.15, 'top': 0.95,
-	 			     'fig_width': 13, 'fig_height': 4, 'font_size': 12,
-	 			     'name': 'Monte_Carlo_Target_Parameters_By_Distance'}, 
-	 			  **kwargs, **plot_kwargs}
+		default_kwargs = {
+			'left': 0.07,
+			'right': 0.5,
+			'bottom': 0.15,
+			'top': 0.95,
+			'fig_width': 13,
+			'fig_height': 4,
+			'font_size': 12,
+			'name': 'Monte_Carlo_Target_Parameters_By_Distance',
+		}
+		figure = Figure_Lean(**{**default_kwargs, **kwargs})
+		ax = figure.ax
 
-		image_kwargs = {**{'path': None, 'x': 0.5, 'y': 0.8, 'zoom': 0.08}, 
-						**image_kwargs}
-
-		if ax is None:
-			figure = Figure_Lean(**kwargs)
-			ax = figure.ax
-
-		distances = self.target_distances_sorted[:,-1]
+		distances = self.target_distances_sorted[:, -1]
 
 		for name in self.principal:
 			parameter = self.parameters[name]
-			normalized_values = normalize_parameter(self.target_distances_sorted[:,parameter['Index']],
-													parameter['Reference'], parameter['Limit'])
-			label = (f"{name}: {dynamic_value_formatting(parameter['Reference'], cutoff = format_cutoff)}"
-					 f" $\\rightarrow$ {dynamic_value_formatting(parameter['Limit'], cutoff = format_cutoff)}")
+			normalized_values = normalize_parameter(
+				self.target_distances_sorted[:, parameter['Index']],
+				parameter['Reference'],
+				parameter['Limit'],
+			)
+			reference = dynamic_value_formatting(parameter['Reference'], cutoff = 7)
+			limit = dynamic_value_formatting(parameter['Limit'], cutoff = 7)
+			label = f'{name}: {reference} $\\rightarrow$ {limit}'
 
-			ax.plot(distances, normalized_values, '.', markersize = markersize, label = label)
+			ax.plot(distances, normalized_values, '.', markersize = 8, label = label)
 
-		ax.set_xlabel(xlabel_string)
-		ax.set_ylabel(ylabel_string)
+		ax.set_xlabel('Development distance')
+		ax.set_ylabel('Normalized value (0: base, 1: limit)')
 		ax.grid(color = 'grey', linestyle = '--', linewidth = 0.2, zorder = 0)
-		ax.legend(loc = 'center left', bbox_to_anchor = (1.02, 0.5),
-				  title = r'Parameter: base $\rightarrow$ limit')
+		ax.legend(
+			loc = 'center left',
+			bbox_to_anchor = (1.02, 0.5),
+			title = r'Parameter: base $\rightarrow$ limit',
+		)
 
-		if image_kwargs['path'] is not None:
-			insert_image(ax = ax, **image_kwargs)
+		figure.execute()
 
-		if figure_lean is True:
-			figure.execute()
-			return figure.fig
-
-
-
-
-
-
-
-
+		return figure.fig

@@ -1,4 +1,4 @@
-# Ground truth for pv_e_monte_carlo_lca_test.py: 100 direct pyH2A calculations (see compute_ground_truth())
+# Samples of PV_E_Monte_Carlo_Test.md. The last column was calculated by running Discounted_Cash_Flow directly for each sample, without Monte_Carlo_Analysis.
 # PV efficiency / -, Battery energy density / kWh/kg[battery], Electrolyzer efficiency / kg[H2]/kWh[electricity], Reverse osmosis recovery rate / -, Global warming potential (GWP100) / kg[$CO_{2}$-Eq]/kg[H2]
 0.21789348136754363,0.23030976455839497,0.021210337070275313,0.69699368466929612,1.4945680973916819
 0.26399131657151542,0.15828471387183976,0.020782343409030839,0.53427883344458071,1.4889166122711557
