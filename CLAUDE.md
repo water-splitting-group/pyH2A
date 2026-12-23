@@ -140,9 +140,33 @@ A new plugin also needs a unit test, an end-to-end test, a page in `doc/plugins/
 
 New code is accompanied by tests. **Focus on integration and end-to-end tests, not just unit tests.** A bug fix includes a test that fails without the fix.
 
+**Keep tests as simple as possible**, ideally end-to-end: define the ground truth, run pyH2A on an input file, and compare the two. As far as possible, use `check_dicts(actual, expected)` for the comparison instead of a series of individual assertions. It compares nested dictionaries, including `Quantity` objects, arrays and strings.
+
+```python
+from pyH2A.run_pyH2A import pyH2A
+from pyH2A.Utilities.Unit_Handler import Quantity
+from tests.Utilities.check_dicts_for_testing import check_dicts
+
+
+def test_pec_base():
+    '''End-to-end test of the PEC base case.'''
+
+    ground_truth = {
+        'Value': Quantity(139.41887561917213, 'USD/kg[H2]'),
+        'Processed': 'Yes',
+    }
+
+    result = pyH2A(
+        'src/tests/end_to_end/PEC_Base_test.md',
+        'src/tests/end_to_end/'
+    )
+
+    check_dicts(result.base_case.inp['Dependent Variables']['Levelized cost'], ground_truth)
+```
+
 - `src/tests/e2e_lcoh/` and `src/tests/e2e_lca/` run complete input files and compare the final result with a reference value. Input files for `e2e_lcoh` are in `src/tests/end_to_end/`; variants in `upper_level_files/` merge a base file and override only what they test.
 - `src/tests/plugins/` tests single plugins with a minimal `DummyDCF`, and `src/tests/Utilities/` tests shared functions.
-- Test files are named `<subject>_test.py`. Use `pytest.mark.parametrize` with `ids` for several cases, and `pytest.approx` with an explicit tolerance.
+- Test files are named `<subject>_test.py`. Use `pytest.mark.parametrize` with `ids` for several cases. Where `check_dicts` does not fit, use `pytest.approx` with an explicit tolerance.
 - Reference values protect the economic and environmental model. If one changes, find out why. Update it only when the change is intended, and explain it in the pull request. Never loosen a tolerance to make a test pass.
 
 ## Documentation, changelog and versions
