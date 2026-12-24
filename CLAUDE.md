@@ -4,6 +4,8 @@ pyH2A is a Python framework for techno-economic and life-cycle assessment. Markd
 
 **Simplicity and maintainability come first.** Prefer the smallest change that solves the problem, reuse existing utilities, and leave out options and abstractions nobody asked for.
 
+**Consult the user before making major design decisions.** Examples are changes to the input file format, the plugin interface or other public interfaces, new dependencies, new modules or abstractions that other code will build on, and changes to the calculation method. Present the options briefly with a recommendation, and wait for the answer before implementing one. Decide minor details yourself and mention them in the pull request.
+
 Some older code predates these rules. New and modified code follows them. Do not copy an older pattern that conflicts with this file, and do not mix unrelated clean-up into a change.
 
 ## Commands
