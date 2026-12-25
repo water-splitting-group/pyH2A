@@ -1,223 +1,458 @@
-import copy
 import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
-import matplotlib.patches as patches
-from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
-from pyH2A.Utilities.input_modification import num, convert_input_to_dictionary, parse_parameter, get_by_path, set_by_path
-from pyH2A.Utilities.output_utilities import make_bold, Figure_Lean, dynamic_value_formatting
 
-import pprint
+from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (
+    read_dependent_variable,
+    process_parameters,
+    save_results_tables,
+    substitute_parameters_and_run,
+)
+from pyH2A.Utilities.constants import FACTOR_TYPE
+from pyH2A.Utilities.IO import input_resolver_function
+from pyH2A.Utilities.input_modification import (
+    convert_input_to_dictionary,
+    reverse_parameter_to_string,
+    Inp_Wrapper,
+)
+from pyH2A.Utilities.output_utilities import (
+    make_bold,
+    dynamic_value_formatting,
+    Figure_Lean,
+)
+
+
+def _format_parameter_value(value,
+                            parameter_type,
+                            format_cutoff):
+    '''Format a parameter value for the axis labels.
+
+    Parameters
+    ----------
+    value : float
+        Parameter value.
+    parameter_type : str
+        Type of the parameter, 'value' or 'factor'.
+    format_cutoff : int
+        Length of number string above which dynamic formatting is applied.
+
+    Returns
+    -------
+    str
+        Formatted value. Factors are marked with an "x".
+    '''
+
+    formatted_value = dynamic_value_formatting(float(value), cutoff = format_cutoff)
+
+    if parameter_type == FACTOR_TYPE:
+        return f'{formatted_value}x'
+
+    return formatted_value
+
 
 class Sensitivity_Analysis:
-	'''Sensitivity analysis for multiple parameters.
+    '''Sensitivity analysis of a pyH2A model.
 
-	Parameters
-	----------
-	Sensitivity_Analysis > [...] > Name : str
-		Display name for parameter, e.g. used for plot labels.
-	Sensitivity_Analysis > [...] > Type : str
-		Type of parameter values. If `Type` is 'value', provided values are
-		used as is. If `Type` is 'factor', provided values are multiplied 
-		with base value of parameter in input file.
-	Sensitivity_Analysis > [...] > Values : str
-		Value pair to be used for sensitivity analysis. One value should 
-		be higher than the base value, the other should be lower.
-		Specified in following format: value A; value B (order is irrelevant).
-		E.g. '0.3; 10'.
+    The dependent variable can be e.g. the levelized cost or a life
+    cycle impact.
 
-	Notes
-	-----
-	`Sensitivity_Analysis` contains parameters which are to be varied in
-	sensitivity analysis. First column specifies path to parameter in input file 
-	(top key > middle key > bottom key format, e.g. Catalyst > Cost per kg ($) > Value).
-	Order of parameters is not relevant.
-	'''
+    Parameters
+    ----------
+    Dependent variable > [...] > Path to variable : str
+        Path to the dependent variable in the model (top key > middle
+        key > bottom key format, e.g. Dependent Variables > Levelized
+        cost > Value). The row name is the display name of the dependent
+        variable. If several rows are given, the first one is used.
+    Dependent variable > [...] > Variable unit : str
+        Unit in which the dependent variable is analyzed and reported
+        (e.g. USD/kg[H2]).
+    Sensitivity_Analysis > Output File > Value : str, optional
+        Path to the text file in which the results are saved.
+    Parameters - Sensitivity_Analysis > [...] > Parameter path : str
+        Path to parameter in input file (top key > middle key > bottom
+        key format, without braces and unit, e.g. Photovoltaic >
+        Efficiency > Value). The row name is the display name of the
+        parameter, e.g. used for axis labels.
+    Parameters - Sensitivity_Analysis > [...] > Type : str
+        Type of parameter values. If `Type` is 'value', provided values
+        are used as is. If `Type` is 'factor', provided values are
+        multiplied with base value of parameter in input file.
+    Parameters - Sensitivity_Analysis > [...] > Values : str
+        Value pair for which the model is evaluated, in the format
+        value A; value B (order is irrelevant), e.g. '18%; 30%'.
+        Typically, one value is lower and the other one higher than the
+        base value. 'Base' or 'Reference' can be used for the base value
+        of parameters of type 'value'.
 
-	def __init__(self, input_file):
-		self.inp = convert_input_to_dictionary(input_file)
-		self.base_case = Discounted_Cash_Flow(input_file, print_info = False)
-		#self.results = self.perform_sensitivity_analysis()
+    Attributes
+    ----------
+    dependent_variable : dict
+        Dependent variable, see
+        :func:`~pyH2A.Utilities.Analysis_Utilities.analysis_utilities.read_dependent_variable`.
+    parameters : dict
+        Varied parameters, see
+        :func:`~pyH2A.Utilities.Analysis_Utilities.analysis_utilities.process_parameters`.
+    base_value : float
+        Dependent variable of the base case.
+    results : dict
+        For each parameter, its lower and upper value ('Values') and the
+        corresponding values of the dependent variable ('Dependent
+        variable').
 
-	def perform_sensitivity_analysis(self, format_cutoff = 7):
-		'''Perform sensitivity analysis.
+    Notes
+    -----
+    One parameter is changed at a time, all others keep their base
+    values. The results can be plotted by requesting
+    `sensitivity_box_plot` in a `Methods - Sensitivity_Analysis` table.
+    '''
 
-		Parameters
-		----------
-		format_cutoff : int
-			Length of number string above which dyanmic formatting is applied.
-		'''
+    def __init__(self,
+                 input_file,
+                 run = True):
+        self._set_up()
 
-		sensitivity_results = {}
+        if run:
+            self._run(input_file)
 
-		for key in self.inp['Sensitivity_Analysis']:
-			parameters = parse_parameter(key)
-			name = self.inp['Sensitivity_Analysis'][key]['Name']
+    def _set_up(self):
+        '''Define the input of the analysis.'''
 
+        self.input_dict = {
+            'Dependent variable': {
+                '<...>': {
+                    'Path to variable': {
+                        'type': {str},
+                    },
+                    'Variable unit': {
+                        'type': {str},
+                    },
+                    'description': (
+                        'The dependent variable to be analyzed, including its path and unit. '
+                        'If several rows are given, the first one is used.'
+                    ),
+                },
+            },
+            'Sensitivity_Analysis': {
+                'Output File': {
+                    'Value': {
+                        'type': {str},
+                    },
+                    'optional': True,
+                    'description': 'Path to the text file in which the results are saved.',
+                },
+            },
+            'Parameters - Sensitivity_Analysis': {
+                '<...>': {
+                    'Parameter path': {
+                        'type': {str},
+                    },
+                    'Type': {
+                        'type': {str},
+                        'options': {'value', 'factor'},
+                    },
+                    'Values': {
+                        'type': {str},
+                    },
+                    'description': (
+                        'The parameters to be varied. "Parameter path": path to the parameter '
+                        'in the input file, without braces and unit. "Type": "value" (values '
+                        'are used as is) or "factor" (values are multiplied with the base '
+                        'value). "Values": value pair in the format "value A; value B".'
+                    ),
+                },
+            },
+        }
 
+    def _run(self, input_file):
+        '''Read the input, perform the analysis and save its results.
 
-			sensitivity_results[name] = {}
-			sensitivity_results[name]['Base'] = dynamic_value_formatting(get_by_path(self.inp, parameters),
-																		 cutoff = format_cutoff)
-			sensitivity_results[name]['Values'] = {}
+        Parameters
+        ----------
+        input_file : str
+            Path to input file.
+        '''
 
-			values = parse_parameter(self.inp['Sensitivity_Analysis'][key]['Values'], 
-									 delimiter = ';')
+        self.input_file = input_file
+        self.inp = convert_input_to_dictionary(input_file)
+        inp_resolved = input_resolver_function(
+            self.input_dict,
+            Inp_Wrapper(self.inp),
+            'Sensitivity_Analysis',
+        )
 
-			for value in values:
-				input_dict = copy.deepcopy(self.inp)
-				numerical_value = num(value)
+        self.dependent_variable = read_dependent_variable(inp_resolved['Dependent variable'])
+        self.parameters = process_parameters(
+            inp_resolved['Parameters - Sensitivity_Analysis'],
+            self.inp,
+            keys = ['Parameter path', 'Values', 'Type'],
+        )
 
-				value_type = self.inp['Sensitivity_Analysis'][key]['Type']
+        self.perform_sensitivity_analysis()
 
-				set_by_path(input_dict, parameters, numerical_value, 
-							value_type = value_type)
+        settings = inp_resolved['Sensitivity_Analysis']
 
-				if self.inp['Sensitivity_Analysis'][key]['Type'] == 'factor':
-					sensitivity_results[name]['Base'] = '1.0x'
-					shown_value = '{0}x'.format(numerical_value)
-				else:
-					
-					if '%' in value:
-						shown_value = value
-						sensitivity_results[name]['Base'] = '{0}%'.format(dynamic_value_formatting(
-																		   get_by_path(self.inp, 
-																					   parameters) * 100),
-																			cutoff = format_cutoff)
-					else:
-						shown_value = dynamic_value_formatting(numerical_value, cutoff = format_cutoff)
+        if 'Output File' in settings:
+            self.save_results(settings['Output File']['Value'])
 
+    def perform_sensitivity_analysis(self):
+        '''Evaluate the model for the base case and for each parameter value.
 
-				dcf = Discounted_Cash_Flow(input_dict, print_info = False)
+        Returns
+        -------
+        self.base_value : float
+            Dependent variable of the base case.
+        self.results : dict
+            For each parameter, its lower and upper value ('Values') and
+            the corresponding values of the dependent variable
+            ('Dependent variable'), as ndarrays.
 
-				sensitivity_results[name]['Values'][shown_value] = dcf.h2_cost
+        Notes
+        -----
+        One parameter is changed at a time, all others keep their base
+        values.
+        '''
 
-		return sensitivity_results
+        self.base_value = substitute_parameters_and_run(
+            {},
+            np.array([]),
+            self.inp,
+            self.dependent_variable,
+        )
+        self.results = {}
 
-	def sort_h2_cost_values(self, data):
-		'''Sort H2 cost values.
-		'''
+        for name, parameter in self.parameters.items():
+            single_parameter = {name: {**parameter, 'Index': 0}}
+            dependent_values = [
+                substitute_parameters_and_run(
+                    single_parameter,
+                    np.array([value]),
+                    self.inp,
+                    self.dependent_variable,
+                )
+                for value in parameter['Values']
+            ]
 
-		for key in data:
-			values = data[key]['Values']
+            self.results[name] = {
+                'Values': parameter['Values'],
+                'Dependent variable': np.array(dependent_values),
+            }
 
-			low_key = min(values, key = values.get)
-			high_key = max(values, key = values.get)
+    def save_results(self, file_name):
+        '''Save the results as Markdown tables.
 
-			data[key]['Low - Name'] = low_key
-			data[key]['Low - Value'] = values[low_key]
+        Parameters
+        ----------
+        file_name : str
+            Path to the results file.
+        '''
 
-			data[key]['High - Name'] = high_key
-			data[key]['High - Value'] = values[high_key]
+        base_case = {
+            self.dependent_variable['Name']: {
+                'Value': self.base_value,
+                'Unit': self.dependent_variable['Unit'],
+            },
+        }
+        sensitivity = {}
 
-			del data[key]['Values']
+        for name, result in self.results.items():
+            parameter = self.parameters[name]
+            lower_value, upper_value = result['Values']
+            lower_result, upper_result = result['Dependent variable']
 
-	def sensitivity_box_plot(self, ax = None, figure_lean = True,
-							 height = 0.8, label_offset = 0.1, 
-						     lim_extra = 0.2, format_cutoff = 7,
-						     plot_kwargs = {}, **kwargs):
-		'''Plot sensitivity box plot.
+            sensitivity[name] = {
+                'Parameter path': reverse_parameter_to_string(parameter['Parameter']),
+                'Type': parameter['Type'],
+                'Base value': parameter['Reference'],
+                'Lower value': lower_value,
+                'Upper value': upper_value,
+                'Dependent variable (lower value)': lower_result,
+                'Dependent variable (upper value)': upper_result,
+            }
 
-		Parameters
-		----------
-		ax : matplotlib.axes, optional
-			Axes object in which plot is drawn. Default is None, creating new plot.
-		figure_lean : bool, optional
-			If figure_lean is True, matplotlib.fig object is returned.
-		height : float, optional
-			Height of bars.
-		label_offset : float, optional
-			Offset for bar labels.
-		lim_extra : float, optional
-			Fractional increase of x axis limits.
-		format_cutoff : int
-			Length of number string above which dyanmic formatting is applied.
-		plot_kwargs: dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has priority over `**kwargs`.
-		**kwargs: 
-			Additional `kwargs` passed to 
-			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
+        tables = {'Base case': base_case, 'Sensitivity': sensitivity}
+        save_results_tables(file_name, tables, self.input_file)
 
-		Returns 
-		-------
-		figure : matplotlib.fig or None
-			matplotlib.fig is returned if `figure_lean` is True.
+    def format_parameter_label(self,
+                               name,
+                               format_cutoff):
+        '''Format the axis label of a parameter.
 
-		Notes
-		-----
-		In plot, parameters are sorted by descending cost increase magnitude.
-		'''
+        Parameters
+        ----------
+        name : str
+            Name of the parameter.
+        format_cutoff : int
+            Length of number string above which dynamic formatting is
+            applied.
 
-		self.results = self.perform_sensitivity_analysis(format_cutoff = format_cutoff)		
+        Returns
+        -------
+        str
+            Name of the parameter, followed by the value with the lowest
+            result, the base value and the value with the highest result.
 
-		data = copy.deepcopy(self.results)
+        Examples
+        --------
+        With a base value of 0.2, where a higher value lowers the result:
 
-		self.sort_h2_cost_values(data)
+        >>> sensitivity.format_parameter_label('Efficiency', 7)
+        '$\\\\bf{Efficiency}$ \\n0.3, 0.2, 0.18'
+        '''
 
-		df = pd.DataFrame.from_dict(data)
-		df.sort_values(by = ['High - Value'], axis = 1, 
-					   na_position = 'first', inplace = True)
+        parameter = self.parameters[name]
+        result = self.results[name]
+        order = np.argsort(result['Dependent variable'])
+        low_value, high_value = result['Values'][order]
 
-		kwargs = {**{'left': 0.45, 'right': 0.99, 'bottom': 0.2, 'top': 0.95,
-				     'fig_width': 7.5, 'fig_height': 4,
-				     'name': 'Sensitivity_Box_Plot'}, 
-				  **kwargs, **plot_kwargs}
-		
-		if ax is None:
-			figure = Figure_Lean(**kwargs)
-			ax = figure.ax		
+        shown_values = [
+            _format_parameter_value(value, parameter['Type'], format_cutoff)
+            for value in (low_value, parameter['Reference'], high_value)
+        ]
 
-		number_of_entries = len(df.columns)
-		base_case = self.base_case.h2_cost
+        return f'{make_bold(name)}\n{", ".join(shown_values)}'
 
-		max_value = df.loc['High - Value'].max(skipna = True)
-		min_value = df.loc['Low - Value'].min(skipna = True)
+    def sensitivity_box_plot(self,
+                             ax = None,
+                             figure_lean = True,
+                             height = 0.8,
+                             label_offset = 0.02,
+                             lim_extra = 0.2,
+                             format_cutoff = 7,
+                             xlabel_string = None,
+                             plot_kwargs = {},
+                             **kwargs):
+        '''Plot the change of the dependent variable for each parameter.
 
-		x_width = max_value - min_value
-		label_offset = x_width * label_offset
-		extra = x_width * lim_extra
+        Parameters
+        ----------
+        ax : matplotlib.axes, optional
+            Axes object in which plot is drawn. Default is None, creating
+            new plot.
+        figure_lean : bool, optional
+            If figure_lean is True, matplotlib.fig object is returned.
+        height : float, optional
+            Height of bars.
+        label_offset : float, optional
+            Offset for bar labels, as fraction of the range of results.
+        lim_extra : float, optional
+            Fractional increase of x axis limits.
+        format_cutoff : int, optional
+            Length of number string above which dynamic formatting is
+            applied.
+        xlabel_string : str or None, optional
+            String for x axis label. If `None`, the label of the
+            dependent variable is used.
+        plot_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has
+            priority over `**kwargs`.
+        **kwargs :
+            Additional `kwargs` passed to
+            :func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
 
-		xlim = [min_value - extra, max_value + extra]
-		ylim = [-height, number_of_entries]	
+        Returns
+        -------
+        figure : matplotlib.fig or None
+            matplotlib.fig is returned if `figure_lean` is True.
 
-		labels = []
+        Notes
+        -----
+        Parameters are sorted by their highest result, with the largest
+        one at the top. Decreases of the dependent variable are shown in
+        green and increases in red.
+        '''
 
-		for counter, key in enumerate(df):
-			lower = df[key]['Low - Value']
-			upper = df[key]['High - Value']
+        kwargs = {
+            'left': 0.5,
+            'right': 0.97,
+            'bottom': 0.2,
+            'top': 0.95,
+            'fig_width': 10,
+            'fig_height': 4,
+            'name': 'Sensitivity_Box_Plot',
+            **kwargs,
+            **plot_kwargs,
+        }
 
-			rectangle_left = patches.Rectangle((lower, counter-height/2), 
-												base_case - lower, height, 
-												edgecolor = 'none', 
-												facecolor = 'darkgreen')
-			rectangle_right = patches.Rectangle((base_case, counter-height/2), 
-												 upper - base_case, height, 
-												 edgecolor = 'none', 
-												 facecolor = 'darkred')
+        if ax is None:
+            figure = Figure_Lean(**kwargs)
+            ax = figure.ax
 
-			ax.add_patch(rectangle_left)
-			ax.add_patch(rectangle_right)
+        if xlabel_string is None:
+            xlabel_string = self.dependent_variable['Label']
 
-			ax.annotate('${:.2f}'.format(lower), xy = (lower - label_offset, counter), 
-				         va = 'center', ha = 'center')
-			ax.annotate('${:.2f}'.format(upper), xy = (upper + label_offset, counter), 
-				         va = 'center', ha = 'center')
+        names = sorted(
+            self.results,
+            key = lambda name: np.amax(self.results[name]['Dependent variable']),
+        )
+        labels = [self.format_parameter_label(name, format_cutoff) for name in names]
+        dependent_values = np.array(
+            [np.sort(self.results[name]['Dependent variable']) for name in names]
+        )
 
-			labels.append('{0}\n{1}, {2}, {3}'.format(make_bold(key), 
-				                                      df[key]['Low - Name'], 
-				                                      df[key]['Base'], 
-				                                      df[key]['High - Name']))
+        minimum = min(np.amin(dependent_values), self.base_value)
+        maximum = max(np.amax(dependent_values), self.base_value)
+        results_range = maximum - minimum
+        offset = label_offset * results_range
 
-		ax.set_xlabel(r'Cost sensitivity / USD per kg $H_{2}$')
-		ax.set_yticks(np.arange(0, number_of_entries))
-		ax.set_yticklabels(labels)
-		ax.grid(color = 'grey', linestyle = '--', linewidth = 0.2)
+        for position, (low_result, high_result) in enumerate(dependent_values):
+            self.draw_bar(ax, position, low_result, height)
+            self.draw_bar(ax, position, high_result, height)
 
-		ax.set_xlim(xlim[0], xlim[1])
-		ax.set_ylim(ylim[0], ylim[1])
-		ax.plot((base_case, base_case), (ylim[0], ylim[1]), '--', color = 'black')
+            ax.text(
+                low_result - offset,
+                position,
+                f'{low_result:.3g}',
+                va = 'center',
+                ha = 'right',
+            )
+            ax.text(
+                high_result + offset,
+                position,
+                f'{high_result:.3g}',
+                va = 'center',
+                ha = 'left',
+            )
 
-		if figure_lean is True:
-			figure.execute()
-			return figure.fig
+        ax.axvline(self.base_value, linestyle = '--', color = 'black')
+        ax.set_xlabel(xlabel_string)
+        ax.set_yticks(np.arange(len(names)), labels = labels)
+        ax.set_xlim(minimum - lim_extra * results_range, maximum + lim_extra * results_range)
+        ax.grid(color = 'grey', linestyle = '--', linewidth = 0.2)
+
+        if not figure_lean:
+            return None
+
+        figure.execute()
+        return figure.fig
+
+    def draw_bar(self,
+                 ax,
+                 position,
+                 result,
+                 height):
+        '''Draw the bar between the base case and a result.
+
+        Parameters
+        ----------
+        ax : matplotlib.axes
+            Axes object in which the bar is drawn.
+        position : int
+            Position of the bar on the y axis.
+        result : float
+            Value of the dependent variable.
+        height : float
+            Height of the bar.
+        '''
+
+        change = result - self.base_value
+        color = 'darkgreen'
+
+        if change > 0:
+            color = 'darkred'
+
+        ax.barh(
+            position,
+            change,
+            height = height,
+            left = self.base_value,
+            color = color,
+        )

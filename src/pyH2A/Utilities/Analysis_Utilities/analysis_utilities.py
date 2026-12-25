@@ -1,13 +1,16 @@
+from datetime import datetime
 import numpy as np
 from typing import List
 import copy
 
+from pyH2A import __version__
 from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
 from pyH2A.Utilities.constants import BASE_VALUE_KEYWORDS, FACTOR_TYPE
 from pyH2A.Utilities.IO.input_processing import parse_parameter_to_array, process_cell
 from pyH2A.Utilities.input_modification import (parse_parameter, 
 												get_by_path, 
 												set_by_path,)
+from pyH2A.Utilities.plugin_input_output_processing import Template_File
 
 
 def select_non_reference_value(reference, values):
@@ -241,3 +244,58 @@ def substitute_parameters_and_run(parameters : dict,
 
     return result
 
+
+def save_results_tables(file_name,
+                        tables,
+                        input_file):
+    '''Save the results of an analysis module as Markdown tables.
+
+    Parameters
+    ----------
+    file_name : str
+        Path to the results file.
+    tables : dict
+        Tables, in the nested structure of a pyH2A input dictionary
+        (table > row > column).
+    input_file : str
+        Path to the input file of the analysis.
+
+    Notes
+    -----
+    A `Metadata` table with the input file, the time of saving and the
+    pyH2A version is added. The file has the format of a pyH2A input
+    file, so that it can be read with `convert_input_to_dictionary()`.
+
+    Examples
+    --------
+    >>> save_results_tables(
+    ...     'results.md',
+    ...     {'Optimized parameters': {'PV power / MW': {'Optimal value': 1360.0}}},
+    ...     'input.md',
+    ... )
+
+    Content of `results.md`:
+
+    # Optimized parameters
+
+    Parameter | Optimal value
+    --- | ---
+    PV power / MW | 1360.0
+
+    # Metadata
+
+    Parameter | Value
+    --- | ---
+    Input file | input.md
+    Timestamp | 2026-01-01T12:00:00+01:00
+    pyH2A version | 0.0a1
+    '''
+
+    current_time = datetime.now().astimezone()
+    metadata = {
+        'Input file': {'Value': input_file},
+        'Timestamp': {'Value': current_time.isoformat(timespec = 'seconds')},
+        'pyH2A version': {'Value': __version__},
+    }
+
+    Template_File({**tables, 'Metadata': metadata}).write_template_file(file_name)
