@@ -63,3 +63,14 @@ INSERTED_VALUE_KEY = 'inserted_value'
 # CELL_DELIMITER outside of braces (i.e. not followed by "}" before the next "{"),
 # so that units of paths can contain it (e.g. "{Table > Entry > Bottom Key, kW*h}")
 CELL_DELIMITER_OUTSIDE_BRACES = re.compile(re.escape(CELL_DELIMITER) + r'(?![^{]*\})')
+
+### Analysis modules ###
+
+# Entries of a value range which refer to the base value of a parameter
+BASE_VALUE_KEYWORDS = ['Base', 'Reference']
+
+# Parameter type for values which are multiplied with the base value
+FACTOR_TYPE = 'factor'
+
+# Upper limit (exclusive) for drawing a random seed, so that it fits into a 64-bit integer
+MAXIMUM_RANDOM_SEED = 2**63

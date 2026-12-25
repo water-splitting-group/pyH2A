@@ -4,6 +4,26 @@ import numpy as np
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 
 
+def is_list_of_strings(value):
+    '''Check if a value is a non-empty list which only contains strings.
+
+    Parameters
+    ----------
+    value : any
+        Value to be checked.
+
+    Returns
+    -------
+    bool
+        True if the value is a non-empty list of strings.
+    '''
+
+    if not isinstance(value, list) or not value:
+        return False
+
+    return all(isinstance(entry, str) for entry in value)
+
+
 def check_dicts(actual, expected, tolerance=1e-12, path=""):
 
     # Improve set assert message
@@ -49,6 +69,10 @@ def check_dicts(actual, expected, tolerance=1e-12, path=""):
         elif isinstance(expected[key], (int, float)):
             assert actual[key] == pytest.approx(expected[key], abs=tolerance), \
                 f"Numeric mismatch at {current_path}: {actual[key]} != {expected[key]}"
+
+        # Check that lists of strings (e.g. parameter paths) are identical
+        elif is_list_of_strings(expected[key]):
+            assert actual[key] == expected[key], f"List mismatch at {current_path}: {actual[key]} != {expected[key]}"
 
         elif isinstance(expected[key], (list, tuple, np.ndarray)):
             np.testing.assert_allclose(
