@@ -32,9 +32,7 @@ Reverse osmosis recovery rate / - | Reverse Osmosis > Recovery rate > Value | va
 
 Name | Method Name | Arguments
 --- | --- | ---
-Complete histogram | plot_complete_histogram | {'save': True, 'pdf': False}
-Colored scatter | plot_colored_scatter | {'save': True, 'pdf': False, 'grid_points': 5}
+Colored scatter | plot_colored_scatter | {'save': True, 'pdf': False, 'grid_points': 5, 'show': False}
 Colored scatter 3D | plot_colored_scatter_3D | {'save': True, 'pdf': False}
-Distance histogram | plot_distance_histogram | {'save': True, 'pdf': False}
-Distance cost relationship | plot_distance_cost_relationship | {'save': True, 'pdf': False}
-Target parameters by distance | plot_target_parameters_by_distance | {'save': True, 'pdf': False}
+Distance histogram | plot_distance_histogram | {'save': True, 'pdf': False, 'show': False, 'left': 0.1, 'table_kwargs': {'colWidths': [0.85, 0.25, 0.07, 0.25]}}
+Distance cost relationship | plot_distance_response_relationship | {'save': True, 'pdf': False, 'show': False}

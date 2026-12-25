@@ -26,7 +26,7 @@ def get_monte_carlo_results(result):
     return {
         'Random seed': monte_carlo.random_seed,
         'Results': monte_carlo.results,
-        'Samples in target range': len(monte_carlo.target_price_data),
+        'Samples in target range': len(monte_carlo.target_range_data),
         'Mean development distance': np.mean(monte_carlo.distances),
         'Shortest target distance': monte_carlo.shortest_target_distance,
         'Parameter order': monte_carlo.principal,
@@ -86,12 +86,10 @@ def test_pv_e_monte_carlo(tmp_path):
         ],
     }
     ground_truth_figures = {
-        'Monte_Carlo_Complete_Histogram_PV_E_Monte_Carlo_Test.png',
         'Monte_Carlo_Colored_Scatter_PV_E_Monte_Carlo_Test.png',
         'Monte_Carlo_Colored_Scatter_3D_PV_E_Monte_Carlo_Test.png',
         'Monte_Carlo_Distance_Histogram_PV_E_Monte_Carlo_Test.png',
-        'Monte_Carlo_Distance_Cost_Relationship_PV_E_Monte_Carlo_Test.png',
-        'Monte_Carlo_Target_Parameters_By_Distance_PV_E_Monte_Carlo_Test.png',
+        'Monte_Carlo_Distance_Response_Relationship_PV_E_Monte_Carlo_Test.png',
     }
 
     result = pyH2A(
@@ -166,4 +164,10 @@ def test_no_samples_in_target_range():
     monte_carlo.dependent_variable = {'Name': 'Levelized cost', 'Unit': 'USD/kg[H2]'}
 
     with pytest.raises(ValueError, match = 'Levelized cost > Target range'):
-        monte_carlo.target_price_components()
+        monte_carlo.target_range_components()
+
+
+if __name__ == '__main__':
+    result = pyH2A(
+        'src/tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Test.md',
+        '.',) 
