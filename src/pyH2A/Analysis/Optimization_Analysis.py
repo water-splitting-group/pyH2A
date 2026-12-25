@@ -1,100 +1,348 @@
 import numpy as np
-from scipy.optimize import (minimize, 
-							dual_annealing, 
-							differential_evolution, 
-							shgo)
-import matplotlib.pyplot as plt
+from scipy.optimize import differential_evolution
 
-from timeit import default_timer as timer
+from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (
+    read_dependent_variable,
+    process_parameters,
+    save_results_tables,
+    substitute_parameters_and_run,
+)
+from pyH2A.Utilities.constants import OPTIMIZATION_SIGNS, OPTIMIZER_SETTINGS
+from pyH2A.Utilities.IO import input_resolver_function
+from pyH2A.Utilities.input_modification import (
+    convert_input_to_dictionary,
+    reverse_parameter_to_string,
+    Inp_Wrapper,
+)
 
-import pyH2A.Utilities.find_nearest as fn
-from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
-												parse_parameter, 
-												parse_parameter_to_array, 
-												get_by_path, 
-												set_by_path, 
-												read_textfile, 
-												file_import, 
-												reverse_parameter_to_string)
-from pyH2A.Discounted_Cash_Flow import (Discounted_Cash_Flow, 
-										discounted_cash_flow_function, 
-										discounted_cash_flow_function_1D)
-from pyH2A.Utilities.output_utilities import (make_bold, 
-											  format_scientific, 
-											  dynamic_value_formatting, 
-											  insert_image, 
-											  Figure_Lean)
+
+def _evaluate_objective(values,
+                        sign,
+                        inp,
+                        parameters,
+                        dependent_variable):
+    '''Evaluate the function which is minimized by the optimizer.
+
+    Parameters
+    ----------
+    values : ndarray
+        1D array of parameter values (the position of each parameter is
+        given by its 'Index').
+    sign : int
+        1 to minimize the dependent variable, -1 to maximize it.
+    inp : dict
+        Input dictionary of the model.
+    parameters : dict
+        Optimized parameters, as returned by `process_parameters()`.
+    dependent_variable : dict
+        Dependent variable, as returned by `read_dependent_variable()`.
+
+    Returns
+    -------
+    float
+        Value of the dependent variable multiplied by `sign`.
+    '''
+
+    result = substitute_parameters_and_run(parameters, values, inp, dependent_variable)
+
+    return sign * result
+
 
 class Optimization_Analysis:
-	'''Optimization of pyH2A models.
+    '''Optimization of a pyH2A model.
 
-	Parameters
-	----------
+    Finds the parameter values which minimize or maximize a dependent
+    variable, e.g. the levelized cost or a life cycle impact.
 
+    Parameters
+    ----------
+    Dependent variable > [...] > Path to variable : str
+        Path to the dependent variable in the model (top key > middle
+        key > bottom key format, e.g. Dependent Variables > Levelized
+        cost > Value). The row name is the display name of the dependent
+        variable. If several rows are given, the first one is used.
+    Dependent variable > [...] > Variable unit : str
+        Unit in which the dependent variable is optimized and reported
+        (e.g. USD/kg[H2]).
+    Optimization_Analysis > Direction > Value : str
+        Either 'minimize' or 'maximize'.
+    Optimization_Analysis > Population size > Value : int, optional
+        Number of candidates per optimized parameter in each iteration
+        of the optimizer. A smaller population is faster, but the
+        optimum may be missed.
+    Optimization_Analysis > Maximum iterations > Value : int, optional
+        Number of iterations after which the optimizer stops, even if it
+        has not converged.
+    Optimization_Analysis > Random seed > Value : int, optional
+        Seed for the random number generator of the optimizer. With a
+        seed, the results are reproducible.
+    Optimization_Analysis > Output File > Value : str, optional
+        Path to the text file in which the results are saved.
+    Parameters - Optimization_Analysis > [...] > Parameter path : str
+        Path to parameter in input file (top key > middle key > bottom
+        key format, without braces and unit, e.g. Photovoltaic > Nominal
+        power > Value). The row name is the display name of the
+        parameter.
+    Parameters - Optimization_Analysis > [...] > Values : str
+        Bounds of the parameter, in the format value A; value B (order
+        is irrelevant), e.g. '500; 3000'. 'Base' or 'Reference' can be
+        used for the base value of the parameter.
 
-	'''
+    Attributes
+    ----------
+    dependent_variable : dict
+        Dependent variable, see
+        :func:`~pyH2A.Utilities.Analysis_Utilities.analysis_utilities.read_dependent_variable`.
+    parameters : dict
+        Optimized parameters, see
+        :func:`~pyH2A.Utilities.Analysis_Utilities.analysis_utilities.process_parameters`.
+    results : dict
+        Results of the optimization: optimal value of each parameter
+        ('Optimal parameters'), dependent variable at the optimum
+        ('Optimal result') and for the base case ('Base case result'),
+        final message ('Message') and number of model evaluations of the
+        optimizer ('Model evaluations').
 
-	def __init__(self, input_file):
-		'''
-		'''
+    Notes
+    -----
+    The optimization is performed with
+    :func:`scipy.optimize.differential_evolution`, a global optimizer.
+    Settings which are not specified use the defaults of SciPy.
+    '''
 
-		self.inp = convert_input_to_dictionary(input_file)
+    def __init__(self,
+                 input_file,
+                 run = True):
+        self._set_up()
 
-		# start = timer()
+        if run:
+            self._run(input_file)
 
-		# Discounted_Cash_Flow(self.inp, print_info = False)
+    def _set_up(self):
+        '''Define the input of the analysis.'''
 
-		# end = timer()
-		# print(end - start)
+        self.input_dict = {
+            'Dependent variable': {
+                '<...>': {
+                    'Path to variable': {
+                        'type': {str},
+                    },
+                    'Variable unit': {
+                        'type': {str},
+                    },
+                    'description': (
+                        'The dependent variable to be optimized, including its path and unit. '
+                        'If several rows are given, the first one is used.'
+                    ),
+                },
+            },
+            'Optimization_Analysis': {
+                'Direction': {
+                    'Value': {
+                        'type': {str},
+                        'options': {'minimize', 'maximize'},
+                    },
+                    'description': 'Direction of the optimization.',
+                },
+                'Population size': {
+                    'Value': {
+                        'type': {int},
+                    },
+                    'optional': True,
+                    'description': (
+                        'Number of candidates per optimized parameter in each iteration of the '
+                        'optimizer.'
+                    ),
+                },
+                'Maximum iterations': {
+                    'Value': {
+                        'type': {int},
+                    },
+                    'optional': True,
+                    'description': (
+                        'Number of iterations after which the optimizer stops, even if it has '
+                        'not converged.'
+                    ),
+                },
+                'Random seed': {
+                    'Value': {
+                        'type': {int},
+                    },
+                    'optional': True,
+                    'description': 'Seed for the random number generator of the optimizer.',
+                },
+                'Output File': {
+                    'Value': {
+                        'type': {str},
+                    },
+                    'optional': True,
+                    'description': 'Path to the text file in which the results are saved.',
+                },
+            },
+            'Parameters - Optimization_Analysis': {
+                '<...>': {
+                    'Parameter path': {
+                        'type': {str},
+                    },
+                    'Values': {
+                        'type': {str},
+                    },
+                    'description': (
+                        'The parameters to be optimized. "Parameter path": path to the parameter '
+                        'in the input file, without braces and unit. "Values": bounds of the '
+                        'parameter in the format "value A; value B".'
+                    ),
+                },
+            },
+        }
 
-		self.process_parameters()
-		self.perform_optimization()
+    def _run(self, input_file):
+        '''Read the input, perform the optimization and save its results.
 
+        Parameters
+        ----------
+        input_file : str
+            Path to input file.
+        '''
 
-	def process_parameters(self):
-		'''Processing of parameters that are to be optimized. Parsing of parameter path and
-		bounds (seperated by `;`).
-		'''
+        self.input_file = input_file
+        self.inp = convert_input_to_dictionary(input_file)
+        self.read_input(self.inp)
+        self.perform_optimization()
 
-		parameters = self.inp['Parameters - Optimization_Analysis']
+        if 'Output File' in self.settings:
+            self.save_results(self.settings['Output File']['Value'])
 
-		self.parameters = []
-		self.bounds = []
+    def read_input(self, inp):
+        '''Read dependent variable, parameters and settings.
 
-		for counter, key in enumerate(parameters):
+        Parameters
+        ----------
+        inp : dict
+            Input dictionary of the model.
+        '''
 
-			parameter = parse_parameter(key)
-			bounds = parse_parameter_to_array(parameters[key]['Bounds'], delimiter = ';', 
-											  dictionary = self.inp, 
-											  top_key = 'Parameters - Optimization_Analysis', 
-											  middle_key = key, bottom_key = 'Bounds', 
-											  special_values = ['Base', 'Reference'], 
-											  path = key)
+        inp_resolved = input_resolver_function(
+            self.input_dict,
+            Inp_Wrapper(inp),
+            'Optimization_Analysis',
+        )
 
-			self.parameters.append(parameter)
-			self.bounds.append(bounds)
+        self.settings = inp_resolved['Optimization_Analysis']
+        self.dependent_variable = read_dependent_variable(inp_resolved['Dependent variable'])
+        self.parameters = process_parameters(
+            inp_resolved['Parameters - Optimization_Analysis'],
+            inp,
+        )
 
-		self.bounds = np.asarray(self.bounds)
-		self.bounds = np.sort(self.bounds, axis = 1)
+    def optimize(self, inp):
+        '''Optimize the parameters for the given input.
 
-	def perform_optimization(self):
-		'''Performing optimization using differential evolution algorithm and 
-		printing results.
-		'''
+        Parameters
+        ----------
+        inp : dict
+            Input dictionary of the model. It is not modified.
 
-		p = differential_evolution(func = discounted_cash_flow_function_1D, 
-								   bounds = self.bounds,
-								   args = (self.parameters, self.inp))
+        Returns
+        -------
+        optimal_values : ndarray
+            Optimal parameter values (the position of each parameter is
+            given by its 'Index').
+        optimal_result : float
+            Value of the dependent variable at the optimum.
+        optimizer_result : scipy.optimize.OptimizeResult
+            Complete result of the optimizer.
 
-		print('Optimization results:')
-		print('--------------------------------------------------------------------------------')
-		print(p)
-		print('--------------------------------------------------------------------------------')
+        Raises
+        ------
+        ValueError
+            If the dependent variable is not a finite number at the
+            optimum.
+        '''
 
-		for counter, parameter in enumerate(self.parameters):
-			print(f'{parameter[0]} > {parameter[1]} > {parameter[2]}	 optimal value is {p.x[counter]}')
+        sign = OPTIMIZATION_SIGNS[self.settings['Direction']['Value']]
+        bounds = [tuple(parameter['Values']) for parameter in self.parameters.values()]
+        optimizer_settings = {
+            keyword: self.settings[name]['Value']
+            for name, keyword in OPTIMIZER_SETTINGS.items()
+            if name in self.settings
+        }
 
-		print(f'Optimal levelized cost of hydrogen: {p.fun} $/kg')
-		print('--------------------------------------------------------------------------------')
+        optimizer_result = differential_evolution(
+            _evaluate_objective,
+            bounds,
+            args = (sign, inp, self.parameters, self.dependent_variable),
+            **optimizer_settings,
+        )
 
+        if not np.isfinite(optimizer_result.fun):
+            raise ValueError(
+                f"'Dependent variable > {self.dependent_variable['Name']}' is "
+                f"{optimizer_result.fun} at the optimum {optimizer_result.x}."
+            )
 
+        return optimizer_result.x, sign * optimizer_result.fun, optimizer_result
+
+    def perform_optimization(self):
+        '''Optimize the parameters of the base case.
+
+        Returns
+        -------
+        self.results : dict
+            Results of the optimization, see class attributes.
+        '''
+
+        base_case_result = substitute_parameters_and_run(
+            {},
+            np.array([]),
+            self.inp,
+            self.dependent_variable,
+        )
+        optimal_values, optimal_result, optimizer_result = self.optimize(self.inp)
+
+        self.results = {
+            'Optimal parameters': dict(zip(self.parameters, optimal_values)),
+            'Optimal result': optimal_result,
+            'Base case result': base_case_result,
+            'Message': optimizer_result.message,
+            'Model evaluations': optimizer_result.nfev,
+        }
+
+        print(
+            f"Optimal {self.dependent_variable['Label']}: {optimal_result} "
+            f"(base case: {base_case_result})"
+        )
+
+    def save_results(self, file_name):
+        '''Save the results as Markdown tables.
+
+        Parameters
+        ----------
+        file_name : str
+            Path to the results file.
+        '''
+
+        optimization = {
+            'Dependent variable': {'Value': self.dependent_variable['Name']},
+            'Variable unit': {'Value': self.dependent_variable['Unit']},
+            'Direction': {'Value': self.settings['Direction']['Value']},
+            'Optimal result': {'Value': self.results['Optimal result']},
+            'Base case result': {'Value': self.results['Base case result']},
+            'Message': {'Value': self.results['Message']},
+            'Model evaluations': {'Value': self.results['Model evaluations']},
+        }
+        optimal_parameters = {}
+
+        for name, parameter in self.parameters.items():
+            lower_bound, upper_bound = parameter['Values']
+
+            optimal_parameters[name] = {
+                'Parameter path': reverse_parameter_to_string(parameter['Parameter']),
+                'Lower bound': lower_bound,
+                'Upper bound': upper_bound,
+                'Base value': parameter['Reference'],
+                'Optimal value': self.results['Optimal parameters'][name],
+            }
+
+        tables = {'Optimization': optimization, 'Optimal parameters': optimal_parameters}
+        save_results_tables(file_name, tables, self.input_file)

@@ -74,3 +74,14 @@ FACTOR_TYPE = 'factor'
 
 # Upper limit (exclusive) for drawing a random seed, so that it fits into a 64-bit integer
 MAXIMUM_RANDOM_SEED = 2**63
+
+# Factors by which the dependent variable is multiplied, since the optimizer always minimizes
+OPTIMIZATION_SIGNS = {'minimize': 1, 'maximize': -1}
+
+# Rows of the Optimization_Analysis table which are passed to
+# scipy.optimize.differential_evolution, with the names of its arguments
+OPTIMIZER_SETTINGS = {
+    'Population size': 'popsize',
+    'Maximum iterations': 'maxiter',
+    'Random seed': 'seed',
+}
