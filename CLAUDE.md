@@ -4,6 +4,8 @@ pyH2A is a Python framework for techno-economic and life-cycle assessment. Markd
 
 **Simplicity and maintainability come first.** Prefer the smallest change that solves the problem, reuse existing utilities, and leave out options and abstractions nobody asked for.
 
+**Consult the user before making major design decisions.** Examples are changes to the input file format, the plugin interface or other public interfaces, new dependencies, new modules or abstractions that other code will build on, and changes to the calculation method. Present the options briefly with a recommendation, and wait for the answer before implementing one. Decide minor details yourself and mention them in the pull request.
+
 Some older code predates these rules. New and modified code follows them. Do not copy an older pattern that conflicts with this file, and do not mix unrelated clean-up into a change.
 
 ## Commands
@@ -207,7 +209,13 @@ def test_pec_base():
     dependent_variables = result.base_case.inp['Dependent Variables']
 
     check_dicts(dependent_variables['Levelized cost'], ground_truth)
+
+
+if __name__ == '__main__':
+    test_pec_base()
 ```
+
+**End-to-end test files always end with an `if __name__ == '__main__':` section** that runs the test manually from within the file, as shown above. For a parametrized test, call it there with one of its cases. Run the file from the repository root, for example `uv run --extra performance python src/tests/e2e_lcoh/plugin_IO_test.py`.
 
 - `src/tests/e2e_lcoh/` and `src/tests/e2e_lca/` run complete input files and compare the final result with a reference value. Input files for `e2e_lcoh` are in `src/tests/end_to_end/`; variants in `upper_level_files/` merge a base file and override only what they test.
 - `src/tests/plugins/` tests single plugins with a minimal `DummyDCF`, and `src/tests/Utilities/` tests shared functions.
