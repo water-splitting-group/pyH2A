@@ -114,6 +114,7 @@ def test_pv_e_monte_carlo(tmp_path):
         ({'paths': ['Battery > Energy density > Value']}, 'is not stored'),
         ({'types': ['factor']}, 'is not stored'),
         ({'value_ranges': [[0.2, 0.4]]}, 'is not stored'),
+        ({'optimization_direction': 'minimize'}, 'optimization at every point'),
         (
             {
                 'paths': ['Photovoltaic > Efficiency > Value', 'Battery > Energy density > Value'],
@@ -123,7 +124,14 @@ def test_pv_e_monte_carlo(tmp_path):
             'has to use each',
         ),
     ],
-    ids = ['dependent_variable', 'path', 'type', 'value_range', 'unused_column'],
+    ids = [
+        'dependent_variable',
+        'path',
+        'type',
+        'value_range',
+        'optimization',
+        'unused_column',
+    ],
 )
 def test_read_results_mismatch(changed_entries,
                                message,

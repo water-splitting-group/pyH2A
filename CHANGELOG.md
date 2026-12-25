@@ -8,6 +8,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 
 - `Monte_Carlo_Analysis`: optional `Random seed` for reproducible samples.
 - `Monte_Carlo_Analysis`: `plot_target_parameters_by_distance` shows the parameter values within the target range, and `grid_points` sets the resolution of the target region in `plot_colored_scatter`.
+- `Monte_Carlo_Analysis`: with `Optimize at every point`, the parameters of `Optimization_Analysis` are optimized for every sample.
 - Monte Carlo analysis guide in the documentation.
 - `Sensitivity_Analysis`: the dependent variable is read from the `Dependent variable` table, and an optional `Output File` saves the results.
 - `Optimization_Analysis`: minimizes or maximizes any dependent variable, saves its results in an optional `Output File`, and has the optional settings `Population size`, `Maximum iterations` and `Random seed`.
