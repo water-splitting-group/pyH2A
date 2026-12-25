@@ -205,6 +205,51 @@ def process_parameters(parameters_inp : dict,
         
     return parameters
 
+def substitute_parameters(parameters,
+                          values,
+                          whole_inp):
+    '''Substitute parameter values in a copy of the input dictionary.
+
+    Parameters
+    ----------
+    parameters : dict
+        Parameters, as returned by `process_parameters()`.
+    values : ndarray
+        Parameter values (the position of each parameter is given by its
+        'Index').
+    whole_inp : dict
+        Input dictionary of the model. It is not modified.
+
+    Returns
+    -------
+    input_dict : dict
+        Copy of the input dictionary with the parameter values.
+
+    Examples
+    --------
+    >>> substitute_parameters(
+    ...     {'PV efficiency': {
+    ...         'Parameter': ['Photovoltaic', 'Efficiency', 'Value'],
+    ...         'Index': 0,
+    ...     }},
+    ...     np.array([0.3]),
+    ...     {'Photovoltaic': {'Efficiency': {'Value': 0.2}}},
+    ... )
+    {'Photovoltaic': {'Efficiency': {'Value': 0.3}}}
+    '''
+
+    input_dict = copy.deepcopy(whole_inp)
+
+    for parameter in parameters.values():
+        set_by_path(
+            input_dict,
+            parameter['Parameter'],
+            values[parameter['Index']],
+            value_type = parameter.get('Type', 'value'),
+        )
+
+    return input_dict
+
 def substitute_parameters_and_run(parameters : dict,
                                   values : np.ndarray,
                                   whole_inp : dict,
@@ -229,14 +274,7 @@ def substitute_parameters_and_run(parameters : dict,
         The result of the calculation.
     '''
 
-    input_dict = copy.deepcopy(whole_inp)
-
-    for parameter in parameters.values():
-        set_by_path(input_dict, 
-                    parameter['Parameter'], 
-                    values[parameter['Index']], 
-                    value_type = parameter.get('Type', 'value')) # Default to 'value' if 'Type' is not specified
-
+    input_dict = substitute_parameters(parameters, values, whole_inp)
     dcf = Discounted_Cash_Flow(input_dict, print_info = False) # Run the calculation
 
     result = get_by_path(dcf.inp, dependent_variable['Path']) # Retrieve the dependent variable from the dcf object

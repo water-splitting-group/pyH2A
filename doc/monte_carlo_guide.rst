@@ -62,6 +62,8 @@ Monte_Carlo_Analysis
   and the values of the dependent variable are saved.
 - ``Input File`` (optional): path of a results file (written via ``Output File``) which is read
   instead of performing the Monte Carlo analysis, see `Analyzing saved results`_.
+- ``Optimize at every point`` (optional): if ``True``, an optimization is performed for every
+  sample, see `Optimization at every point`_.
 
 Parameters - Monte_Carlo_Analysis
 ---------------------------------
@@ -119,6 +121,54 @@ evaluated for each sample, in parallel on all available CPUs, and the dependent 
 retrieved in its ``Variable unit``. The results are stored in the ``results`` attribute (one row per
 sample: the parameter values and, in the last column, the dependent variable).
 
+Optimization at every point
+===========================
+
+If some parameters are design choices (e.g. the size of the battery), their best values depend on the
+sampled parameters. With ``Optimize at every point``, these design parameters are optimized for every
+sample. This only requires the regular tables of both analyses in one input file:
+
+.. code-block:: markdown
+
+	# Monte_Carlo_Analysis
+
+	Name | Value
+	--- | ---
+	Samples | 100
+	Optimize at every point | True
+	Output File | Monte_Carlo_Output.npz
+
+	# Parameters - Monte_Carlo_Analysis
+
+	Name | Parameter path | Type | Values
+	--- | --- | --- | ---
+	PV efficiency / - | Photovoltaic > Efficiency > Value | value | Base; 0.3
+
+	# Optimization_Analysis
+
+	Name | Value
+	--- | ---
+	Direction | minimize
+	Population size | 5
+
+	# Parameters - Optimization_Analysis
+
+	Name | Parameter path | Values
+	--- | --- | ---
+	Battery design capacity / MWh | Battery > Design capacity > Value | 300; 4000
+
+- The dependent variable of a sample is its value at the optimum. Target range, development distance
+  and plots use this value. The development distance only considers the varied parameters.
+- The optimal parameter values are stored in ``results``, between the varied parameters and the
+  dependent variable.
+- A parameter cannot be varied and optimized at the same time.
+- Since the input file contains an ``Optimization_Analysis`` table, the base case is optimized as well
+  (see :doc:`analysis/Optimization_Analysis`).
+- Each optimization requires many model evaluations (with the default settings, about 1000 for three
+  parameters). The run time can be reduced with ``Population size`` and ``Maximum iterations``.
+  ``plot_colored_scatter`` performs one optimization per grid point, so ``grid_points`` should be
+  small.
+
 Results file
 ============
 
@@ -130,6 +180,10 @@ containing the following arrays:
 - ``dependent_variable``: label of the dependent variable (``Name / Unit``).
 - ``names``, ``paths``, ``types`` and ``value_ranges``: name, path, type and value range of the
   parameter in each column of ``results``.
+- ``optimized_names``, ``optimized_paths``, ``optimized_value_ranges`` and
+  ``optimization_direction``: only with ``Optimize at every point``. Names, paths and bounds of the
+  optimized parameters, whose values are the columns of ``results`` between the varied parameters
+  and the dependent variable, and the direction of the optimization.
 - ``random_seed`` (seed with which the samples were drawn), ``input_file``, ``timestamp`` (time of
   saving), ``pyH2A_version`` and ``numpy_version``.
 
@@ -163,7 +217,8 @@ The parameters of the parameters table are matched with the columns of the resul
 and their order in the table determines the order in plots (e.g. x axis, y axis and color in
 ``plot_colored_scatter``). Type and value range of each parameter, and the label of the dependent
 variable, have to be the same as in the results file, and each column of the results file has to
-be matched, otherwise an error is raised.
+be matched, otherwise an error is raised. The same applies to ``Optimize at every point`` with the
+direction, paths and bounds of the optimization.
 
 Target range and development distance
 =====================================

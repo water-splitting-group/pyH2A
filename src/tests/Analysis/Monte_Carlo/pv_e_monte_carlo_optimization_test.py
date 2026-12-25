@@ -1,0 +1,117 @@
+import numpy as np
+import pytest
+
+from pyH2A.Analysis.Monte_Carlo_Analysis import Monte_Carlo_Analysis
+from pyH2A.run_pyH2A import pyH2A
+from tests.Utilities.check_dicts_for_testing import check_dicts
+
+
+def test_pv_e_monte_carlo_optimization(tmp_path):
+    '''End-to-end test of a Monte Carlo analysis with an optimization at
+    every point.
+
+    The ground truth was calculated without the analysis modules: for each
+    sample, the model was run directly on a grid of PV powers and battery
+    capacities, which was refined around the lowest result (PV power in
+    steps of 0.5 MW).
+    '''
+
+    # Columns: PV efficiency, battery energy density, electrolyzer
+    # efficiency, optimal PV power, optimal battery capacity, GWP100
+    ground_truth = np.array([
+        [
+            0.21789348136754363, 0.23994524668778044, 0.02072554781450628,
+            767.0, 300.0, 1.2633588702156362,
+        ],
+        [
+            0.2639913165715154, 0.16279943833324315, 0.021134562339776803,
+            783.5, 300.0, 1.101299232985479,
+        ],
+        [
+            0.2467268401143485, 0.21319518908462398, 0.02030303793712823,
+            774.5, 300.0, 1.1785929209773436,
+        ],
+        [
+            0.23705005271080481, 0.17562009333969034, 0.021390633404314494,
+            776.0, 300.0, 1.1725138203672332,
+        ],
+        [
+            0.23549173343096513, 0.24649799321721338, 0.02006933190890036,
+            770.0, 300.0, 1.2241599116386674,
+        ],
+        [
+            0.2790518245853265, 0.2415041170169515, 0.019685843586598164,
+            779.0, 300.0, 1.0950997841528332,
+        ],
+    ])
+    ground_truth_file = {
+        'optimization_direction': 'minimize',
+        'optimized_names': ['Photovoltaic nominal power / MW', 'Battery design capacity / MWh'],
+        'optimized_paths': [
+            'Photovoltaic > Nominal power > Value',
+            'Battery > Design capacity > Value',
+        ],
+        'optimized_value_ranges': [[500, 3000], [300, 4000]],
+    }
+
+    result = pyH2A(
+        'src/tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Optimization_Test.md',
+        str(tmp_path),
+    )
+    monte_carlo = result.meta_modules['Monte_Carlo_Analysis']['Module']
+    results = monte_carlo.results
+    figures = [path.name for path in tmp_path.iterdir()]
+
+    # The result hardly depends on the PV power around the optimum, so that
+    # the power is less precise than the result.
+    check_dicts({'Varied': results[:, :3]}, {'Varied': ground_truth[:, :3]})
+    check_dicts({'Optimized': results[:, 3:5]}, {'Optimized': ground_truth[:, 3:5]}, tolerance = 2)
+    check_dicts({'GWP100': results[:, 5]}, {'GWP100': ground_truth[:, 5]}, tolerance = 1e-5)
+    assert len(monte_carlo.target_range_data) == 4
+    assert figures == ['Monte_Carlo_Colored_Scatter_PV_E_Monte_Carlo_Optimization_Test.png']
+
+    results_file = 'src/tests/Analysis/Monte_Carlo/Monte_Carlo_Optimization_Output.npz'
+
+    with np.load(results_file) as data:
+        saved_optimization = {key: data[key].tolist() for key in ground_truth_file}
+
+    check_dicts(saved_optimization, ground_truth_file)
+
+    monte_carlo.read_results(results_file)
+    check_dicts({'Results': monte_carlo.results}, {'Results': results})
+
+
+def test_parameter_varied_and_optimized():
+    '''A parameter cannot be varied and optimized at the same time.'''
+
+    inp = {
+        'Dependent variable': {
+            'Levelized cost': {
+                'Path to variable': 'Dependent Variables > Levelized cost > Value',
+                'Variable unit': 'USD/kg[H2]',
+            },
+        },
+        'Optimization_Analysis': {'Direction': {'Value': 'minimize'}},
+        'Parameters - Optimization_Analysis': {
+            'PV power': {
+                'Parameter path': 'Photovoltaic > Nominal power > Value',
+                'Values': '500; 3000',
+            },
+        },
+        'Photovoltaic': {'Nominal power': {'Value': 1000, 'Unit': 'MW'}},
+    }
+
+    monte_carlo = Monte_Carlo_Analysis(None, run = False)
+    monte_carlo.parameters = {
+        'PV power': {'Parameter': ['Photovoltaic', 'Nominal power', 'Value']},
+    }
+
+    with pytest.raises(ValueError, match = 'is also varied'):
+        monte_carlo.read_optimization(inp)
+
+
+if __name__ == '__main__':
+    pyH2A(
+        'src/tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Optimization_Test.md',
+        '.',
+    )
