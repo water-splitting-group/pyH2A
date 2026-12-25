@@ -22,7 +22,7 @@ class DummyDCF:
                     "Years": {
                         "Value": operation_years_ones,
                         "Unit": "-",   
-                        "Processed": "Yes",                    
+                        "Processed": {"Value"},                    
                     },
                 },                   
                 "Technical Operating Parameters and Specifications": {
@@ -47,7 +47,7 @@ class DummyDCF:
                     "Years": {
                         "Value": operation_years_ones,
                         "Unit": "-",   
-                        "Processed": "Yes",                    
+                        "Processed": {"Value"},                    
                     },
                 },                  
                 "Technical Operating Parameters and Specifications": {
@@ -58,7 +58,7 @@ class DummyDCF:
                     "Design output by year": {
                         "Value": design_output_by_year, 
                         "Unit": "kg[H2]",
-                        "Processed": "Yes",
+                        "Processed": {"Value"},
                     },
                     "Fraction of output that reaches gate": {
                         "Value": fraction_of_output_that_reaches_gate,

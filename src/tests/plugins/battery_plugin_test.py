@@ -22,14 +22,14 @@ class DummyDCF:
                 "Years": {
                     "Value": operation_years_relative,
                     "Unit": "-",   
-                    "Processed": "Yes",                    
+                    "Processed": {"Value"},                    
                 },
             },            
             "Power Generation": {
                 "Available energy (daily)": {
                     "Value": available_power,
                     "Unit": "kWh",   
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
             "Battery": {

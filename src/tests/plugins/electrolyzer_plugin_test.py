@@ -24,7 +24,7 @@ class DummyDCF:
                 "Years": {
                     "Value": operation_years_relative,
                     "Unit": "-",   
-                    "Processed": "Yes",                    
+                    "Processed": {"Value"},                    
                 },
             },    
             "Electrolyzer": {
@@ -52,7 +52,7 @@ class DummyDCF:
                 "Available energy (hourly)": {
                     "Value": available_power_hourly,
                     "Unit": "kWh",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 }
             },
         }

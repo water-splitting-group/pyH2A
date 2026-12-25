@@ -22,7 +22,7 @@ class DummyDCF:
                 "Design output by year": {
                     "Value": design_output_by_year, 
                     "Unit": "kg",
-                    "Processed": "Yes"
+                    "Processed": {"Value"}
                 }, 
                 "Operating capacity factor": {
                     "Value": operating_capacity_factor, 

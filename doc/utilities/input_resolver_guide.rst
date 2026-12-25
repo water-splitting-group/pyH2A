@@ -28,7 +28,6 @@ Example
                 'Usage_Value': {
                     'type': {float, int},
                     'bounds': (0, None),
-                    'path': 'Usage_Path'
                 },
                 'Usage_Unit': {
                     'dimension': 'energy / mass'
@@ -80,7 +79,6 @@ For any value or unit key on the bottom level, you provide a dictionary with spe
 * ``bounds`` (tuple): A tuple of ``(min, max)`` values the base value must adhere to (e.g., ``(0, None)`` for strictly non-negative limits). Checked for the associated physical *base value*.
 * ``options`` (set): For categorical strings, ensuring the input matches exactly one of the allowed options.
 * ``dimension`` (str): Specified **only on the unit key**, verifying the physical dimension (e.g., ``'energy / mass'``, ``'currency'``, ``'dimensionless'``).
-* ``path`` (str): Customizes the suffix of the key used to find a path for the value. Replaces the default ``'Path'`` (or ``'{Prefix}_Path'``).
 
 Behavior of the Input Resolver
 ==============================
@@ -118,10 +116,19 @@ Edge Cases and Common Problems
 
 Paths and Referencing
 ---------------------
-The resolver natively supports pointing inputs toward other input components using the path definition natively implemented in pyH2A. 
-* **Important Tip regarding Paths and Units**: 
-  When a ``Path`` (or ``{Prefix}_Path``) references an **unprocessed** input (direct user input), the *Unit defined at the reference destination* must be the **exact same unit** as defined for the user input.
-  However, if a path string references **processed** input (marked with ``'Processed': True`` in the background data), it implies the value target has already been converted into a base ``Quantity``. **Therefore, any path referencing processed parameters must explicitly use the overarching physical default BASE UNIT (e.g. `'kg'`, `'J'`, base SI variations) to avoid duplicate unit multiplication or dimension mismatch errors.** You can view ``process_input()`` in ``pyH2A.Utilities.input_modification`` for internal path behavior.
+The resolver natively supports pointing inputs toward other input components using the path definition natively implemented in pyH2A.
+
+* **Important Tip regarding Paths and Units**:
+  The unit in a path (``{Table > Row > Key, unit}``) is the unit in which the referenced value is returned. The value is converted to this unit whether the target is plain user input (interpreted in the unit of its own row) or already a ``Quantity``, so any unit of the same dimension can be used (a different dimension raises an error).
+
+  The returned number is then read in the unit of the referencing row (its ``Unit`` or ``{Prefix}_Unit`` column), and the two units are not checked against each other: ``Value = {Source > Power > Value, kW}`` with ``Unit = W`` silently yields a value 1000 times too small. For a path used as a multiplier (``Path`` or ``{Prefix}_Path``), the unit of the row must match the product of the unit of its value and the unit of the path.
+* The multiplier of a value is always taken from the path column belonging to it by name: ``Path`` for ``Value`` and ``{Prefix}_Path`` for ``{Prefix}_Value`` (e.g. ``Usage_Path`` for ``Usage_Value``). Other columns (e.g. a generic ``Path`` column for ``Usage_Value``) are not used, so that a value is multiplied in the same way whether it is read by a plugin or via a path. Invalid paths in a path column raise an error.
+* Multiple entries in a cell are multiplied when separated by ``*`` (e.g. ``{Table > Row > Key, kW} * 2``). A cell is only treated as such a product if every entry is a number or a path; other text containing ``*`` is kept as is. ``*`` inside the braces of a path (e.g. in the unit ``kW*h``) does not separate entries.
+* Paths to non-numerical values (strings, dictionaries) must use the unit ``-``, no conversion takes place.
+* A numerical target needs a unit column (``Unit`` or ``{Prefix}_Unit``) in its row, otherwise resolving the path fails with a ``KeyError`` for ``'Unit'``.
+* Reference labels in the unit of a path must either match those of the target or be omitted (e.g. ``kg[CO2]`` cannot be requested from a value in ``kg[H2]``, while ``kg`` can).
+
+Paths are resolved by ``process_path()`` in ``pyH2A.Utilities.IO.input_processing``.
 
 Missing Optional Modifiers
 --------------------------

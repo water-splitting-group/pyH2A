@@ -106,7 +106,7 @@ class DummyDCF:
                 "Hourly": {
                     "Value": hourly_solar, 
                     "Unit":"kWh/m2", 
-                    "Processed": "Yes"
+                    "Processed": {"Value"}
                 },
             },
         }

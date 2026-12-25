@@ -27,7 +27,7 @@ class DummyDCF:
                 "Years": {
                     "Value": time_values,
                     "Unit": "-",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
             "Inflation": {
@@ -42,7 +42,7 @@ class DummyDCF:
                 "Inflation factor full": {
                     "Value": inflation_factor_full,
                     "Unit": "-",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
             "Financial Input Values": {
@@ -59,7 +59,7 @@ class DummyDCF:
                 "Design output by year": {
                     "Value": plant_output_per_year, 
                     "Unit": "kg[H2]",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                     },
                 "Operating capacity factor": {
                     "Value": capacity_factor,

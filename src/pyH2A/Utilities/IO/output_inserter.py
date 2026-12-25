@@ -3,7 +3,6 @@ from pyH2A.Utilities.check_functions import check_type, check_dimension
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 from pyH2A.Utilities.constants import (WILDCARD_MARKER,
                                        OPTIONAL_KEY,
-                                       ADD_PROCESSED_KEY,
                                        INSERT_PATH_KEY,
                                        PATH_KEY_OUTPUT,
                                        SPECIAL_TOP_LEVEL_KEYS,
@@ -173,7 +172,6 @@ def insert_flexible_middle_key_values(value_dict: dict,
                                         bottom_key: str,
                                         value_to_be_inserted: dict,
                                         plugin_name: str,
-                                        add_processed: bool,
                                         insert_path: str,
                                         path_key: str):
     '''
@@ -194,8 +192,6 @@ def insert_flexible_middle_key_values(value_dict: dict,
         Dictionary of values to insert, with middle_key values as keys.
     plugin_name : str
         Name of the plugin used in error messages.
-    add_processed : bool
-        Whether to add the processed value to the DCF input.
     insert_path : str
         Whether to insert the path of the value into the DCF input.
     path_key : str
@@ -218,7 +214,6 @@ def insert_flexible_middle_key_values(value_dict: dict,
                 bottom_key,
                 value,
                 plugin_name,
-                add_processed = add_processed,
                 insert_path = insert_path,
                 path_key = path_key,
                 print_info = False,)
@@ -265,7 +260,6 @@ def insert_value(top_key : str,
     
     # Extracting properties of the row, with suitable defaults values if not provided
     optional = row_dict.get(OPTIONAL_KEY, False)
-    add_processed = row_dict.get(ADD_PROCESSED_KEY, True)
     insert_path = row_dict.get(INSERT_PATH_KEY, True)
     path_key = row_dict.get(PATH_KEY_OUTPUT, 'Path')
 
@@ -292,7 +286,6 @@ def insert_value(top_key : str,
                                           bottom_key,
                                           value_to_be_inserted,
                                           plugin_name,
-                                          add_processed = add_processed,
                                           insert_path = insert_path,
                                           path_key = path_key,)
         return
@@ -309,7 +302,6 @@ def insert_value(top_key : str,
            bottom_key,
            value_to_be_inserted,
            plugin_name,
-           add_processed = add_processed,
            insert_path = insert_path,
            path_key = path_key,
            print_info = False,)
