@@ -97,3 +97,6 @@ src/tests/Analysis/Monte_Carlo/Monte_Carlo_Output.npz
 
 # Results file written by the sensitivity analysis end-to-end test
 src/tests/Analysis/Sensitivity_Analysis/Sensitivity_Output.txt
+
+# Results file written by the optimization end-to-end test
+src/tests/Analysis/Optimization/Optimization_Output.txt
