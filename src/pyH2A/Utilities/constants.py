@@ -75,6 +75,9 @@ FACTOR_TYPE = 'factor'
 # Upper limit (exclusive) for drawing a random seed, so that it fits into a 64-bit integer
 MAXIMUM_RANDOM_SEED = 2**63
 
+# Entries of a value range which contain this sign are shown as percentages in plots
+PERCENT_SIGN = '%'
+
 # Factors by which the dependent variable is multiplied, since the optimizer always minimizes
 OPTIMIZATION_SIGNS = {'minimize': 1, 'maximize': -1}
 

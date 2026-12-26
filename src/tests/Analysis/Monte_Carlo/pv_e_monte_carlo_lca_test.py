@@ -92,6 +92,13 @@ def test_pv_e_monte_carlo(tmp_path):
         'Monte_Carlo_Distance_Response_Relationship_PV_E_Monte_Carlo_Test.png',
     }
 
+    ground_truth_shown_values = {
+        'PV efficiency / -': ['20%', '30%'],
+        'Battery energy density / kWh/kg[battery]': ['0.144', '0.25'],
+        'Electrolyzer efficiency / kg[H2]/kWh[electricity]': ['0.0185', '0.022'],
+        'Reverse osmosis recovery rate / -': ['40%', '80%'],
+    }
+
     result = pyH2A(
         'src/tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Test.md',
         str(tmp_path),
@@ -100,10 +107,16 @@ def test_pv_e_monte_carlo(tmp_path):
         'src/tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Read_Results_Test.md',
         str(tmp_path),
     )
+    parameter_table = result.meta_modules['Monte_Carlo_Analysis']['Module'].parameter_table
+    shown_values = {
+        name: [base, limit]
+        for name, base, _, limit in parameter_table['Table Data'][1:]
+    }
     figures = {path.name for path in tmp_path.iterdir()}
 
     check_dicts(get_monte_carlo_results(result), ground_truth)
     check_dicts(get_monte_carlo_results(result_read), ground_truth_read_results)
+    check_dicts(shown_values, ground_truth_shown_values)
     assert figures == ground_truth_figures
 
 
