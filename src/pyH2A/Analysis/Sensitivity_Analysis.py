@@ -1,12 +1,12 @@
 import numpy as np
 
 from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (
+    format_parameter_value,
     read_dependent_variable,
     process_parameters,
     save_results_tables,
     substitute_parameters_and_run,
 )
-from pyH2A.Utilities.constants import FACTOR_TYPE
 from pyH2A.Utilities.IO import input_resolver_function
 from pyH2A.Utilities.input_modification import (
     convert_input_to_dictionary,
@@ -15,37 +15,8 @@ from pyH2A.Utilities.input_modification import (
 )
 from pyH2A.Utilities.output_utilities import (
     make_bold,
-    dynamic_value_formatting,
     Figure_Lean,
 )
-
-
-def _format_parameter_value(value,
-                            parameter_type,
-                            format_cutoff):
-    '''Format a parameter value for the axis labels.
-
-    Parameters
-    ----------
-    value : float
-        Parameter value.
-    parameter_type : str
-        Type of the parameter, 'value' or 'factor'.
-    format_cutoff : int
-        Length of number string above which dynamic formatting is applied.
-
-    Returns
-    -------
-    str
-        Formatted value. Factors are marked with an "x".
-    '''
-
-    formatted_value = dynamic_value_formatting(float(value), cutoff = format_cutoff)
-
-    if parameter_type == FACTOR_TYPE:
-        return f'{formatted_value}x'
-
-    return formatted_value
 
 
 class Sensitivity_Analysis:
@@ -303,7 +274,7 @@ class Sensitivity_Analysis:
         low_value, high_value = result['Values'][order]
 
         shown_values = [
-            _format_parameter_value(value, parameter['Type'], format_cutoff)
+            format_parameter_value(value, parameter, format_cutoff)
             for value in (low_value, parameter['Reference'], high_value)
         ]
 

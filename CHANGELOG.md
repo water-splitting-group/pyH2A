@@ -19,6 +19,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - **Breaking:** The reference of analysis parameters of type `factor` is a factor of 1. `Base` and `Reference` are rejected for them.
 - **Breaking:** The parameters of `Sensitivity_Analysis` are specified in a `Parameters - Sensitivity_Analysis` table with the columns `Parameter path`, `Type` and `Values`. The display name is the row name instead of a `Name` column.
 - `Output File` is optional in `Monte_Carlo_Analysis`.
+- Parameter values which are specified in percent are shown as percentages in the sensitivity plot and the Monte Carlo parameter table. Factors are marked with an "x".
 - Monte Carlo plots are labelled with the name and unit of the dependent variable.
 
 ### Fixed

@@ -32,4 +32,4 @@ Electrolyzer power increase per year | Electrolyzer > Power requirement increase
 
 Name | Method Name | Arguments
 --- | --- | ---
-Sensitivity box plot | sensitivity_box_plot | {'show': True, 'save': False, 'fig_width': 8, 'label_offset': 0.06, 'lim_extra': 0.25, 'fig_height': 5.4, 'bottom': 0.1, 'top': 0.98, 'format_cutoff': 7}
+Sensitivity box plot | sensitivity_box_plot | {'show': False, 'save': True, 'pdf': False, 'fig_width': 8, 'label_offset': 0.06, 'lim_extra': 0.25, 'fig_height': 5.4, 'bottom': 0.1, 'top': 0.98, 'format_cutoff': 7}
