@@ -54,6 +54,7 @@ def test_process_parameters_factor():
             'Values': np.array([1.0, 1.5]),
             'Reference': 1.0,
             'Limit': 1.5,
+            'Percent': False,
             'Index': 0,
             'Input Index': 0,
         },

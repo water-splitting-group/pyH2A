@@ -32,6 +32,9 @@ Monte Carlo analysis (see :doc:`../monte_carlo_guide`):
 	--- | --- | ---
 	Sensitivity box plot | sensitivity_box_plot | {'save': True}
 
+If a value in ``Values`` is given in percent, all values of the parameter are shown as percentages in
+the plot. Factors are marked with an "x".
+
 ``Output File`` is optional. It is a text file with Markdown tables, containing the base case, the
 values of each parameter with the corresponding values of the dependent variable, and metadata.
 

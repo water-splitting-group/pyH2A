@@ -5,11 +5,12 @@ import copy
 
 from pyH2A import __version__
 from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
-from pyH2A.Utilities.constants import BASE_VALUE_KEYWORDS, FACTOR_TYPE
+from pyH2A.Utilities.constants import BASE_VALUE_KEYWORDS, FACTOR_TYPE, PERCENT_SIGN
 from pyH2A.Utilities.IO.input_processing import parse_parameter_to_array, process_cell
 from pyH2A.Utilities.input_modification import (parse_parameter, 
 												get_by_path, 
 												set_by_path,)
+from pyH2A.Utilities.output_utilities import dynamic_value_formatting
 from pyH2A.Utilities.plugin_input_output_processing import Template_File
 
 
@@ -121,9 +122,10 @@ def process_parameters(parameters_inp : dict,
     dict
         One entry per parameter with its path ('Parameter'), sorted value
         range ('Values'), reference value ('Reference'), the value of the
-        range which is not the reference ('Limit'), column in the array of
-        parameter values ('Index'), position in the table ('Input Index')
-        and, if requested, 'Type'.
+        range which is not the reference ('Limit'), whether a value is
+        specified in percent ('Percent'), column in the array of parameter
+        values ('Index'), position in the table ('Input Index') and, if
+        requested, 'Type'.
 
     Raises
     ------
@@ -161,6 +163,7 @@ def process_parameters(parameters_inp : dict,
                        'Values': array([0.2, 0.3]),
                        'Reference': 0.2,
                        'Limit': 0.3,
+                       'Percent': False,
                        'Index': 0,
                        'Input Index': 0}}
     '''
@@ -197,6 +200,7 @@ def process_parameters(parameters_inp : dict,
                            'Values': values_range, 
                            'Reference': reference, 
                            'Limit': limit,
+                           'Percent': PERCENT_SIGN in str(parameters_inp[key]['Values']),
                            'Index': counter, 
                            'Input Index': counter,}
 
@@ -204,6 +208,50 @@ def process_parameters(parameters_inp : dict,
             parameters[key]['Type'] = parameters_inp[key]['Type']
         
     return parameters
+
+def format_parameter_value(value,
+                           parameter,
+                           cutoff = 7):
+    '''Format a parameter value for display in plots.
+
+    Used by all analysis modules, so that values are shown in the same
+    way as they are specified in the input file.
+
+    Parameters
+    ----------
+    value : float
+        Parameter value.
+    parameter : dict
+        Entry of the dictionary returned by `process_parameters()`.
+    cutoff : int, optional
+        Length of number string at which it is converted to
+        scientific/millified representation.
+
+    Returns
+    -------
+    str
+        Formatted value: as percentage if the value range of the
+        parameter is specified in percent, and with an "x" for factors.
+
+    Examples
+    --------
+    >>> format_parameter_value(0.4, {'Percent': True, 'Type': 'value'})
+    '40%'
+    >>> format_parameter_value(1.5, {'Percent': False, 'Type': 'factor'})
+    '1.5x'
+    '''
+
+    if parameter['Percent']:
+        # Rounding removes floating point errors, e.g. 28.000000000000004.
+        percentage = round(float(value) * 100, 10)
+        return f'{dynamic_value_formatting(percentage, cutoff = cutoff)}{PERCENT_SIGN}'
+
+    formatted_value = dynamic_value_formatting(float(value), cutoff = cutoff)
+
+    if parameter.get('Type') == FACTOR_TYPE:
+        return f'{formatted_value}x'
+
+    return formatted_value
 
 def substitute_parameters(parameters,
                           values,

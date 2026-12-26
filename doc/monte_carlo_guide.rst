@@ -87,7 +87,8 @@ name is the display name of the parameter (used for plot labels and tables).
 - ``Type``: ``value`` (the sampled values are used as they are) or ``factor`` (the sampled values
   are multiplied with the base value of the parameter).
 - ``Values``: value range of the parameter, ``value A; value B`` (order is irrelevant). Percentages
-  (e.g. ``80%``) can be used. For ``value`` parameters, ``Base`` (or ``Reference``) refers to the
+  (e.g. ``80%``) can be used. If a value is given in percent, all values of the parameter are shown
+  as percentages in the parameter table of the plots. For ``value`` parameters, ``Base`` (or ``Reference``) refers to the
   base value of the parameter in the input file. One end of the range is the reference value,
   the other one the limit value: ``Base; 0.3`` varies the parameter between its base value
   and 0.3, with 0.3 being the limit. For ``factor`` parameters, the reference is a factor of 1

@@ -23,7 +23,8 @@ from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
 												reverse_parameter_to_string,
 												Inp_Wrapper)
 
-from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (select_non_reference_value,
+from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (format_parameter_value,
+                                                                   select_non_reference_value,
                                                                    read_dependent_variable,
                                                                    process_parameters,
                                                                    substitute_parameters,
@@ -32,7 +33,6 @@ from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (select_non_re
 
 from pyH2A.Utilities.output_utilities import (make_bold, 
                                               format_scientific, 
-											  dynamic_value_formatting, 
 											  insert_image, 
 											  Figure_Lean)
 
@@ -993,10 +993,8 @@ class Monte_Carlo_Analysis:
 												make_bold(limit_string)]], 'Row Labels': []}
 
 		for key, value in self.parameters.items():
-			reference_value = dynamic_value_formatting(value['Reference'], cutoff = format_cutoff)
-			limit_value = dynamic_value_formatting(select_non_reference_value(value['Reference'], 
-																			  value['Values']), 
-																		   cutoff = format_cutoff)
+			reference_value = format_parameter_value(value['Reference'], value, format_cutoff)
+			limit_value = format_parameter_value(value['Limit'], value, format_cutoff)
 
 			string = key + ': ' + reference_value + r'$\rightarrow$' + limit_value + '\n'
 			self.parameter_string += string
