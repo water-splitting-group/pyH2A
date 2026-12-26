@@ -79,6 +79,14 @@ return True
 
 Constants are uppercase and always live in `src/pyH2A/Utilities/constants.py`, with a comment where the name is not self-explanatory. Import them from there, and do not repeat literal keys or define constants in other modules. Units and conversion factors belong in the tables in `Utilities/Unit_Handler/config.py`.
 
+### Type hints
+
+**Function and class definitions always use type hints**, for every parameter and for the return value. This includes methods and the fields of dataclasses. `__init__`, tests and other functions without a return value are marked `-> None`. `self` needs no hint.
+
+- Be specific: `list[str]` rather than `list`, `Quantity` rather than `object`. Physical values are `Quantity`, arrays are `np.ndarray`.
+- Write alternatives as `float | np.ndarray` and optional values as `str | None`. Start the module with `from __future__ import annotations`, because pyH2A supports Python 3.9, where this syntax otherwise fails.
+- If importing a class only for a hint causes a circular import, import it under `if TYPE_CHECKING:`.
+
 ### Docstrings
 
 Every function has a NumPy-style docstring in `'''` quotes: a summary, then brief `Parameters` and `Returns` blocks, plus `Raises` or `Notes` where useful. Do not repeat type hints in prose.
@@ -86,8 +94,8 @@ Every function has a NumPy-style docstring in `'''` quotes: a summary, then brie
 **Docstrings of complex functions always contain an `Examples` section** showing example inputs and the resulting outputs. Simple functions do not need one.
 
 ```python
-def parse_parameter(key,
-                    delimiter = '>'):
+def parse_parameter(key: str,
+                    delimiter: str = '>') -> list[str]:
     '''Split a parameter path into its individual keys.
 
     Parameters
@@ -118,10 +126,10 @@ def parse_parameter(key,
 Either align the arguments with the opening bracket, or use a hanging indent with a trailing comma and the closing bracket on its own line. In definitions, align with the opening bracket.
 
 ```python
-def resolve_plant_capacity(top_key,
-                           middle_key,
-                           row_specification,
-                           dcf):
+def resolve_plant_capacity(top_key: str,
+                           middle_key: str,
+                           row_specification: dict,
+                           dcf: Discounted_Cash_Flow) -> Quantity:
     capacity = value_resolver_function(
         top_key,
         middle_key,
@@ -194,7 +202,7 @@ from pyH2A.Utilities.Unit_Handler import Quantity
 from tests.Utilities.check_dicts_for_testing import check_dicts
 
 
-def test_pec_base():
+def test_pec_base() -> None:
     '''End-to-end test of the PEC base case.'''
 
     ground_truth = {
