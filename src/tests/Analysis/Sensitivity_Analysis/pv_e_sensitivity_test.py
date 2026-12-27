@@ -156,12 +156,8 @@ def test_pv_e_cost_sensitivity(tmp_path):
 
 
 if __name__ == '__main__':
-    # pyH2A(
-    #     'src/tests/Analysis/Sensitivity_Analysis/PV_E_Sensitivity_Test.md',
-    #     '.',
-    # )
     pyH2A(
-        'src/tests/Analysis/Sensitivity_Analysis/PV_E_Cost_Sensitivity_Test.md',
+        'src/tests/Analysis/Sensitivity_Analysis/PV_E_Sensitivity_Test.md',
         '.',
     )
     pyH2A(

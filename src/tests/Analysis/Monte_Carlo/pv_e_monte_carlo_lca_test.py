@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -188,7 +192,88 @@ def test_no_samples_in_target_range():
         monte_carlo.target_range_components()
 
 
+def write_changed_input(tmp_path: Path,
+                        original_text: str,
+                        changed_text: str) -> str:
+    '''Write the Monte Carlo input file with one changed entry.
+
+    Parameters
+    ----------
+    tmp_path : Path
+        Folder in which the file is written.
+    original_text : str
+        Text which is replaced.
+    changed_text : str
+        New text.
+
+    Returns
+    -------
+    str
+        Path to the changed input file.
+    '''
+
+    original_file = Path('src/tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Test.md')
+    changed_file = tmp_path / 'input.md'
+    changed_file.write_text(original_file.read_text().replace(original_text, changed_text))
+
+    return str(changed_file)
+
+
+@pytest.mark.parametrize(
+    'changed_entry, error, message',
+    [
+        ('factor | 0.75; 1.5', AssertionError, 'Reference value'),
+        ('Factor | 1; 1.5', ValueError, 'Type'),
+    ],
+    ids = ['reference_not_in_range', 'unknown_type'],
+)
+def test_invalid_parameter(changed_entry: str,
+                           error: type[Exception],
+                           message: str,
+                           tmp_path: Path,
+                           monkeypatch: pytest.MonkeyPatch) -> None:
+    '''Invalid parameters are rejected before the simulation starts.'''
+
+    input_file = write_changed_input(tmp_path, 'value | Base; 30%', changed_entry)
+
+    # The simulation fails with a TypeError if it is started.
+    monkeypatch.setattr(Monte_Carlo_Analysis, 'perform_full_monte_carlo', None)
+
+    with pytest.raises(error, match = message):
+        Monte_Carlo_Analysis(input_file)
+
+
+def test_negative_target_range(monkeypatch: pytest.MonkeyPatch) -> None:
+    '''The target region is drawn for negative values, e.g. avoided emissions.'''
+
+    parameter = {'Reference': 0.0, 'Limit': 1.0, 'Values': np.array([0.0, 1.0])}
+    grid_axis = np.array([0.0, 1.0])
+    target_region = {
+        'Grid Values': np.meshgrid(grid_axis, grid_axis),
+        'Dependent Variable 2D': np.array([[0.0, -1.0], [-1.0, -3.0]]),
+    }
+
+    monte_carlo = Monte_Carlo_Analysis(None, run = False)
+    monte_carlo.dependent_variable = {'Unit': 'kg[CO2]/kg[H2]'}
+    monte_carlo.target_range = np.array([-2.0, -1.5])
+    monte_carlo.target_range_data = np.array([[0.5, 0.5, 0.5, -1.8]])
+    monte_carlo.principal = ['A', 'B', 'C']
+    monte_carlo.base_case = [0.0, 0.0, 0.0]
+    monte_carlo.parameters = {
+        name: {**parameter, 'Index': index}
+        for index, name in enumerate(monte_carlo.principal)
+    }
+    monkeypatch.setattr(monte_carlo, 'target_range_2D_region', lambda grid_points: target_region)
+
+    figure = monte_carlo.plot_colored_scatter(directory = '.', show = False)
+    filled_region = figure.axes[0].collections[0].get_paths()[0]
+
+    assert filled_region.contains_point((0.95, 0.95))
+    assert not filled_region.contains_point((0.05, 0.05))
+
+
 if __name__ == '__main__':
-    result = pyH2A(
+    pyH2A(
         'src/tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Test.md',
-        '.',) 
+        '.',
+    )

@@ -7,7 +7,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 ### Added
 
 - `Monte_Carlo_Analysis`: optional `Random seed` for reproducible samples.
-- `Monte_Carlo_Analysis`: `plot_target_parameters_by_distance` shows the parameter values within the target range, and `grid_points` sets the resolution of the target region in `plot_colored_scatter`.
+- `Monte_Carlo_Analysis`: `grid_points` sets the resolution of the target region in `plot_colored_scatter`.
 - `Monte_Carlo_Analysis`: with `Optimize at every point`, the parameters of `Optimization_Analysis` are optimized for every sample. A text file reports the number of successful optimizations and model evaluations.
 - Monte Carlo analysis guide in the documentation.
 - `Sensitivity_Analysis`: the dependent variable is read from the `Dependent variable` table, and an optional `Output File` saves the results.
@@ -17,7 +17,12 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 
 - **Breaking:** `Monte_Carlo_Analysis` saves its results as a NumPy `.npz` file. Results files in the previous text format can no longer be read.
 - **Breaking:** Parameters in a Monte Carlo results file are matched by `Parameter path`, which replaces `File index`.
-- **Breaking:** `Monte_Carlo_Analysis.target_price_2D_region()` returns its result instead of storing it as an attribute.
+- **Breaking:** `Monte_Carlo_Analysis.target_price_2D_region()` is now `target_range_2D_region()` and returns its result instead of storing it as an attribute.
+- **Breaking:** `Monte_Carlo_Analysis`: `plot_distance_cost_relationship` is now `plot_distance_response_relationship`, and the attributes `target_price_range` and `target_price_data` are now `target_range` and `target_range_data`.
+- **Breaking:** Multiple paths in a cell are separated by `*` instead of `;`.
+- **Breaking:** The multiplier of a value is always read from the path column with the matching name (`Path` for `Value`, `Usage_Path` for `Usage_Value`). The `path` entry in the `input_dict` of a plugin is no longer used.
+- **Breaking:** Invalid paths raise an error instead of being replaced by 1.
+- **Breaking:** The `Processed` entry of a row is the set of its processed columns instead of `'Yes'`.
 - **Breaking:** The reference of analysis parameters of type `factor` is a factor of 1. `Base` and `Reference` are rejected for them.
 - **Breaking:** The parameters of `Sensitivity_Analysis` are specified in a `Parameters - Sensitivity_Analysis` table with the columns `Parameter path`, `Type` and `Values`. The display name is the row name instead of a `Name` column.
 - **Breaking:** The parameters of `Optimization_Analysis` are specified with the columns `Parameter path` and `Values` (previously `Bounds`), and `Direction` is required.
@@ -31,4 +36,13 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - `Monte_Carlo_Analysis` saves and reads results, evaluates the target range and creates its plots again.
 - The Monte Carlo target range includes exactly the samples within its bounds, and an error is raised if there are none.
 - Monte Carlo analyses with few samples no longer fail when the results are smoothed.
+- `Comparative_MC_Analysis` and `Development_Distance_Time_Analysis` use the renamed methods and attributes of `Monte_Carlo_Analysis`.
+- `Monte_Carlo_Analysis` checks the value ranges before the simulation instead of afterwards.
+- The target region in `plot_colored_scatter` includes negative values of the dependent variable.
 - The `Dependent variable` table no longer causes a warning about unprocessed values.
+
+### Removed
+
+- **Breaking:** `Waterfall_Analysis`.
+- **Breaking:** `plot_complete_histogram` and `plot_target_parameters_by_distance` of `Monte_Carlo_Analysis`.
+- **Breaking:** `discounted_cash_flow_function()`, `discounted_cash_flow_function_1D()` and `process_table()`.

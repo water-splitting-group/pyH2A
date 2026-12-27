@@ -3,7 +3,10 @@ import copy
 import numpy as np
 import pytest
 
-from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import process_parameters
+from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (
+    process_parameters,
+    read_dependent_variable,
+)
 from pyH2A.Utilities.input_modification import set_by_path
 from pyH2A.Utilities.IO.input_processing import process_cell
 from tests.Utilities.check_dicts_for_testing import check_dicts
@@ -89,3 +92,35 @@ def test_process_parameters_factor_with_base():
 
     with pytest.raises(ValueError, match = 'Base'):
         process_parameters(parameters_inp, whole_inp)
+
+
+@pytest.mark.parametrize('values', ['Base', 'Base; 0.2', '0.1; Base; 0.3'])
+def test_process_parameters_invalid_values(values: str) -> None:
+    '''A value range has to consist of two different values.'''
+
+    parameters_inp = {
+        'PV efficiency': {
+            'Parameter path': 'Photovoltaic > Efficiency > Value',
+            'Values': values,
+        },
+    }
+    whole_inp = {'Photovoltaic': {'Efficiency': {'Value': 0.2}}}
+
+    with pytest.raises(ValueError, match = 'PV efficiency'):
+        process_parameters(parameters_inp, whole_inp)
+
+
+def test_read_dependent_variable_invalid_target_range() -> None:
+    '''A target range has to consist of two values.'''
+
+    dependent_variable = {
+        'Levelized cost': {
+            'Path to variable': 'Dependent Variables > Levelized cost > Value',
+            'Variable unit': 'USD/kg[H2]',
+            'Target range': '2.0',
+        },
+    }
+    keys = ['Path to variable', 'Variable unit', 'Target range']
+
+    with pytest.raises(ValueError, match = 'Target range'):
+        read_dependent_variable(dependent_variable, keys = keys)

@@ -65,8 +65,8 @@ class Discounted_Cash_Flow:
 	**Input**
 
 	Processed input cells can contain either a number or path(s) (if multiple paths are used, they have to
-	be seperated by ";") to other cells. The use of process_input() (and hence, process_table(), sum_table() and 
-	sum_all_tables()) also allows for the value of an input cell to be multiplied by another cell by including
+	be separated by "*") to other cells. The use of process_input() also allows for the
+	value of an input cell to be multiplied by another cell by including
 	path(s) in an additiona column (column name typically "Path").
 
 	**Workflow**

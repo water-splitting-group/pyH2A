@@ -53,9 +53,9 @@ class Comparative_MC_Analysis:
 
 		model_keys = list(self.models)
 
-		target_price_range = np.asarray(self.models[model_keys[0]]['Model'].target_price_range)
+		target_price_range = np.asarray(self.models[model_keys[0]]['Model'].target_range)
 		for model_key in model_keys[1:]:
-			model_range = self.models[model_key]['Model'].target_price_range
+			model_range = self.models[model_key]['Model'].target_range
 			assert np.array_equal(target_price_range, model_range), 'Target price ranges differ between input files. Reference: {0}, model: {1}'.format(target_price_range, model_range)
 
 		self.target_price_range = target_price_range
@@ -164,7 +164,7 @@ class Comparative_MC_Analysis:
 			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has priority over `**kwargs`.
 		dist_kwargs: dict, optional
 			Dictionary containg optional keyword arguments for
-			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_cost_relationship`
+			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_response_relationship`
 		**kwargs: 
 			Additional `kwargs` passed to 
 			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
@@ -205,7 +205,7 @@ class Comparative_MC_Analysis:
 
 			table_kwargs['ypos'] = ycoord
 
-			model['Model'].plot_distance_cost_relationship(ax = ax, figure_lean = False, 
+			model['Model'].plot_distance_response_relationship(ax = ax, figure_lean = False, 
 														   table_kwargs = table_kwargs,
 														   **dist_kwargs)
 
@@ -246,7 +246,7 @@ class Comparative_MC_Analysis:
 			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has priority over `**kwargs`.
 		dist_kwargs: dict, optional
 			Dictionary containg optional keyword arguments for
-			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_cost_relationship`
+			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_response_relationship`
 		hist_kwargs: dict, optional
 			Dictionary containg optional keyword arguments for
 			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_histogram`
@@ -285,7 +285,7 @@ class Comparative_MC_Analysis:
 		figure = Figure_Lean(provided_figure_and_axis = (fig, ax0), **kwargs)
 
 		for model_name, model in self.models.items():
-			model['Model'].plot_distance_cost_relationship(figure_lean = False, ax = ax0 ,
+			model['Model'].plot_distance_response_relationship(figure_lean = False, ax = ax0 ,
 														   parameter_table = False,
 														   **dist_kwargs)
 		
