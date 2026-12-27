@@ -42,6 +42,7 @@ Always include `--extra performance` on Linux and Windows: with the SciPy fallba
 - **No nested function definitions.** Keep functions at module level (or as methods) and pass extra data through parameters instead of closures.
 - **Avoid `while` loops.** Prefer vectorized NumPy scans (boolean arrays, `np.convolve`, `np.searchsorted`, prefix sums) or bounded `for` loops.
 - **One step per line.** Split complex one-line statements into simple individual lines with named intermediate results. Avoid inline `if` expressions (`a if condition else b`) in general, and use a regular `if` block instead.
+- **Group similar lines.** Keep lines that do the same kind of work together in one block, such as reading inputs, calculating, and storing results, instead of alternating between them.
 - **Fail fast.** Avoid broad `try/except` and silent fallbacks, and let exceptions propagate. Raise a specific exception (`ValueError`, `KeyError`, `TypeError`) whose message names the location, such as `'top_key > middle_key > bottom_key'`, and the offending value.
 
 For example, instead of
@@ -195,6 +196,8 @@ A new plugin also needs a unit test, an end-to-end test, a page in `doc/plugins/
 New code is accompanied by tests. **Focus on integration and end-to-end tests, not just unit tests.** A bug fix includes a test that fails without the fix.
 
 **Keep tests as simple as possible**, ideally end-to-end: define the ground truth, run pyH2A on an input file, and compare the two. As far as possible, use `check_dicts(actual, expected)` for the comparison instead of a series of individual assertions. It compares nested dictionaries, including `Quantity` objects, arrays and strings.
+
+**Group similar lines in tests**: first all ground truths, then the pyH2A run, then the values read from the result, and all `check_dicts` calls in one block at the end of the test function.
 
 ```python
 from pyH2A.run_pyH2A import pyH2A
