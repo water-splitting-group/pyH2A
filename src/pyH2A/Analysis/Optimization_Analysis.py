@@ -252,12 +252,6 @@ class Optimization_Analysis:
             Value of the dependent variable at the optimum.
         optimizer_result : scipy.optimize.OptimizeResult
             Complete result of the optimizer.
-
-        Raises
-        ------
-        ValueError
-            If the dependent variable is not a finite number at the
-            optimum.
         '''
 
         sign = OPTIMIZATION_SIGNS[self.settings['Direction']['Value']]
@@ -275,12 +269,6 @@ class Optimization_Analysis:
             **optimizer_settings,
         )
 
-        if not np.isfinite(optimizer_result.fun):
-            raise ValueError(
-                f"'Dependent variable > {self.dependent_variable['Name']}' is "
-                f"{optimizer_result.fun} at the optimum {optimizer_result.x}."
-            )
-
         return optimizer_result.x, sign * optimizer_result.fun, optimizer_result
 
     def perform_optimization(self):
@@ -290,6 +278,12 @@ class Optimization_Analysis:
         -------
         self.results : dict
             Results of the optimization, see class attributes.
+
+        Raises
+        ------
+        ValueError
+            If the dependent variable is not a finite number at the
+            optimum.
         '''
 
         base_case_result = substitute_parameters_and_run(
@@ -299,6 +293,12 @@ class Optimization_Analysis:
             self.dependent_variable,
         )
         optimal_values, optimal_result, optimizer_result = self.optimize(self.inp)
+
+        if not np.isfinite(optimal_result):
+            raise ValueError(
+                f"'Dependent variable > {self.dependent_variable['Name']}' is "
+                f"{optimal_result} at the optimum {optimal_values}."
+            )
 
         self.results = {
             'Optimal parameters': dict(zip(self.parameters, optimal_values)),

@@ -15,7 +15,7 @@ Global warming potential (GWP100) | Dependent Variables > Climate change: fossil
 
 Name | Value | Comment
 --- | --- | ---
-Samples | 6 | Kept small to limit the run time of the test
+Samples | 8 | Kept small to limit the run time of the test
 Random seed | 2026 | Seed for reproducible sampling of the parameter values
 Optimize at every point | True | PV power and battery capacity are optimized for every sample
 Output File | src/tests/Analysis/Monte_Carlo/Monte_Carlo_Optimization_Output.npz
@@ -40,6 +40,7 @@ Name | Value | Comment
 --- | --- | ---
 Direction | minimize | Minimizing the dependent variable
 Population size | 5 | Kept small to limit the run time of the test
+Maximum iterations | 10 | Not sufficient for one of the samples
 Random seed | 2026 | Seed for reproducible results
 
 # Parameters - Optimization_Analysis

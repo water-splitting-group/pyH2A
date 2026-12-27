@@ -162,11 +162,19 @@ sample. This only requires the regular tables of both analyses in one input file
   and plots use this value. The development distance only considers the varied parameters.
 - The optimal parameter values are stored in ``results``, between the varied parameters and the
   dependent variable.
+- Samples whose optimization does not complete successfully (e.g. because ``Maximum iterations`` is
+  reached) are excluded from ``results``, and a warning with their parameter values is printed.
+- If ``Output File`` is specified, a report is saved next to it, e.g.
+  ``Monte_Carlo_Output_Optimization.txt`` for ``Monte_Carlo_Output.npz``. It contains the number of
+  successful optimizations, the parameter values of the samples without successful optimization, and
+  the mean, minimum, maximum and total number of model evaluations of the optimizations of all
+  samples.
 - A parameter cannot be varied and optimized at the same time.
 - Since the input file contains an ``Optimization_Analysis`` table, the base case is optimized as well
   (see :doc:`analysis/Optimization_Analysis`).
 - Each optimization requires many model evaluations (with the default settings, about 1000 for three
-  parameters). The run time can be reduced with ``Population size`` and ``Maximum iterations``.
+  parameters). The run time can be reduced with ``Population size``. ``Maximum iterations`` limits it
+  as well, but samples which reach the limit are excluded.
   ``plot_colored_scatter`` performs one optimization per grid point, so ``grid_points`` should be
   small.
 
