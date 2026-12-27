@@ -12,6 +12,7 @@ import matplotlib.ticker as mticker
 from matplotlib.transforms import Bbox
 
 from pyH2A import __version__
+from pyH2A.Analysis.Optimization_Analysis import Optimization_Analysis
 from pyH2A.Utilities.constants import MAXIMUM_RANDOM_SEED
 from pyH2A.Utilities.IO import input_resolver_function
 
@@ -26,6 +27,8 @@ from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (format_parame
                                                                    select_non_reference_value,
                                                                    read_dependent_variable,
                                                                    process_parameters,
+                                                                   save_results_tables,
+                                                                   substitute_parameters,
                                                                    substitute_parameters_and_run)
 
 
@@ -37,7 +40,8 @@ from pyH2A.Utilities.output_utilities import (make_bold,
 def _mc_response_worker(values: np.ndarray,
                         inp: dict,
 						parameters: dict,
-						dependent_variable: dict) -> np.ndarray:
+						dependent_variable: dict,
+						optimization: Optimization_Analysis = None) -> np.ndarray:
 	'''Evaluate the model for each set of parameter values.
 
 	Worker function for parallel execution.
@@ -55,25 +59,40 @@ def _mc_response_worker(values: np.ndarray,
 	dependent_variable : dict
 		Dependent variable, as returned by
 		:func:`~pyH2A.Utilities.Analysis_Utilities.analysis_utilities.read_dependent_variable`.
+	optimization : Optimization_Analysis, optional
+		Optimization which is performed for each row of `values`. If
+		None, the model is only evaluated once per row.
 
 	Returns
 	-------
 	ndarray
-		1D array containing the value of the dependent variable (in its
-		unit) for each row of `values`.
+		2D array with one row for each row of `values`. The last column
+		contains the value of the dependent variable (in its unit). With
+		an optimization, it is preceded by the optimized parameter values
+		and the number of model evaluations, and the dependent variable
+		is NaN if the optimization did not complete successfully.
 	'''
 
-	response_values = []
+	response_rows = []
 
 	# Iterating over each 1D array of parameter values in 2D `values` array
 	for value_array in values:
-		result = substitute_parameters_and_run(parameters, 
-		                                       value_array, 
-											   inp, 
-											   dependent_variable)
-		response_values.append(result)
+		if optimization is None:
+			result = substitute_parameters_and_run(parameters,
+			                                       value_array,
+												   inp,
+												   dependent_variable)
+			response_rows.append([result])
+		else:
+			sample_inp = substitute_parameters(parameters, value_array, inp)
+			optimal_values, optimal_result, optimizer_result = optimization.optimize(sample_inp)
 
-	return np.asarray(response_values)
+			if not optimizer_result.success:
+				optimal_result = np.nan
+
+			response_rows.append([*optimal_values, optimizer_result.nfev, optimal_result])
+
+	return np.asarray(response_rows)
 
 def normalize_parameter(parameter, base, limit, log_normalize = False):
 	'''Linear or log normalization of parameter (float or array) based on
@@ -250,7 +269,8 @@ def _describe_parameter(parameter):
 	path : str
 		Path to the parameter.
 	parameter_type : str
-		Type of the parameter values.
+		Type of the parameter values ('value' if not specified, as for
+		optimized parameters).
 	value_range : list of float
 		Lower and upper value.
 
@@ -267,7 +287,7 @@ def _describe_parameter(parameter):
 	path = reverse_parameter_to_string(parameter['Parameter'])
 	value_range = parameter['Values'].tolist()
 
-	return path, parameter['Type'], value_range
+	return path, parameter.get('Type', 'value'), value_range
 
 
 class Monte_Carlo_Analysis:
@@ -305,6 +325,13 @@ class Monte_Carlo_Analysis:
 		Path to location of file (".npz" file written via `Output File`)
 		containing Monte Carlo analysis results that should be read
 		(instead of performing the Monte Carlo analysis).
+	Monte_Carlo_Analysis > Optimize at every point > Value : str, optional
+		If 'True', the parameters in `Parameters - Optimization_Analysis`
+		are optimized for every sample, using the settings in
+		`Optimization_Analysis`. The dependent variable of a sample is
+		then its value at the optimum. Samples whose optimization does
+		not complete successfully are excluded from the results. Default
+		is 'False'.
 	Parameters - Monte_Carlo_Analysis > [...] > Parameter path : str
 		Path to parameter in input file (top key > middle key > bottom
 		key format, without braces and unit, e.g. Photovoltaic >
@@ -334,8 +361,18 @@ class Monte_Carlo_Analysis:
 		:func:`~pyH2A.Utilities.Analysis_Utilities.analysis_utilities.process_parameters`.
 	results : ndarray
 		2D array with one row per sample, containing the parameter
-		values (column of each parameter given by its 'Index') and the
-		value of the dependent variable (last column).
+		values (column of each parameter given by its 'Index'), the
+		optimized parameter values (if `Optimize at every point` is
+		'True') and the value of the dependent variable (last column).
+	optimization : Optimization_Analysis or None
+		Optimization which is performed for every sample, None if
+		`Optimize at every point` is not 'True'.
+	optimization_success : ndarray
+		Whether the optimization of each sample completed successfully
+		(only if optimizations were performed).
+	optimization_evaluations : ndarray
+		Number of model evaluations of the optimization of each sample
+		(only if optimizations were performed).
 	target_range : ndarray
 		Target range of the dependent variable.
 	random_seed : int
@@ -368,6 +405,7 @@ class Monte_Carlo_Analysis:
 	'''
 
 	def __init__(self, input_file, run = True):
+		self.optimization = None
 		self._set_up()
 		if run:
 			self._run(input_file)
@@ -436,7 +474,19 @@ class Monte_Carlo_Analysis:
 						'If specified, these results are read instead of performing the '
 						'Monte Carlo analysis.'
 					),
-				}
+				},
+				'Optimize at every point': {
+					'Value': {
+						'type': {str},
+						'options': {'True', 'False'},
+					},
+					'optional': True,
+					'description': (
+						'If "True", the parameters in "Parameters - Optimization_Analysis" '
+						'are optimized for every sample, using the settings in '
+						'"Optimization_Analysis".'
+					),
+				},
 			},
 			'Parameters - Monte_Carlo_Analysis': {
 				'<...>': {
@@ -520,6 +570,9 @@ class Monte_Carlo_Analysis:
 
 		self.settings = self.inp_resolved['Monte_Carlo_Analysis']
 
+		if deep_get(self.settings, 'Optimize at every point', 'Value') == 'True':
+			self.read_optimization(inp)
+
 		if 'Input File' in self.settings:
 			self.read_results(self.settings['Input File']['Value'])
 		else:
@@ -529,6 +582,12 @@ class Monte_Carlo_Analysis:
 			if 'Output File' in self.settings:
 				self.save_results(self.settings['Output File']['Value'])
 
+			if len(self.results) == 0:
+				raise ValueError(
+					"No optimization of the Monte Carlo samples completed successfully, see "
+					"'Optimization_Analysis > Maximum iterations'."
+				)
+
 		# Check integrity of parameters in Monte Carlo results,
 		# select datapoints within target range,
 		# determine principal components and calculate development distances
@@ -537,6 +596,38 @@ class Monte_Carlo_Analysis:
 		self.determine_principal_components()
 		self.development_distance()
 		self.full_distance_response_relationship()
+
+	def read_optimization(self, inp):
+		'''Read the optimization which is performed for every sample.
+
+		Parameters
+		----------
+		inp : dict
+			Input dictionary of the model.
+
+		Raises
+		------
+		ValueError
+			If a parameter is both varied and optimized, since the
+			optimizer would overwrite the sampled value.
+
+		Notes
+		-----
+		The optimization is stored in `self.optimization`.
+		'''
+
+		self.optimization = Optimization_Analysis(None, run = False)
+		self.optimization.read_input(inp)
+
+		varied_paths = [parameter['Parameter'] for parameter in self.parameters.values()]
+
+		for name, parameter in self.optimization.parameters.items():
+			if parameter['Parameter'] in varied_paths:
+				path = reverse_parameter_to_string(parameter['Parameter'])
+				raise ValueError(
+					f"'Parameters - Optimization_Analysis > {name}' ({path}) is also "
+					"varied in 'Parameters - Monte_Carlo_Analysis'."
+				)
 
 	def generate_random_values(self):
 		'''Draw random values of all parameters from uniform distributions.
@@ -591,14 +682,15 @@ class Monte_Carlo_Analysis:
 			2D array containing parameters variations which are to be evaluated.
 		return_full_array : bool, optional
 			If `return_full_array` is True, the full 2D array containing parameter
-			variations and target response values is returned. Otherwise, a 1D array containing only
-			target response values is returned.
+			variations and all columns returned by `_mc_response_worker()` is returned.
+			Otherwise, a 1D array containing only target response values is returned.
 
 		Returns
 		-------
 		ndarray
-			If `return_full_array` is True: 2D array of shape (n_samples, n_parameters + 1)
-			with sampled parameter values and the response in the final column.
+			If `return_full_array` is True: 2D array with one row per sample, containing the
+			sampled parameter values and the columns returned by `_mc_response_worker()`, with
+			the response in the final column.
 			Otherwise: 1D array of response values only.
 
 		Notes
@@ -612,7 +704,8 @@ class Monte_Carlo_Analysis:
 		first_result = _mc_response_worker(values[:1], 
 		                                   inp, 
 										   self.parameters, 
-										   self.dependent_variable)
+										   self.dependent_variable,
+										   self.optimization)
 
 		remaining = values[1:]
 		batch_results = []
@@ -636,7 +729,8 @@ class Monte_Carlo_Analysis:
 					                batch, 
                                     inp, 
                                     self.parameters, 
-                                    self.dependent_variable): batch_index
+                                    self.dependent_variable,
+                                    self.optimization): batch_index
 					for batch_index, batch in enumerate(value_batches)
 				}
 
@@ -651,7 +745,7 @@ class Monte_Carlo_Analysis:
 		if return_full_array is True:
 			return np.c_[values, response_values]
 		else:
-			return response_values
+			return response_values[:, -1]
 
 	def perform_full_monte_carlo(self, inp):
 		'''Monte Carlo analysis is performed based on random parameter variations 
@@ -665,16 +759,154 @@ class Monte_Carlo_Analysis:
 		Returns
 		-------
 		self.results : ndarray
-			2D array containing the parameter values and the value of
-			the dependent variable (last column) for each sample.
+			2D array containing the parameter values, the optimized
+			parameter values (if any) and the value of the dependent
+			variable (last column) for each sample.
+
+		Notes
+		-----
+		Samples whose optimization did not complete successfully are not
+		included, see `exclude_unsuccessful_optimizations()`.
 		'''
 
 		start = timer()
 
-		self.results = self.perform_monte_carlo_multiprocessing(inp, self.values)
+		results = self.perform_monte_carlo_multiprocessing(inp, self.values)
 
 		end = timer()
 		print('Time Monte Carlo Multi:', end - start)
+
+		if self.optimization is None:
+			self.results = results
+		else:
+			self.results = self.exclude_unsuccessful_optimizations(results)
+
+	def exclude_unsuccessful_optimizations(self, results):
+		'''Remove samples whose optimization did not complete successfully.
+
+		A warning with the parameter values is printed for each of them.
+
+		Parameters
+		----------
+		results : ndarray
+			2D array with one row per sample, containing the parameter
+			values, the optimized parameter values, the number of model
+			evaluations and the value of the dependent variable (not
+			finite if the optimization was not successful).
+
+		Returns
+		-------
+		ndarray
+			Rows of the successful optimizations, without the number of
+			model evaluations.
+
+		Notes
+		-----
+		The success and the number of model evaluations of all samples are
+		stored in `self.optimization_success` and
+		`self.optimization_evaluations`.
+
+		Examples
+		--------
+		With one varied and one optimized parameter, where the
+		optimization of the second sample was not successful:
+
+		>>> monte_carlo.exclude_unsuccessful_optimizations(np.array([
+		...     [0.2, 760., 120., 1.3],
+		...     [0.3, 780., 150., np.nan],
+		... ]))
+		Warning: The optimization of sample 2 did not complete successfully. \
+It is excluded from the results (PV efficiency: 0.3).
+		array([[2.0e-01, 7.6e+02, 1.3e+00]])
+		'''
+
+		self.optimization_success = np.isfinite(results[:, -1])
+		self.optimization_evaluations = results[:, -2].astype(int)
+
+		for index in np.flatnonzero(~self.optimization_success):
+			parameter_values = [
+				f"{name}: {results[index, parameter['Index']]}"
+				for name, parameter in self.parameters.items()
+			]
+			print(
+				f'Warning: The optimization of sample {index + 1} did not complete successfully. '
+				f'It is excluded from the results ({", ".join(parameter_values)}).'
+			)
+
+		return np.delete(results, -2, axis = 1)[self.optimization_success]
+
+	def save_optimization_report(self, file_name):
+		'''Save a report on the optimizations of all samples as text file.
+
+		Parameters
+		----------
+		file_name : str
+			Path to the report.
+
+		Notes
+		-----
+		The report contains the number of successful optimizations,
+		statistics on the number of model evaluations per sample
+		(including unsuccessful optimizations), and the parameter values
+		of the samples whose optimization was not successful.
+		'''
+
+		evaluations = self.optimization_evaluations
+		summary = {
+			'Samples': {'Value': len(evaluations)},
+			'Successful optimizations': {'Value': np.sum(self.optimization_success)},
+			'Unsuccessful optimizations': {'Value': np.sum(~self.optimization_success)},
+			'Mean model evaluations per sample': {'Value': np.mean(evaluations)},
+			'Minimum model evaluations per sample': {'Value': np.min(evaluations)},
+			'Maximum model evaluations per sample': {'Value': np.max(evaluations)},
+			'Total model evaluations': {'Value': np.sum(evaluations)},
+		}
+		unsuccessful_samples = {}
+
+		for index in np.flatnonzero(~self.optimization_success):
+			unsuccessful_samples[f'Sample {index + 1}'] = {
+				name: self.values[index, parameter['Index']]
+				for name, parameter in self.parameters.items()
+			}
+
+		tables = {
+			'Optimization at every point': summary,
+			'Samples without successful optimization': unsuccessful_samples,
+		}
+		save_results_tables(file_name, tables, self.input_file)
+
+	def describe_optimization(self):
+		'''Collect the properties of the optimization for the results file.
+
+		Returns
+		-------
+		dict
+			Direction of the optimization and paths and bounds of the
+			optimized parameters, in the order of their columns in
+			`self.results`. Empty if no optimization is performed.
+
+		Examples
+		--------
+		With the PV power as the only optimized parameter:
+
+		>>> monte_carlo.describe_optimization()
+		{'optimization_direction': 'minimize',
+		 'optimized_paths': ['Photovoltaic > Nominal power > Value'],
+		 'optimized_value_ranges': [[500, 3000]]}
+		'''
+
+		if self.optimization is None:
+			return {}
+
+		descriptions = [
+			_describe_parameter(parameter) for parameter in self.optimization.parameters.values()
+		]
+
+		return {
+			'optimization_direction': self.optimization.settings['Direction']['Value'],
+			'optimized_paths': [path for path, _, _ in descriptions],
+			'optimized_value_ranges': [value_range for _, _, value_range in descriptions],
+		}
 
 	def save_results(self, file_name):
 		'''Save the Monte Carlo results to a NumPy ".npz" file.
@@ -686,10 +918,19 @@ class Monte_Carlo_Analysis:
 
 		Notes
 		-----
+		If the parameters were optimized for every sample, a report on the
+		optimizations is saved next to the results file, with the suffix
+		"_Optimization.txt" instead of ".npz" (see
+		`save_optimization_report()`).
+
 		The file contains the arrays `results` (one row per sample, the last
 		column contains the dependent variable), `dependent_variable` (label
 		of the dependent variable) and, for each parameter column, `names`,
-		`paths`, `types` and `value_ranges`. Metadata: `random_seed`,
+		`paths`, `types` and `value_ranges`. If the parameters were
+		optimized for every sample, `results` contains the optimal values
+		between the varied parameters and the dependent variable, described
+		by `optimized_names`, `optimized_paths`, `optimized_value_ranges`
+		and `optimization_direction`. Metadata: `random_seed`,
 		`input_file`, `timestamp` (time of saving), `pyH2A_version` and
 		`numpy_version`. It can be read with ``numpy.load()``.
 		'''
@@ -697,6 +938,11 @@ class Monte_Carlo_Analysis:
 		descriptions = [_describe_parameter(parameter) for parameter in self.parameters.values()]
 		paths, types, value_ranges = zip(*descriptions)
 		current_time = datetime.now().astimezone()
+		optimization_entries = self.describe_optimization()
+
+		if self.optimization is not None:
+			optimization_entries['optimized_names'] = list(self.optimization.parameters)
+			self.save_optimization_report(f"{file_name.removesuffix('.npz')}_Optimization.txt")
 
 		np.savez(
 			file_name,
@@ -711,6 +957,7 @@ class Monte_Carlo_Analysis:
 			timestamp = current_time.isoformat(timespec = 'seconds'),
 			pyH2A_version = __version__,
 			numpy_version = np.__version__,
+			**optimization_entries,
 		)
 
 	def map_parameters_to_columns(self,
@@ -779,8 +1026,8 @@ class Monte_Carlo_Analysis:
 		Raises
 		------
 		ValueError
-			If the dependent variable or the parameters in the results
-			file do not match those in the input file.
+			If the dependent variable, the parameters or the optimization
+			in the results file do not match those in the input file.
 
 		Notes
 		-----
@@ -795,6 +1042,11 @@ class Monte_Carlo_Analysis:
 			paths = data['paths'].tolist()
 			types = data['types'].tolist()
 			value_ranges = data['value_ranges'].tolist()
+			stored_optimization = {
+				key: data[key].tolist()
+				for key in ['optimization_direction', 'optimized_paths', 'optimized_value_ranges']
+				if key in data
+			}
 
 		label = self.dependent_variable['Label']
 
@@ -802,6 +1054,14 @@ class Monte_Carlo_Analysis:
 			raise ValueError(
 				f"'Dependent variable' is '{label}' in the input file, "
 				f"but '{stored_label}' in '{file_name}'."
+			)
+
+		optimization = self.describe_optimization()
+
+		if stored_optimization != optimization:
+			raise ValueError(
+				f"The optimization at every point is {optimization} in the input file, "
+				f"but {stored_optimization} in '{file_name}'."
 			)
 
 		stored_parameters = list(zip(paths, types, value_ranges))
@@ -1037,6 +1297,8 @@ class Monte_Carlo_Analysis:
 		-----		
 		Model is evaluated on grid spanned by first two parameters (density of grid is controlled by 
 		grid_points), other parameters are set to limit (non-reference) values.
+		If `Optimize at every point` is 'True', the optimization is performed at every grid point.
+		Grid points whose optimization does not complete successfully are left blank in the plot.
 		Output is a dictionary, which can be used to overlay
 		target range region onto scatter ploting using plt.contourf
 		'''
@@ -1075,6 +1337,14 @@ class Monte_Carlo_Analysis:
 			values,
 			return_full_array = False,
 		)
+		number_of_missing_points = np.sum(np.isnan(response))
+
+		if number_of_missing_points > 0:
+			print(
+				f'Warning: No result was obtained for {number_of_missing_points} of '
+				f'{len(response)} grid points of the target region.'
+			)
+
 		response_2D = np.reshape(response, (grid_points, grid_points))
 
 		return {
@@ -1108,9 +1378,9 @@ class Monte_Carlo_Analysis:
 			Rows of `self.target_range_data` with their distance
 			appended as last column, sorted by distance.
 		self.shortest_target_distance : dict
-			Parameter values, value of the dependent variable (keyed by
-			its name) and distance of the model within the target range
-			with the shortest distance.
+			Parameter values, optimized parameter values (if any), value
+			of the dependent variable (keyed by its name) and distance of
+			the model within the target range with the shortest distance.
 
 		Notes
 		-----
@@ -1133,6 +1403,10 @@ class Monte_Carlo_Analysis:
 
 		for key, item in self.parameters.items():
 			self.shortest_target_distance[key] = closest_sample[item['Index']]
+
+		if self.optimization is not None:
+			optimized_values = closest_sample[len(self.parameters):-2]
+			self.shortest_target_distance.update(zip(self.optimization.parameters, optimized_values))
 
 		self.shortest_target_distance[self.dependent_variable['Name']] = closest_sample[-2]
 		self.shortest_target_distance['Distance'] = closest_sample[-1]
@@ -1301,7 +1575,10 @@ class Monte_Carlo_Analysis:
 							        		  alpha = 0.1, 
 											  colors = [cm(0.0)])
 
-		base_case_response_appended = np.r_[self.base_case, 0]
+		# Only the varied parameters of the base case are plotted, the
+		# remaining columns are filled with zeros.
+		number_of_other_columns = self.target_range_data.shape[1] - len(self.base_case)
+		base_case_response_appended = np.r_[self.base_case, np.zeros(number_of_other_columns)]
 		target_range_data_appended = np.vstack((self.target_range_data, 
 												base_case_response_appended))
 
