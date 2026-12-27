@@ -7,6 +7,7 @@ Analysis
 
    Cost_Contributions_Analysis
    Sensitivity_Analysis
+   Optimization_Analysis
    Waterfall_Analysis
    Monte_Carlo_Analysis
    Comparative_MC_Analysis
