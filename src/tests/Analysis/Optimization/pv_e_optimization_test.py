@@ -75,7 +75,11 @@ def test_maximize():
 
 
 if __name__ == '__main__':
+    # pyH2A(
+    #     'src/tests/Analysis/Optimization/PV_E_Optimization_Test.md',
+    #     '.',
+    # )
     pyH2A(
-        'src/tests/Analysis/Optimization/PV_E_Optimization_Test.md',
+        'src/tests/Analysis/Optimization/PV_E_Cost_Optimization_Test.md',
         '.',
     )
