@@ -35,19 +35,20 @@ def test_pv_e_optimization(tmp_path):
         for name, row in saved_tables['Optimal parameters'].items()
     }
 
-    # The result hardly depends on the PV power around the optimum, so that
-    # the power is less precise than the result.
-    check_dicts(results['Optimal parameters'], ground_truth_parameters, tolerance = 2)
+    # The result hardly depends on the PV power around the optimum. Rounding
+    # differences between CPUs therefore shift the optimal power by several
+    # MW, and the optimal result by a few 1e-5.
+    check_dicts(results['Optimal parameters'], ground_truth_parameters, tolerance = 10)
     check_dicts(
         {key: results[key] for key in ground_truth_results},
         ground_truth_results,
-        tolerance = 1e-5,
+        tolerance = 1e-4,
     )
     check_dicts(saved_parameters, results['Optimal parameters'])
     check_dicts(
         {key: saved_tables['Optimization'][key]['Value'] for key in ground_truth_results},
         ground_truth_results,
-        tolerance = 1e-5,
+        tolerance = 1e-4,
     )
 
 
