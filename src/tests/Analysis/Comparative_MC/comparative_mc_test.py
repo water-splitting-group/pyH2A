@@ -3,50 +3,126 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from pyH2A.Analysis.Comparative_MC_Analysis import Comparative_MC_Analysis
+from pyH2A.Analysis.Monte_Carlo_Analysis import Monte_Carlo_Analysis
+from pyH2A.run_pyH2A import pyH2A
+from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import substitute_parameters_and_run
+from pyH2A.Utilities.input_modification import convert_input_to_dictionary
 from tests.Utilities.check_dicts_for_testing import check_dicts
+
+INPUT_DIRECTORY = 'src/tests/Analysis/Comparative_MC'
 
 
 def test_comparative_mc(tmp_path: Path) -> None:
-    '''End-to-end test of the comparison of two Monte Carlo analyses.
+    '''End-to-end test of the comparison of two PV+E models.
 
-    Both analyses have too few samples for smoothing, so that the smoothed
-    response is the response itself.
+    The second model has a larger PV capacity and a battery, whose cost is
+    an additional Monte Carlo parameter. The saved Monte Carlo results of
+    both models are read.
+
+    The ground truth was calculated from the saved results without using
+    the analysis modules.
     '''
 
-    ground_truth_target_range = {'Target range': np.array([2.0, 3.3])}
-    ground_truth_figures = {
-        'Monte_Carlo_Comparative_Distance_Histogram_Test.png',
-        'Monte_Carlo_Comparative_Distance_Cost_Relationship_Test.png',
-        'Monte_Carlo_Combined_Plot_Test.png',
+    ground_truth = {
+        'Dependent variable': 'Levelized cost / USD/kg[H2]',
+        'Target range': np.array([1.5, 1.6]),
+        'PV + E': {
+            'Color': 'darkblue',
+            'Samples': 2000,
+            'Parameters': 4,
+            'Samples in target range': 147,
+            'Mean development distance': 0.6156276763629515,
+        },
+        'PV + E + Battery': {
+            'Color': 'darkred',
+            'Samples': 2000,
+            'Parameters': 5,
+            'Samples in target range': 71,
+            'Mean development distance': 0.6568801475567586,
+        },
     }
-    plot_arguments = {
-        'directory': str(tmp_path),
-        'input_file_name': 'Test',
-        'save': True,
-        'show': False,
-        'pdf': False,
+    ground_truth_images = {'PV + E': 'pyH2A.Other~PV_E_Clipart.png'}
+    ground_truth_figures = {
+        'Monte_Carlo_Comparative_Distance_Histogram_Comparative_MC_Test.png',
+        'Monte_Carlo_Comparative_Distance_Response_Relationship_Comparative_MC_Test.png',
+        'Monte_Carlo_Combined_Plot_Comparative_MC_Test.png',
     }
 
-    comparison = Comparative_MC_Analysis(
-        'src/tests/Analysis/Comparative_MC/Comparative_MC_Test.md',
-    )
-    comparison.plot_comparative_distance_histogram(**plot_arguments)
-    comparison.plot_comparative_distance_cost_relationship(**plot_arguments)
-    comparison.plot_combined_distance(**plot_arguments)
-    monte_carlo = comparison.models['Model A']['Model']
-    smoothed_response = monte_carlo.distances_response_savgol[:, 1]
-    response = monte_carlo.results_distances_sorted[:, -2]
+    result = pyH2A(f'{INPUT_DIRECTORY}/Comparative_MC_Test.md', str(tmp_path))
+    comparison = result.meta_modules['Comparative_MC_Analysis']['Module']
+
+    values = {
+        'Dependent variable': comparison.dependent_variable['Label'],
+        'Target range': comparison.target_range,
+    }
+    images = {}
+
+    for name, entry in comparison.models.items():
+        monte_carlo = entry['Model']
+        values[name] = {
+            'Color': monte_carlo.color,
+            'Samples': len(monte_carlo.results),
+            'Parameters': len(monte_carlo.parameters),
+            'Samples in target range': len(monte_carlo.target_range_data),
+            'Mean development distance': np.mean(monte_carlo.distances),
+        }
+
+        if 'Image' in entry:
+            images[name] = entry['Image']
+
     figures = {path.name for path in tmp_path.iterdir()}
 
-    check_dicts({'Target range': comparison.target_price_range}, ground_truth_target_range)
-    check_dicts({'Response': smoothed_response}, {'Response': response})
+    check_dicts(values, ground_truth)
+    check_dicts(images, ground_truth_images)
     assert figures == ground_truth_figures
 
 
+@pytest.mark.parametrize(
+    'file_name',
+    ['PV_E_Monte_Carlo.md', 'PV_E_Battery_Monte_Carlo.md'],
+)
+def test_saved_results(file_name: str) -> None:
+    '''The saved Monte Carlo results agree with the current models.'''
+
+    input_file = f'{INPUT_DIRECTORY}/{file_name}'
+    inp = convert_input_to_dictionary(input_file)
+    monte_carlo = Monte_Carlo_Analysis(input_file)
+    samples = monte_carlo.results[:3]
+
+    response = [
+        substitute_parameters_and_run(
+            monte_carlo.parameters,
+            sample[:-1],
+            inp,
+            monte_carlo.dependent_variable,
+        )
+        for sample in samples
+    ]
+
+    check_dicts({'Response': np.array(response)}, {'Response': samples[:, -1]})
+
+
+@pytest.mark.parametrize(
+    'attribute, changed_value, message',
+    [
+        ('target_range', np.array([1.5, 1.7]), 'target range'),
+        ('dependent_variable', {'Label': 'Global warming'}, 'dependent variable'),
+    ],
+)
+def test_inconsistent_models(attribute: str,
+                             changed_value: np.ndarray | dict,
+                             message: str) -> None:
+    '''Models with different dependent variables or target ranges are rejected.'''
+
+    comparison = Comparative_MC_Analysis(f'{INPUT_DIRECTORY}/Comparative_MC_Test.md')
+    setattr(comparison.models['PV + E + Battery']['Model'], attribute, changed_value)
+
+    with pytest.raises(ValueError, match = message):
+        comparison.check_consistency()
+
+
 if __name__ == '__main__':
-    comparison = Comparative_MC_Analysis(
-        'src/tests/Analysis/Comparative_MC/Comparative_MC_Test.md',
-    )
-    comparison.plot_combined_distance(directory = '.')
+    pyH2A('src/tests/Analysis/Comparative_MC/Comparative_MC_Test.md', '.')

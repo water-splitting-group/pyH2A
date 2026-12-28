@@ -1,618 +1,890 @@
-import numpy as np
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+
 import matplotlib.pyplot as plt
-from copy import deepcopy
+import numpy as np
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
 from scipy.optimize import least_squares
 
 from pyH2A.Analysis.Monte_Carlo_Analysis import Monte_Carlo_Analysis, calculate_distance
 from pyH2A.Utilities.find_nearest import find_nearest
-from pyH2A.Utilities.input_modification import convert_input_to_dictionary, read_textfile, file_import, parse_parameter, merge
+from pyH2A.Utilities.input_modification import (
+    convert_input_to_dictionary,
+    file_import,
+    Inp_Wrapper,
+    parse_parameter,
+    read_textfile,
+)
+from pyH2A.Utilities.IO import input_resolver_function
 from pyH2A.Utilities.output_utilities import Figure_Lean, insert_image
 
-def linear(p, x):
-	'''Linear function for fitting.
-	'''
 
-	return p[0] * x + p[1]
+def calculate_linear_model(coefficients: np.ndarray,
+                           x_values: np.ndarray) -> np.ndarray:
+    '''Calculate a linear function.
 
-def exponential_decline(p, x):
-	'''Exponential decay function for fitting.
-	'''
+    Parameters
+    ----------
+    coefficients : ndarray
+        Slope and intercept.
+    x_values : ndarray
+        Values at which the function is calculated.
 
-	return p[0] * np.exp(-p[1] * x)
+    Returns
+    -------
+    ndarray
+        Function values.
+    '''
 
-def residual_generic(p, x, y, function, **kwargs):
-	'''Generic residual function for least squares fitting.
-	'''
+    slope, intercept = coefficients
 
-	y_fit = function(p, x, **kwargs)
-	res = y - y_fit
+    return slope * x_values + intercept
 
-	return res
 
-def fit_generic(x, y, function, p_guess = None, kwargs = {}):
-	'''Generic least squares fitting function.
-	'''
+def calculate_exponential_decline(coefficients: np.ndarray,
+                                  x_values: np.ndarray) -> np.ndarray:
+    '''Calculate an exponential decline.
 
-	if p_guess is None:
-		p_guess = np.ones(2)
+    Parameters
+    ----------
+    coefficients : ndarray
+        Initial value and rate of the decline.
+    x_values : ndarray
+        Values at which the function is calculated.
 
-	p = least_squares(fun=residual_generic, x0=p_guess, args=(x, y, function), kwargs = kwargs)
+    Returns
+    -------
+    ndarray
+        Function values.
+    '''
 
-	return p.x
+    initial_value, rate = coefficients
+
+    return initial_value * np.exp(-rate * x_values)
+
+
+def _calculate_residuals(coefficients: np.ndarray,
+                         x_values: np.ndarray,
+                         y_values: np.ndarray,
+                         model_function: Callable) -> np.ndarray:
+    '''Calculate the difference between data and a model function.
+
+    Parameters
+    ----------
+    coefficients : ndarray
+        Coefficients of the model function.
+    x_values : ndarray
+        x values of the data.
+    y_values : ndarray
+        y values of the data.
+    model_function : function
+        Function with the arguments `coefficients` and `x_values`.
+
+    Returns
+    -------
+    ndarray
+        Residuals.
+    '''
+
+    return y_values - model_function(coefficients, x_values)
+
+
+def fit_model(x_values: np.ndarray,
+              y_values: np.ndarray,
+              model_function: Callable) -> np.ndarray:
+    '''Fit a model function with two coefficients to data.
+
+    Parameters
+    ----------
+    x_values : ndarray
+        x values of the data.
+    y_values : ndarray
+        y values of the data.
+    model_function : function
+        Function with the arguments `coefficients` and `x_values`.
+
+    Returns
+    -------
+    ndarray
+        Coefficients obtained by a least squares fit.
+
+    Examples
+    --------
+    >>> fit_model(np.array([0., 1., 2.]), np.array([1., 3., 5.]), calculate_linear_model)
+    array([2., 1.])
+    '''
+
+    result = least_squares(
+        fun = _calculate_residuals,
+        x0 = np.ones(2),
+        args = (x_values, y_values, model_function),
+    )
+
+    return result.x
+
 
 class Development_Distance_Time_Analysis:
-	'''Relating development distance to time using historical data.
-
-	Parameters
-	----------
-	Development_Distance_Time_Analysis > Input File > Value : str
-		Path to textfile containing historical data for parameters
-		specified in Monte Carlo analysis (see Notes).
-	Development_Distance_Time_Analysis > Log Normalization > Value : bool
-		Boolean flag to control if logarithmic normalization is used
-		for distance calculation or not. If `False`, linear normalization is used.
-		When analyzing historical data, it is advised to use logaritthmic 
-		normalization to avoid outsized impacts of parameters which have changed on
-		the order of magnitudes.
-	Development_Distance_Time_Analysis > Base Year > Value : int
-		Year which corresponds to the `Base` values specified in Monte Carlo analysis.
-	Development_Distance_Time_Analysis > Extrapolation Limit > Year : int
-		Year until which the distance/time models should be extrapolated.
-
-	Notes
-	-----
-	The loaded textfile has to contain datapoints with historical parameter values for 
-	the specified technology.
-	The first column contains the year of the respective datapoint and the other
-	columns contain the corresponding parameter values. The textfile needs to be tab 
-	separated. The header of textfile has to start with `#` and needs to contain the tab separated
-	column names (first being `Year` and the other being the same parameter
-	names specified in the `Parameters - Monte_Carlo_Analysis` table.)
-	If the textfile does not contain values for all parameters from the Monte Carlo analysis,
-	missing parameter values are set to the base/reference value are are assumed to be 
-	constant across all years included in the textfile.
-	'''
-
-	def __init__(self, input_file):
-		self.inp = convert_input_to_dictionary(input_file)
-		self.monte_carlo = Monte_Carlo_Analysis(input_file)
-		self.mc_parameters = deepcopy(self.monte_carlo.parameters)
-
-		if 'Display Parameters' in self.inp:
-			self.color = self.inp['Display Parameters']['Color']['Value']
-			self.display_name = self.inp['Display Parameters']['Name']['Value']
-		else:
-			self.color = 'darkgreen'
-			self.display_name = 'Model'
-
-		if self.inp['Development_Distance_Time_Analysis']['Log Normalization']['Value'] == 'False':
-			self.log_normalize = False
-		else:
-			self.log_normalize = True
-
-		self.base_year = self.inp['Development_Distance_Time_Analysis']['Base Year']['Value']
-		self.limit_year = self.inp['Development_Distance_Time_Analysis']['Extrapolation Limit Year']['Value']
-
-		self.import_data(self.inp['Development_Distance_Time_Analysis']['Input File']['Value'])
-		self.map_parameters()
-		self.harmonize_monte_carlo_parameters()
-		self.historical_development_distance()
-		self.fit_historical_development_distance()
-
-	def import_data(self, file_name):
-		'''Importing historical data from textfile.
-		'''
-
-		self.data = read_textfile(file_name, delimiter = '	')
-		self.years = self.data[:,0]
-
-		file_read = file_import(file_name, mode = 'r')
-
-		for row_counter, line in enumerate(file_read):
-			if line[0] != '#':
-				break
-			else:
-				line_clean = line.strip(' #\n')
-				column_names = parse_parameter(line_clean, delimiter = '	')
-
-		self.column_names = column_names
-
-	def map_parameters(self):
-		'''Mapping parameters from historical data input file to Monte Carlo
-		parameters.
-		'''
-
-		parameters = {}
-
-		mapped = [False] * len(self.column_names)
-		mapped[0] = True # Time column at index 0
-		
-		for counter, name in enumerate(self.column_names):
-			if name in self.mc_parameters:
-				parameters[name] = merge(self.mc_parameters[name], {'Index' : counter})
-				mapped[counter] = True
-
-		if False in mapped:
-			unmapped_columns = np.asarray(self.column_names)[~np.asarray(mapped)]
-			raise KeyError(f'Column(s) {unmapped_columns} could not be mapped to Monte Carlo parameters.')
-
-		self.parameters_time = parameters
-
-	def harmonize_monte_carlo_parameters(self):
-		'''Checking if all Monte Carlo parameters are included in historical dataset.
-
-		Notes
-		-----
-		If Monte Carlo parameters are missing, they are added with their
-		historical value being set to the present reference/base value.
-		'''
-
-		max_column_index = len(self.column_names)
-
-		for name, mc_parameter in self.mc_parameters.items():
-			if name not in self.parameters_time:
-				self.parameters_time[name] = mc_parameter
-				self.parameters_time[name]['Index'] = max_column_index
-				self.data = np.c_[self.data, np.ones(len(self.data)) * mc_parameter['Reference']]
-
-				max_column_index += 1
-
-				print(f'{__name__} is adding {name} (set to reference value) to historical development distance analysis parameters.')
-
-		assert sorted(list(self.parameters_time)) == sorted(list(self.mc_parameters)), 'Monte Carlo parameters differ from historical parameter data.'
-
-	def historical_development_distance(self):
-		'''Calculating development distance for historical and Monte Carlo analysis data.
-
-		Notes
-		-----
-		To ensure that historical development distances are consistent with the Monte
-		Carlo derived development, Monte Carlo distances are recalculated using the 
-		same hyperparameters. If `log_normalize` is set to `True`, all distances
-		are calculated using logarithmic normalization.
-		'''
-
-		self.distances = calculate_distance(self.data, self.parameters_time, self.monte_carlo.principal,
-											metric = 'cityblock', sum_distance = True,
-											log_normalize = self.log_normalize)
-
-		self.monte_carlo.development_distance(log_normalize = self.log_normalize,
-											  sum_distance = True)
-
-		self.monte_carlo.full_distance_response_relationship(log_normalize = self.log_normalize,
-														 sum_distance = True)
-
-	def fit_historical_development_distance(self):
-		'''Linear and asymptotic models are fitted to historical distances and are used 
-		to extrapolate into the future.
-
-		Notes
-		-----
-		To simply fitting of the exponential/asymptotic model, year values and distances are
-		transformed to start at 0 and converge to 0, respectively. Both the linear and the
-		asymptotic model are then fitted to the transformed data. The results are transformed
-		back for visualization.
-		'''
-
-		years_shifted = self.years - np.amin(self.years)
-		distances_shifted = -self.distances + 1
-
-		p_expo = fit_generic(years_shifted, distances_shifted, exponential_decline, p_guess = np.ones(2))
-		p_linear = fit_generic(years_shifted, distances_shifted, linear, p_guess = np.ones(2))
-
-		years_shifted_extended = np.arange(0, self.limit_year - np.amin(self.years) + 1, 1)
-		years_extended = years_shifted_extended + np.amin(self.years)
-
-		self.expo_distance_model = -exponential_decline(p_expo, years_shifted_extended) + 1
-		self.linear_distance_model = -linear(p_linear, years_shifted_extended) + 1
-
-		self.years_extended = years_extended
-
-		self.p_expo = p_expo
-		self.p_linear = p_linear
-
-	def determine_distance_time_correspondence(self, years, model, 
-											   spacing = 1,
-											   minimum_tick_distance = 0.1,
-											   spacing_distances = np.array([1, 2, 3, 5, 10, 15, 20])):
-		'''Mapping development distance to time for plotting.
-
-		Parameters
-		----------
-		years : ndarray
-			1D array of years, for which development distances have been computed
-			using the specified model.
-		model : ndarray
-			1D array of modelled, time-dependent development distance values.
-		spacing : int, optional
-			Spacing of year ticks for visualization. Unit is years.
-		minimum_tick_distance : float, optional
-			Minimum allowable distance between year ticks in axis coordinates (0 to 1).
-		spacing_distances : ndarray, optional
-			Possible spacings which are to be used if specified spacing violates 
-			`minimum_tick_distance`.
-
-		Returns
-		-------
-		labels : ndarray
-			Array of year tick labels.
-		distances : ndarray
-			Array of distances, to which year tick labels correspond.
-
-		Notes
-		-----
-		If specified spacing leads to tick separation which is smaller than
-		`minimum_tick_distance`, the spacing is increased by iterating through
-		`spacing_distances` until the `minimum_tick_distance` criterion is fullfilled.
-		'''
-
-		def generate_distances(max_idx, label_spacing):
-			labels = np.arange(self.base_year, years[max_idx]+1, label_spacing)
-			distances_idx = find_nearest(years, labels)
-			distances = model[distances_idx]
-			distances[0] = 0
-
-			return labels, distances
-
-		max_idx = np.where(model <= 1)[0][-1]
-		labels, distances = generate_distances(max_idx, spacing)
-
-		spacing_idx = 0
-
-		while np.amin(np.diff(distances)) < minimum_tick_distance and spacing_idx < len(spacing_distances):
-			labels, distances = generate_distances(max_idx, spacing_distances[spacing_idx])
-			spacing_idx += 1
-
-		return labels.astype('int'), distances
-
-	def generate_time_axis(self, ax, position, distances, labels, axis_label, color):
-		'''Generating additional x axis for plot which maps development distance to time.
-		'''
-
-		ax.xaxis.set_ticks_position('bottom')
-		ax.xaxis.set_label_position('bottom')
-		ax.spines['bottom'].set_position(('axes', position))
-
-		ax.set_xticks(distances)
-		ax.set_xticklabels(labels)
-		ax.set_xlabel(axis_label)
-
-		ax.xaxis.label.set_color(color)
-		ax.tick_params(axis = 'x', colors = color)
-		ax.spines['bottom'].set_color(color)
-
-	def plot_distance_histogram(self, ax = None, figure_lean = True,
-							    linear_axis_y_pos = -0.4,
-								expo_axis_y_pos = -0.8,
-								linear_axis_label = 'Year (linear model)',
-								expo_axis_label = 'Year (asymptotic model)',
-								label_kwargs = {},
-								hist_kwargs = {}, table_kwargs = {}, 
-								image_kwargs = {}, plot_kwargs = {},  
-								**kwargs):
-		'''Plot distance histogram with additional axis mapping development distance
-		to time.
-
-		Parameters
-		----------
-		ax : matplotlib.axes, optional
-			Axes object in which plot is drawn. Default is None, creating new plot.
-		figure_lean : bool, optional
-			If figure_lean is True, matplotlib.fig object is returned.
-		linear_axis_y_pos : float, optional
-			y position of linear model time axis in axis coordinates.
-		expo_axis_y_pos : float, optional
-			y position of exponential/asymptotic model time axis in axis coordinates.
-		linear_axis_label : str, optional
-			String for label of linear model time axis.
-		expo_axis_label : str, optional
-			String for label of exponential/asymptotic model time axis.
-		label_kwargs : dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Analysis.Development_Distance_Time_Analysis.Development_Distance_Time_Analysis.determine_distance_time_correspondence`.
-		hist_kwargs: dict, optional
-			Dictionary containg optional keyword arguments for
-			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_histogram`
-		table_kwargs : dict, optional
-			Dictionary containing optional keyword arguments for 
-			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.render_parameter_table`
-		image_kwargs: dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Utilities.output_utilities.insert_image`
-		plot_kwargs: dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has priority over `**kwargs`.
-		**kwargs: 
-			Additional `kwargs` passed to 
-			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
-
-		Returns 
-		-------
-		figure : matplotlib.fig or None
-			matplotlib.fig is returned if `figure_lean` is True.
-		'''
-
-
-		kwargs = {**{'left': 0.2, 'right': 0.55, 'bottom': 0.5, 'top': 0.9, 'hspace': 0.2,
-	 			     'fig_width': 10, 'fig_height': 2.5, 'font_size': 12,
-	 			     'fig_height': 3.5,
-	 			     'name': 'Distance_Time_Histogram'}, 
-	 			  **kwargs, **plot_kwargs}
-
-		table_kwargs = {**{'colWidths': [0.55, 0.25, 0.07, 0.25], 'format_cutoff': 7}, 
-						**table_kwargs}
-
-		image_kwargs = {**{'path': None, 'x': -0.35, 'y': 0.5, 'zoom': 0.08}, 
-						**image_kwargs}
-
-		if ax is None:
-			figure = Figure_Lean(**kwargs)
-			ax = figure.ax
-
-		cm = plt.get_cmap('plasma')
-
-		self.monte_carlo.plot_distance_histogram(ax = ax, figure_lean = False,
-												 xlabel = True,
-												 table_kwargs = table_kwargs,
-												 image_kwargs = image_kwargs,
-											  	 **hist_kwargs)
-
-		labels_linear, distances_linear = self.determine_distance_time_correspondence(
-																self.years_extended, 
-																self.linear_distance_model,
-																**label_kwargs)
-		labels_expo, distances_expo = self.determine_distance_time_correspondence(
-																self.years_extended, 
-																self.expo_distance_model,
-																**label_kwargs)
-
-		ax1 = ax.twiny()
-		ax2 = ax.twiny()
-
-		self.generate_time_axis(ax1, linear_axis_y_pos, distances_linear, labels_linear, 
-								linear_axis_label, cm(0.25))
-		self.generate_time_axis(ax2, expo_axis_y_pos, distances_expo, labels_expo, 
-								expo_axis_label, cm(0.0))
-
-		if figure_lean is True:
-			figure.execute()
-			return figure.fig
-
-	def plot_distance_cost_relationship(self, ax = None, figure_lean = True,
-										linear_axis_y_pos = -0.25,
-										expo_axis_y_pos = -0.5,
-										linear_axis_label = 'Year (linear model)',
-										expo_axis_label = 'Year (asymptotic model)',
-										label_kwargs = {},
-										dist_kwargs = {}, table_kwargs = {}, 
-										image_kwargs = {}, plot_kwargs = {}, 
-										**kwargs):
-		'''Plot distance/cost relationship with additional axis mapping development distance
-		to time.
-
-		Parameters
-		----------
-		ax : matplotlib.axes, optional
-			Axes object in which plot is drawn. Default is None, creating new plot.
-		figure_lean : bool, optional
-			If figure_lean is True, matplotlib.fig object is returned.
-		linear_axis_y_pos : float, optional
-			y position of linear model time axis in axis coordinates.
-		expo_axis_y_pos : float, optional
-			y position of exponential/asymptotic time axis in axis coordinates.
-		linear_axis_label : str, optional
-			String for label of linear model time axis.
-		expo_axis_label : str, optional
-			String for label of exponential/asymptotic model time axis.
-		label_kwargs : dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Analysis.Development_Distance_Time_Analysis.Development_Distance_Time_Analysis.determine_distance_time_correspondence`.
-		dist_kwargs: dict, optional
-			Dictionary containg optional keyword arguments for
-			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_response_relationship`
-		table_kwargs : dict, optional
-			Dictionary containing optional keyword arguments for 
-			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.render_parameter_table`
-		image_kwargs: dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Utilities.output_utilities.insert_image`
-		plot_kwargs: dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has priority over `**kwargs`.
-		**kwargs: 
-			Additional `kwargs` passed to 
-			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
-
-		Returns 
-		-------
-		figure : matplotlib.fig or None
-			matplotlib.fig is returned if `figure_lean` is True.
-		'''
-
-		kwargs = {**{'left': 0.09, 'right': 0.5, 'bottom': 0.4, 'top': 0.95,
-					 'fig_width': 9, 'fig_height': 4.5, 'font_size': 12,
-					 'name': 'Distance_Cost_Time_Relationship'}, 
-					 **kwargs, **plot_kwargs}
-
-		dist_kwargs = {**{'log_scale': False, 'legend_loc': 'upper right'},
-					   **dist_kwargs}
-
-		table_kwargs = {**{'xpos': 1.05, 'ypos': 0.5, 'height': 0.5, 'edge_padding': 0.0}, 
-						**table_kwargs}
-
-		image_kwargs = {**{'path': None, 'x': 1.6, 'y': 0.2, 'zoom': 0.095}, 
-						**image_kwargs}
-
-		if ax is None:
-			figure = Figure_Lean(**kwargs)
-			ax = figure.ax
-
-		cm = plt.get_cmap('plasma')
-
-		self.monte_carlo.plot_distance_response_relationship(ax = ax, figure_lean = False,
-														 xlim = [0, 1],
-														table_kwargs = table_kwargs,
-														image_kwargs = image_kwargs,
-														**dist_kwargs)
-		labels_linear, distances_linear = self.determine_distance_time_correspondence(
-																self.years_extended, 
-																self.linear_distance_model,
-																**label_kwargs)
-		labels_expo, distances_expo = self.determine_distance_time_correspondence(
-																self.years_extended, 
-																self.expo_distance_model,
-																**label_kwargs)
-
-		ax1 = ax.twiny()
-		ax2 = ax.twiny()
-
-		self.generate_time_axis(ax1, linear_axis_y_pos, distances_linear, labels_linear, 
-								linear_axis_label, cm(0.25))
-		self.generate_time_axis(ax2, expo_axis_y_pos, distances_expo, labels_expo, 
-								expo_axis_label, cm(0.0))
-
-		if figure_lean is True:
-			figure.execute()
-			return figure.fig
-
-	def plot_distance_indicator(self, ax, target_distances, model, years, color, ylim_lower):
-
-		idx = find_nearest(model, target_distances)
-
-		x = years[idx[0]:idx[1]+1]
-		y = model[idx[0]:idx[1]+1]
-		y_lower = np.ones(len(x)) * ylim_lower
-
-		ax.fill_between(x, y, y_lower, color = color)
-
-		# for i in idx:
-		# 	x_coord = years[i]
-		# 	y_coord = model[i]
-
-		# 	ax.annotate('', xy = (x_coord, y_coord), 
-		# 					xytext = (x_coord, ylim_lower), 
-		# 					arrowprops={'arrowstyle': '-', 'ls': 'dashed', 'color': color})
-
-	def plot_distance_time_relationship(self, ax = None, figure_lean = True,  
-										legend_loc = 'upper left',
-										xlabel_string = 'Year',
-										ylabel_string = 'Development distance',
-										expo_label_string = 'Asymptotic model',
-										linear_label_string = 'Linear model',
-										datapoint_label_string = ' historical distance',
-										markersize = 10,
-										color_future = True,
-										parameter_table = True,
-										target_distances = None,
-										table_kwargs = {}, image_kwargs = {}, plot_kwargs = {},
-										**kwargs):
-		'''Ploting relationship between time and development distance based on 
-		historical data.
-
-		Parameters
-		----------
-		ax : matplotlib.axes, optional
-			Axes object in which plot is drawn. Default is None, creating new plot.
-		figure_lean : bool, optional
-			If figure_lean is True, matplotlib.fig object is returned.
-		legend_loc : str, optional
-			Controls location of legend in plot. Defaults to 'upper left'.
-		xlabel_string : str, optional
-			String for x axis label.
-		ylabel_string : str, optional
-			String for y axis label.
-		expo_label_string : str, optional
-			String for label of exponential/asymptotic model.
-		linear_label_string : str, optional
-			String for label of linear model.
-		datapoint_label_string : str, optional
-			Second part of string for label of historical datapoints. The first part
-			is the display name of the model.
-		markersize : float, optional
-			Size of markers in scatter plot.
-		color_future : bool, optional
-			Boolean flag to control if past or future region of plot is colored.
-		parameter_table : bool, optional
-			If parameter_table is True, the parameter table is shown in the plot.
-		target_distances : ndarray, optional
-			Target distance range as an 1D array with two entries ([lower_limit, higher_limit]),
-			which is highlighted in the plot.
-		image_kwargs: dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Utilities.output_utilities.insert_image`
-		plot_kwargs: dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has priority over `**kwargs`.
-		**kwargs: 
-			Additional `kwargs` passed to 
-			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
-
-		Returns 
-		-------
-		figure : matplotlib.fig or None
-			matplotlib.fig is returned if `figure_lean` is True.		
-		'''
-
-		kwargs = {**{'left': 0.09, 'right': 0.5, 'bottom': 0.15, 'top': 0.95,
-				     'fig_width': 9, 'fig_height': 4, 'font_size': 12,
-				     'name': 'Distance_Time_Relationship'}, 
-				      **kwargs, **plot_kwargs}
-
-		table_kwargs = {**{'xpos': 1.05, 'ypos': 0.5, 'height': 0.5, 'edge_padding': 0.0}, 
-						**table_kwargs}
-
-		image_kwargs = {**{'path': None, 'x': 1.6, 'y': 0.2, 'zoom': 0.095}, 
-						**image_kwargs}
-
-		if ax is None:
-			figure = Figure_Lean(**kwargs)
-			ax = figure.ax
-
-		cm = plt.get_cmap('plasma')
-
-		ax.plot(self.years_extended, self.linear_distance_model, color = cm(0.25),
-				label = linear_label_string)
-		ax.plot(self.years_extended, self.expo_distance_model, color = cm(0.0), 
-				label = expo_label_string)
-		ax.plot(self.years, self.distances, '.', color = self.color, markersize = markersize,
-				label = self.display_name + datapoint_label_string)
-
-		xlim = ax.get_xlim()
-		ax.set_xlim(left = xlim[0], right = np.amax(self.years_extended))
-
-		ylim = ax.get_ylim()
-		ax.set_ylim(ylim)
-
-		ax.axhspan(0, 1, color = cm(0.5), alpha = 0.1)
-
-		if color_future:
-			ax.axvspan(self.base_year, np.amax(self.years_extended), color = cm(0.75), alpha = 0.1)
-		else:
-			ax.axvspan(xlim[0], self.base_year, color = cm(0.75), alpha = 0.1)
-
-		ax.set_xlabel(xlabel_string)
-		ax.set_ylabel(ylabel_string)
-		ax.legend(loc = legend_loc)
-
-		ax.grid(color = 'grey', linestyle = '--', linewidth = 0.2, zorder = 0)
-
-		if parameter_table is True:
-			self.monte_carlo.render_parameter_table(ax, **table_kwargs)
-
-		if image_kwargs['path'] is not None:
-			insert_image(ax = ax, **image_kwargs)
-
-		if target_distances is not None:
-			ax.axhspan(target_distances[0], target_distances[1], color = 'gray', alpha = 0.3)
-
-			self.plot_distance_indicator(ax, target_distances, self.linear_distance_model,
-										 self.years_extended, cm(0.25), ylim[0])
-
-			self.plot_distance_indicator(ax, target_distances, self.expo_distance_model,
-										 self.years_extended, cm(0.0), ylim[0])
-
-
-		if figure_lean is True:
-			figure.execute()
-			return figure.fig
-
+    '''Relation between development distance and time, based on historical data.
+
+    Parameters
+    ----------
+    Development_Distance_Time_Analysis > Input File > Value : str
+        Path to text file containing historical values of the parameters
+        specified in the Monte Carlo analysis (see Notes).
+    Development_Distance_Time_Analysis > Log Normalization > Value : str
+        If 'True', logarithmic normalization is used to calculate
+        distances. If 'False', linear normalization is used. Logarithmic
+        normalization is advised for historical data, to avoid outsized
+        impacts of parameters which have changed by orders of magnitude.
+    Development_Distance_Time_Analysis > Base Year > Value : int
+        Year which corresponds to the base values of the parameters in the
+        Monte Carlo analysis.
+    Development_Distance_Time_Analysis > Extrapolation Limit Year > Value : int
+        Year until which the development distance is extrapolated.
+
+    Attributes
+    ----------
+    monte_carlo : Monte_Carlo_Analysis
+        Monte Carlo analysis of the model. Its development distances are
+        calculated in the same way as the historical ones.
+    years : ndarray
+        Year of each historical datapoint.
+    historical_values : ndarray
+        2D array with the parameter values of each historical datapoint
+        (column of each parameter given by its 'Index').
+    distances : ndarray
+        Development distance of each historical datapoint.
+    linear_coefficients, asymptotic_coefficients : ndarray
+        Coefficients of the linear and asymptotic model, see
+        `fit_historical_development_distance()`.
+    years_extended : ndarray
+        Years from the first datapoint to the extrapolation limit.
+    linear_distance_model, asymptotic_distance_model : ndarray
+        Development distance in `years_extended` according to each model.
+
+    Notes
+    -----
+    The input file has to contain a `Monte_Carlo_Analysis` as well.
+
+    The text file with historical data has to be tab separated. The first
+    column contains the year of each datapoint, the other columns contain
+    the corresponding parameter values, in the unit used in the
+    `Parameters - Monte_Carlo_Analysis` table (factors for parameters of
+    type 'factor'). The last line starting with `#` contains the tab
+    separated column names: `Year` and the names of the parameters in the
+    `Parameters - Monte_Carlo_Analysis` table. Parameters which are not in
+    the text file are assumed to have been constant at their reference
+    value.
+    '''
+
+    def __init__(self,
+                 input_file: str,
+                 run: bool = True) -> None:
+        self._set_up()
+
+        if run:
+            self._run(input_file)
+
+    def _set_up(self) -> None:
+        '''Define the input of the analysis.'''
+
+        self.input_dict = {
+            'Development_Distance_Time_Analysis': {
+                'Input File': {
+                    'Value': {
+                        'type': {str},
+                    },
+                    'description': (
+                        'Path to tab separated text file containing historical values of the '
+                        'parameters specified in the Monte Carlo analysis.'
+                    ),
+                },
+                'Log Normalization': {
+                    'Value': {
+                        'type': {str},
+                        'options': {'True', 'False'},
+                    },
+                    'description': (
+                        'If "True", logarithmic instead of linear normalization is used to '
+                        'calculate distances.'
+                    ),
+                },
+                'Base Year': {
+                    'Value': {
+                        'type': {int},
+                    },
+                    'description': (
+                        'Year which corresponds to the base values of the parameters in the '
+                        'Monte Carlo analysis.'
+                    ),
+                },
+                'Extrapolation Limit Year': {
+                    'Value': {
+                        'type': {int},
+                    },
+                    'description': 'Year until which the development distance is extrapolated.',
+                },
+            },
+        }
+
+    def _run(self, input_file: str) -> None:
+        '''Read the input, perform the Monte Carlo analysis and fit the models.
+
+        Parameters
+        ----------
+        input_file : str
+            Path to input file.
+        '''
+
+        inp = convert_input_to_dictionary(input_file)
+        inp_resolved = input_resolver_function(
+            self.input_dict,
+            Inp_Wrapper(inp),
+            'Development_Distance_Time_Analysis',
+        )
+        settings = inp_resolved['Development_Distance_Time_Analysis']
+
+        self.log_normalize = settings['Log Normalization']['Value'] == 'True'
+        self.base_year = settings['Base Year']['Value']
+        self.limit_year = settings['Extrapolation Limit Year']['Value']
+
+        self.monte_carlo = Monte_Carlo_Analysis(input_file)
+
+        self.import_historical_data(settings['Input File']['Value'])
+        self.calculate_development_distances()
+        self.fit_historical_development_distance()
+
+    def import_historical_data(self, file_name: str) -> None:
+        '''Import historical parameter values from a text file.
+
+        Parameters
+        ----------
+        file_name : str
+            Path to the text file, see Notes of the class.
+
+        Raises
+        ------
+        KeyError
+            If a column is not a parameter of the Monte Carlo analysis.
+
+        Notes
+        -----
+        The data are stored in `self.years` and `self.historical_values`.
+        '''
+
+        data = read_textfile(file_name, delimiter = '\t')
+
+        with file_import(file_name, mode = 'r') as file:
+            header_lines = [line for line in file if line.startswith('#')]
+
+        column_names = parse_parameter(header_lines[-1].strip(' #\n'), delimiter = '\t')
+
+        parameters = self.monte_carlo.parameters
+        reference_values = np.empty(len(parameters))
+
+        for parameter in parameters.values():
+            reference_values[parameter['Index']] = parameter['Reference']
+
+        self.years = data[:, 0]
+        self.historical_values = np.tile(reference_values, (len(data), 1))
+
+        for column, name in enumerate(column_names[1:], start = 1):
+            if name not in parameters:
+                raise KeyError(
+                    f"Column '{name}' of '{file_name}' is not contained in "
+                    f"'Parameters - Monte_Carlo_Analysis' ({list(parameters)})."
+                )
+
+            self.historical_values[:, parameters[name]['Index']] = data[:, column]
+
+        for name in parameters:
+            if name not in column_names:
+                print(f"'{name}' is not contained in '{file_name}', using its reference value.")
+
+    def calculate_development_distances(self) -> None:
+        '''Calculate historical and Monte Carlo development distances.
+
+        Notes
+        -----
+        The historical distances are stored in `self.distances`. They are
+        negative if a parameter was worse than its reference value, so
+        that they are calculated by summing the normalized values. The
+        Monte Carlo distances are recalculated in the same way.
+        '''
+
+        distance_settings = {'log_normalize': self.log_normalize, 'sum_distance': True}
+
+        self.distances = calculate_distance(
+            self.historical_values,
+            self.monte_carlo.parameters,
+            self.monte_carlo.principal,
+            **distance_settings,
+        )
+        self.monte_carlo.development_distance(**distance_settings)
+        self.monte_carlo.full_distance_response_relationship(**distance_settings)
+
+    def fit_historical_development_distance(self) -> None:
+        '''Fit a linear and an asymptotic model to the historical distances.
+
+        Notes
+        -----
+        Both models are used to extrapolate the development distance until
+        the extrapolation limit. They are fitted to the remaining distance
+        (1 - development distance) as a function of the years since the
+        first datapoint. The remaining distance of the asymptotic model
+        declines exponentially, so that its development distance
+        converges to 1.
+        '''
+
+        first_year = np.amin(self.years)
+        years_since_start = self.years - first_year
+        remaining_distances = 1 - self.distances
+
+        self.linear_coefficients = fit_model(
+            years_since_start,
+            remaining_distances,
+            calculate_linear_model,
+        )
+        self.asymptotic_coefficients = fit_model(
+            years_since_start,
+            remaining_distances,
+            calculate_exponential_decline,
+        )
+
+        years_since_start_extended = np.arange(0, self.limit_year - first_year + 1)
+        remaining_linear = calculate_linear_model(
+            self.linear_coefficients,
+            years_since_start_extended,
+        )
+        remaining_asymptotic = calculate_exponential_decline(
+            self.asymptotic_coefficients,
+            years_since_start_extended,
+        )
+
+        self.years_extended = years_since_start_extended + first_year
+        self.linear_distance_model = 1 - remaining_linear
+        self.asymptotic_distance_model = 1 - remaining_asymptotic
+
+    def determine_year_ticks(self,
+                             distance_model: np.ndarray,
+                             minimum_tick_distance: float = 0.1,
+                             spacings: Sequence[int] = (1, 2, 3, 5, 10, 15, 20)
+                             ) -> tuple[np.ndarray, np.ndarray]:
+        '''Map years to development distances for a time axis.
+
+        Parameters
+        ----------
+        distance_model : ndarray
+            Modelled development distance in `self.years_extended`.
+        minimum_tick_distance : float, optional
+            Minimum allowable distance between year ticks in axis
+            coordinates (0 to 1).
+        spacings : sequence of int, optional
+            Possible spacings of the year ticks, in ascending order. The
+            first one which fulfills `minimum_tick_distance` is used (the
+            last one if none does).
+
+        Returns
+        -------
+        labels : ndarray
+            Years, starting with the base year.
+        distances : ndarray
+            Development distance in each year. The base year corresponds
+            to a distance of 0.
+
+        Examples
+        --------
+        With a base year of 2020 and a development distance which
+        increases by 0.04 per year:
+
+        >>> analysis.determine_year_ticks(analysis.linear_distance_model)
+        (array([2020, 2023, 2026, ...]), array([0., 0.12, 0.24, ...]))
+        '''
+
+        last_year = self.years_extended[distance_model <= 1][-1]
+
+        for spacing in spacings:
+            labels = np.arange(self.base_year, last_year + 1, spacing).astype(int)
+            distances = distance_model[find_nearest(self.years_extended, labels)]
+            distances[0] = 0
+
+            if np.all(np.diff(distances) >= minimum_tick_distance):
+                break
+
+        return labels, distances
+
+    def generate_time_axis(self,
+                           ax: Axes,
+                           distance_model: np.ndarray,
+                           position: float,
+                           axis_label: str,
+                           color: tuple,
+                           **label_kwargs) -> None:
+        '''Add an x axis which maps development distance to time.
+
+        Parameters
+        ----------
+        ax : matplotlib.axes
+            Axes object with the development distance on the x axis.
+        distance_model : ndarray
+            Modelled development distance in `self.years_extended`.
+        position : float
+            y position of the time axis in axis coordinates.
+        axis_label : str
+            Label of the time axis.
+        color : tuple
+            Color of the time axis.
+        **label_kwargs :
+            Additional keyword arguments passed to
+            `determine_year_ticks()`.
+        '''
+
+        labels, distances = self.determine_year_ticks(distance_model, **label_kwargs)
+
+        time_ax = ax.twiny()
+        time_ax.set_xlim(ax.get_xlim())
+        time_ax.xaxis.set_ticks_position('bottom')
+        time_ax.xaxis.set_label_position('bottom')
+        time_ax.spines['bottom'].set_position(('axes', position))
+
+        time_ax.set_xticks(distances, labels = labels)
+        time_ax.set_xlabel(axis_label)
+
+        time_ax.xaxis.label.set_color(color)
+        time_ax.tick_params(axis = 'x', colors = color)
+        time_ax.spines['bottom'].set_color(color)
+
+    def generate_time_axes(self,
+                           ax: Axes,
+                           linear_axis_y_pos: float,
+                           asymptotic_axis_y_pos: float,
+                           linear_axis_label: str,
+                           asymptotic_axis_label: str,
+                           label_kwargs: dict) -> None:
+        '''Add the time axes of the linear and the asymptotic model.
+
+        Parameters
+        ----------
+        ax : matplotlib.axes
+            Axes object with the development distance on the x axis.
+        linear_axis_y_pos : float
+            y position of linear model time axis in axis coordinates.
+        asymptotic_axis_y_pos : float
+            y position of asymptotic model time axis in axis coordinates.
+        linear_axis_label : str
+            Label of linear model time axis.
+        asymptotic_axis_label : str
+            Label of asymptotic model time axis.
+        label_kwargs : dict
+            Dictionary containing keyword arguments for
+            `determine_year_ticks()`.
+        '''
+
+        colormap = plt.get_cmap('plasma')
+
+        self.generate_time_axis(
+            ax,
+            self.linear_distance_model,
+            linear_axis_y_pos,
+            linear_axis_label,
+            colormap(0.25),
+            **label_kwargs,
+        )
+        self.generate_time_axis(
+            ax,
+            self.asymptotic_distance_model,
+            asymptotic_axis_y_pos,
+            asymptotic_axis_label,
+            colormap(0.0),
+            **label_kwargs,
+        )
+
+    def plot_distance_histogram(self,
+                                ax: Axes | None = None,
+                                figure_lean: bool = True,
+                                linear_axis_y_pos: float = -0.4,
+                                asymptotic_axis_y_pos: float = -0.8,
+                                linear_axis_label: str = 'Year (linear model)',
+                                asymptotic_axis_label: str = 'Year (asymptotic model)',
+                                label_kwargs: dict = {},
+                                hist_kwargs: dict = {},
+                                table_kwargs: dict = {},
+                                image_kwargs: dict = {},
+                                plot_kwargs: dict = {},
+                                **kwargs) -> Figure | None:
+        '''Plot distance histogram with axes mapping development distance to time.
+
+        Parameters
+        ----------
+        ax : matplotlib.axes, optional
+            Axes object in which plot is drawn. Default is None, creating
+            new plot.
+        figure_lean : bool, optional
+            If figure_lean is True, matplotlib.fig object is returned.
+        linear_axis_y_pos : float, optional
+            y position of linear model time axis in axis coordinates.
+        asymptotic_axis_y_pos : float, optional
+            y position of asymptotic model time axis in axis coordinates.
+        linear_axis_label : str, optional
+            Label of linear model time axis.
+        asymptotic_axis_label : str, optional
+            Label of asymptotic model time axis.
+        label_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Analysis.Development_Distance_Time_Analysis.Development_Distance_Time_Analysis.determine_year_ticks`
+        hist_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_histogram`
+        table_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.render_parameter_table`
+        image_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Utilities.output_utilities.insert_image`
+        plot_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has
+            priority over `**kwargs`.
+        **kwargs :
+            Additional `kwargs` passed to
+            :func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
+
+        Returns
+        -------
+        figure : matplotlib.fig or None
+            matplotlib.fig is returned if `figure_lean` is True.
+        '''
+
+        kwargs = {
+            'left': 0.2,
+            'right': 0.55,
+            'bottom': 0.5,
+            'top': 0.9,
+            'fig_width': 10,
+            'fig_height': 3.5,
+            'font_size': 12,
+            'name': 'Distance_Time_Histogram',
+            **kwargs,
+            **plot_kwargs,
+        }
+
+        if ax is None:
+            figure = Figure_Lean(**kwargs)
+            ax = figure.ax
+
+        self.monte_carlo.plot_distance_histogram(
+            ax = ax,
+            figure_lean = False,
+            xlabel = True,
+            table_kwargs = table_kwargs,
+            image_kwargs = image_kwargs,
+            **hist_kwargs,
+        )
+        self.generate_time_axes(
+            ax,
+            linear_axis_y_pos,
+            asymptotic_axis_y_pos,
+            linear_axis_label,
+            asymptotic_axis_label,
+            label_kwargs,
+        )
+
+        if not figure_lean:
+            return None
+
+        figure.execute()
+        return figure.fig
+
+    def plot_distance_response_relationship(self,
+                                            ax: Axes | None = None,
+                                            figure_lean: bool = True,
+                                            linear_axis_y_pos: float = -0.25,
+                                            asymptotic_axis_y_pos: float = -0.5,
+                                            linear_axis_label: str = 'Year (linear model)',
+                                            asymptotic_axis_label: str = 'Year (asymptotic model)',
+                                            label_kwargs: dict = {},
+                                            dist_kwargs: dict = {},
+                                            table_kwargs: dict = {},
+                                            image_kwargs: dict = {},
+                                            plot_kwargs: dict = {},
+                                            **kwargs) -> Figure | None:
+        '''Plot dependent variable against development distance and time.
+
+        Parameters
+        ----------
+        ax : matplotlib.axes, optional
+            Axes object in which plot is drawn. Default is None, creating
+            new plot.
+        figure_lean : bool, optional
+            If figure_lean is True, matplotlib.fig object is returned.
+        linear_axis_y_pos : float, optional
+            y position of linear model time axis in axis coordinates.
+        asymptotic_axis_y_pos : float, optional
+            y position of asymptotic model time axis in axis coordinates.
+        linear_axis_label : str, optional
+            Label of linear model time axis.
+        asymptotic_axis_label : str, optional
+            Label of asymptotic model time axis.
+        label_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Analysis.Development_Distance_Time_Analysis.Development_Distance_Time_Analysis.determine_year_ticks`
+        dist_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_response_relationship`
+        table_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.render_parameter_table`
+        image_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Utilities.output_utilities.insert_image`
+        plot_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has
+            priority over `**kwargs`.
+        **kwargs :
+            Additional `kwargs` passed to
+            :func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
+
+        Returns
+        -------
+        figure : matplotlib.fig or None
+            matplotlib.fig is returned if `figure_lean` is True.
+        '''
+
+        kwargs = {
+            'left': 0.09,
+            'right': 0.5,
+            'bottom': 0.4,
+            'top': 0.95,
+            'fig_width': 9,
+            'fig_height': 4.5,
+            'font_size': 12,
+            'name': 'Distance_Response_Time_Relationship',
+            **kwargs,
+            **plot_kwargs,
+        }
+        dist_kwargs = {'legend_loc': 'upper right', 'xlim': [0, 1], **dist_kwargs}
+        table_kwargs = {'xpos': 1.05, 'ypos': 0.5, 'height': 0.5, **table_kwargs}
+        image_kwargs = {'x': 1.6, 'y': 0.2, 'zoom': 0.095, **image_kwargs}
+
+        if ax is None:
+            figure = Figure_Lean(**kwargs)
+            ax = figure.ax
+
+        self.monte_carlo.plot_distance_response_relationship(
+            ax = ax,
+            figure_lean = False,
+            table_kwargs = table_kwargs,
+            image_kwargs = image_kwargs,
+            **dist_kwargs,
+        )
+        self.generate_time_axes(
+            ax,
+            linear_axis_y_pos,
+            asymptotic_axis_y_pos,
+            linear_axis_label,
+            asymptotic_axis_label,
+            label_kwargs,
+        )
+
+        if not figure_lean:
+            return None
+
+        figure.execute()
+        return figure.fig
+
+    def fill_target_years(self,
+                          ax: Axes,
+                          target_distances: Sequence[float],
+                          distance_model: np.ndarray,
+                          color: tuple) -> None:
+        '''Fill the area below a model in the years of the target distances.
+
+        Parameters
+        ----------
+        ax : matplotlib.axes
+            Axes object with time on the x axis.
+        target_distances : sequence of float
+            Lower and upper target distance.
+        distance_model : ndarray
+            Modelled development distance in `self.years_extended`.
+        color : tuple
+            Color of the area.
+        '''
+
+        first_index, last_index = find_nearest(distance_model, target_distances)
+        target_years = slice(first_index, last_index + 1)
+
+        ax.fill_between(
+            self.years_extended[target_years],
+            distance_model[target_years],
+            ax.get_ylim()[0],
+            color = color,
+        )
+
+    def plot_distance_time_relationship(self,
+                                        ax: Axes | None = None,
+                                        figure_lean: bool = True,
+                                        legend_loc: str = 'upper left',
+                                        xlabel_string: str = 'Year',
+                                        ylabel_string: str = 'Development distance',
+                                        linear_label_string: str = 'Linear model',
+                                        asymptotic_label_string: str = 'Asymptotic model',
+                                        datapoint_label_string: str = ' historical distance',
+                                        markersize: float = 10,
+                                        color_future: bool = True,
+                                        parameter_table: bool = True,
+                                        target_distances: Sequence[float] | None = None,
+                                        table_kwargs: dict = {},
+                                        image_kwargs: dict = {},
+                                        plot_kwargs: dict = {},
+                                        **kwargs) -> Figure | None:
+        '''Plot historical and extrapolated development distance against time.
+
+        Parameters
+        ----------
+        ax : matplotlib.axes, optional
+            Axes object in which plot is drawn. Default is None, creating
+            new plot.
+        figure_lean : bool, optional
+            If figure_lean is True, matplotlib.fig object is returned.
+        legend_loc : str, optional
+            Controls location of legend in plot. Defaults to 'upper left'.
+        xlabel_string : str, optional
+            String for x axis label.
+        ylabel_string : str, optional
+            String for y axis label.
+        linear_label_string : str, optional
+            String for label of linear model.
+        asymptotic_label_string : str, optional
+            String for label of asymptotic model.
+        datapoint_label_string : str, optional
+            Second part of string for label of historical datapoints. The
+            first part is the display name of the model.
+        markersize : float, optional
+            Size of markers in scatter plot.
+        color_future : bool, optional
+            Flag to control if the future (True) or the past (False)
+            region of the plot is colored.
+        parameter_table : bool, optional
+            If parameter_table is True, the parameter table is shown in
+            the plot.
+        target_distances : sequence of float, optional
+            Lower and upper target distance, which are highlighted in the
+            plot together with the corresponding years.
+        table_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.render_parameter_table`
+        image_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Utilities.output_utilities.insert_image`
+        plot_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has
+            priority over `**kwargs`.
+        **kwargs :
+            Additional `kwargs` passed to
+            :func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
+
+        Returns
+        -------
+        figure : matplotlib.fig or None
+            matplotlib.fig is returned if `figure_lean` is True.
+        '''
+
+        kwargs = {
+            'left': 0.09,
+            'right': 0.5,
+            'bottom': 0.15,
+            'top': 0.95,
+            'fig_width': 9,
+            'fig_height': 4,
+            'font_size': 12,
+            'name': 'Distance_Time_Relationship',
+            **kwargs,
+            **plot_kwargs,
+        }
+        table_kwargs = {
+            'xpos': 1.05,
+            'ypos': 0.5,
+            'height': 0.5,
+            'edge_padding': 0.0,
+            **table_kwargs,
+        }
+        image_kwargs = {'path': None, 'x': 1.6, 'y': 0.2, 'zoom': 0.095, **image_kwargs}
+
+        if ax is None:
+            figure = Figure_Lean(**kwargs)
+            ax = figure.ax
+
+        colormap = plt.get_cmap('plasma')
+        linear_color = colormap(0.25)
+        asymptotic_color = colormap(0.0)
+
+        ax.plot(
+            self.years_extended,
+            self.linear_distance_model,
+            color = linear_color,
+            label = linear_label_string,
+        )
+        ax.plot(
+            self.years_extended,
+            self.asymptotic_distance_model,
+            color = asymptotic_color,
+            label = asymptotic_label_string,
+        )
+        ax.plot(
+            self.years,
+            self.distances,
+            '.',
+            color = self.monte_carlo.color,
+            markersize = markersize,
+            label = self.monte_carlo.display_name + datapoint_label_string,
+        )
+
+        # The limits are fixed, so that the colored regions do not extend them.
+        ax.set_xlim(ax.get_xlim()[0], self.limit_year)
+        ax.set_ylim(ax.get_ylim())
+        first_colored_year, last_colored_year = ax.get_xlim()
+
+        if color_future:
+            first_colored_year = self.base_year
+        else:
+            last_colored_year = self.base_year
+
+        ax.axhspan(0, 1, color = colormap(0.5), alpha = 0.1)
+        ax.axvspan(first_colored_year, last_colored_year, color = colormap(0.75), alpha = 0.1)
+
+        ax.set_xlabel(xlabel_string)
+        ax.set_ylabel(ylabel_string)
+        ax.legend(loc = legend_loc)
+        ax.grid(color = 'grey', linestyle = '--', linewidth = 0.2, zorder = 0)
+
+        if parameter_table:
+            self.monte_carlo.render_parameter_table(ax, **table_kwargs)
+
+        if image_kwargs['path'] is not None:
+            insert_image(ax = ax, **image_kwargs)
+
+        if target_distances is not None:
+            ax.axhspan(*target_distances, color = 'gray', alpha = 0.3)
+            self.fill_target_years(
+                ax,
+                target_distances,
+                self.linear_distance_model,
+                linear_color,
+            )
+            self.fill_target_years(
+                ax,
+                target_distances,
+                self.asymptotic_distance_model,
+                asymptotic_color,
+            )
+
+        if not figure_lean:
+            return None
+
+        figure.execute()
+        return figure.fig

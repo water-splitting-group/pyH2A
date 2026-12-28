@@ -272,6 +272,21 @@ def test_negative_target_range(monkeypatch: pytest.MonkeyPatch) -> None:
     assert not filled_region.contains_point((0.05, 0.05))
 
 
+def test_few_samples_are_not_smoothed() -> None:
+    '''The response is not smoothed if there are too few samples for it.'''
+
+    ground_truth = {'Response': np.array([[0.25, 3.0], [0.75, 2.0]])}
+
+    monte_carlo = Monte_Carlo_Analysis(None, run = False)
+    monte_carlo.parameters = {'A': {'Reference': 0.0, 'Limit': 1.0, 'Index': 0}}
+    monte_carlo.principal = ['A']
+    monte_carlo.results = np.array([[0.75, 2.0], [0.25, 3.0]])
+
+    monte_carlo.full_distance_response_relationship()
+
+    check_dicts({'Response': monte_carlo.distances_response_savgol}, ground_truth)
+
+
 if __name__ == '__main__':
     pyH2A(
         'src/tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Test.md',
