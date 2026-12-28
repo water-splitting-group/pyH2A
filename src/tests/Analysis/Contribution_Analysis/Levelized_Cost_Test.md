@@ -10,9 +10,6 @@ Default TEA + LCA | pyH2A.Config~Defaults_TEA_LCA.md
 Name | Path to contributions | Contributions unit
 --- | --- | ---
 Levelized cost | Dependent Variables > Levelized cost contributions > Value | USD/kg[H2]
-Direct capital costs | Direct Capital Cost > Contributions > Value | USD
-Replacement costs | Replacement > Contributions > Value | USD
-Global warming potential (GWP100) | Dependent Variables > Climate change: fossil - Global warming potential (GWP100) > Contributions | kg[$CO_{2}$-Eq]/kg[H2]
 
 # Methods - Contribution_Analysis
 

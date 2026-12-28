@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 import types
 
 import matplotlib.pyplot as plt
@@ -27,9 +26,9 @@ from pyH2A.Utilities.output_utilities import (
 
 
 class Contribution_Analysis:
-    '''Breakdown of results of a pyH2A model into their contributions.
+    '''Breakdown of a result of a pyH2A model into its contributions.
 
-    A result can be e.g. the levelized cost, a summed table group, the
+    The result can be e.g. the levelized cost, a summed table group, the
     replacement costs or a life cycle impact.
 
     Parameters
@@ -38,7 +37,7 @@ class Contribution_Analysis:
         Path to the contributions in the model (top key > middle key >
         bottom key format, e.g. Dependent Variables > Levelized cost
         contributions > Value). The row name is the display name of the
-        result.
+        result. The table has to contain exactly one row.
     Contribution_Analysis > [...] > Contributions unit : str
         Unit in which the contributions are reported (e.g. USD/kg[H2]).
 
@@ -47,15 +46,14 @@ class Contribution_Analysis:
     base_case : Discounted_Cash_Flow
         Evaluated model, from which the contributions are read.
     contributions : dict
-        For each row of the table, the values of its contributions
-        ('Data'), sorted from lowest to highest, their total ('Total')
-        and the axis label ('Label').
+        Values of the contributions ('Data'), sorted from lowest to
+        highest, their total ('Total') and the axis label ('Label').
 
     Notes
     -----
-    The results can be plotted by requesting `contribution_plot` in a
-    `Methods - Contribution_Analysis` table, which creates one plot for
-    each row of the `Contribution_Analysis` table.
+    The contributions can be plotted by requesting `contribution_plot` in
+    a `Methods - Contribution_Analysis` table. Breakdowns of different
+    results require separate input files.
 
     Contributions in the model are dictionaries with three entries:
     `Data` contains the name and value of each contribution, `Total`
@@ -86,7 +84,7 @@ class Contribution_Analysis:
                     },
                     'description': (
                         'The contributions to be analyzed, including their path in the model '
-                        'and the unit in which they are reported.'
+                        'and the unit in which they are reported. Exactly one row is permitted.'
                     ),
                 },
             },
@@ -99,6 +97,12 @@ class Contribution_Analysis:
         ----------
         input_file : str
             Path to input file.
+
+        Raises
+        ------
+        ValueError
+            If the `Contribution_Analysis` table does not contain exactly
+            one row.
         '''
 
         inp_resolved = input_resolver_function(
@@ -107,15 +111,22 @@ class Contribution_Analysis:
             'Contribution_Analysis',
         )
 
-        self.base_case = Discounted_Cash_Flow(input_file, print_info = False)
-        self.contributions = {
-            name: self.read_contributions(
-                name,
-                row['Path to contributions'],
-                row['Contributions unit'],
+        table = inp_resolved['Contribution_Analysis']
+
+        if len(table) != 1:
+            raise ValueError(
+                f"The 'Contribution_Analysis' table has to contain exactly one row, "
+                f"but contains {list(table)}."
             )
-            for name, row in inp_resolved['Contribution_Analysis'].items()
-        }
+
+        self.base_case = Discounted_Cash_Flow(input_file, print_info = False)
+
+        name, row = next(iter(table.items()))
+        self.contributions = self.read_contributions(
+            name,
+            row['Path to contributions'],
+            row['Contributions unit'],
+        )
 
     def read_contributions(self,
                            name: str,
@@ -174,13 +185,20 @@ class Contribution_Analysis:
         }
 
     def contribution_plot(self,
+                          ax: Axes | None = None,
+                          figure_lean: bool = True,
                           lim_extra: float = 0.2,
                           plot_kwargs: dict = {},
-                          **kwargs) -> dict[str, Figure]:
-        '''Plot each row of the `Contribution_Analysis` table.
+                          **kwargs) -> Figure | None:
+        '''Plot the contributions and their total.
 
         Parameters
         ----------
+        ax : matplotlib.axes, optional
+            Axes object in which plot is drawn. Default is None, creating
+            new plot.
+        figure_lean : bool, optional
+            If figure_lean is True, matplotlib.fig object is returned.
         lim_extra : float, optional
             Fractional increase of x axis limits, as space for the bar
             labels.
@@ -194,13 +212,14 @@ class Contribution_Analysis:
 
         Returns
         -------
-        figures : dict of str to matplotlib.fig
-            Figure for each row of the table.
+        figure : matplotlib.fig or None
+            matplotlib.fig is returned if `figure_lean` is True.
 
         Notes
         -----
-        The row name is appended to the file name of each plot, e.g.
-        `Contribution_Plot_Levelized_cost`.
+        Names of contributions are split at ' - ' and only the last part
+        is displayed. For example, `Direct Capital Costs - PV` is
+        displayed as `PV`.
         '''
 
         kwargs = {
@@ -214,47 +233,17 @@ class Contribution_Analysis:
             **kwargs,
             **plot_kwargs,
         }
-        figures = {}
 
-        for name in self.contributions:
-            # Characters such as "/" are not permitted in file names.
-            row_name = re.sub(r'\W+', '_', name).strip('_')
-            figure = Figure_Lean(**{**kwargs, 'name': f'{kwargs["name"]}_{row_name}'})
+        if ax is None:
+            figure = Figure_Lean(**kwargs)
+            ax = figure.ax
 
-            self.draw_contributions(figure.ax, name, lim_extra)
-            figure.execute()
-            figures[name] = figure.fig
+        data = self.contributions['Data']
+        total = self.contributions['Total']
 
-        return figures
-
-    def draw_contributions(self,
-                           ax: Axes,
-                           name: str,
-                           lim_extra: float = 0.2) -> None:
-        '''Draw the contributions to one result and their total as bars.
-
-        Parameters
-        ----------
-        ax : matplotlib.axes
-            Axes object in which the bars are drawn.
-        name : str
-            Row name in the `Contribution_Analysis` table.
-        lim_extra : float, optional
-            Fractional increase of x axis limits, as space for the bar
-            labels.
-
-        Notes
-        -----
-        Names of contributions are split at ' - ' and only the last part
-        is displayed. For example, `Direct Capital Costs - PV` is
-        displayed as `PV`.
-        '''
-
-        contributions = self.contributions[name]
-
-        labels = [contribution.split(' - ')[-1] for contribution in contributions['Data']]
+        labels = [contribution.split(' - ')[-1] for contribution in data]
         labels.append(make_bold('Total'))
-        values = np.array([*contributions['Data'].values(), contributions['Total']])
+        values = np.array([*data.values(), total])
         positions = np.arange(len(values))
         largest_value = np.amax(np.abs(values))
 
@@ -273,7 +262,7 @@ class Contribution_Analysis:
             )
 
         ax.set_yticks(positions, labels = labels)
-        ax.set_xlabel(contributions['Label'])
+        ax.set_xlabel(self.contributions['Label'])
         ax.margins(x = lim_extra)
         ax.ticklabel_format(
             axis = 'x',
@@ -283,6 +272,12 @@ class Contribution_Analysis:
         )
         ax.xaxis._update_offset_text_position = types.MethodType(bottom_offset, ax.xaxis)
         ax.grid(color = 'grey', linestyle = '--', linewidth = 0.2, zorder = 0)
+
+        if not figure_lean:
+            return None
+
+        figure.execute()
+        return figure.fig
 
 
 def format_contribution(value: float,
