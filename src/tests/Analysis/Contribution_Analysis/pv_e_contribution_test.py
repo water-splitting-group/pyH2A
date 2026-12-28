@@ -2,13 +2,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
 
 from pyH2A.run_pyH2A import pyH2A
 from tests.Utilities.check_dicts_for_testing import check_dicts
 
 
-def read_contribution_plot(figure: plt.Figure) -> dict:
+def read_contribution_plot(figure: Figure) -> dict:
     '''Read the axis label, bars and bar labels of a contribution plot.
 
     Parameters
@@ -46,7 +46,7 @@ def test_pv_e_contributions(tmp_path: Path) -> None:
     '''
 
     ground_truth_levelized_cost = {
-        'Label': 'Total Cost of Product / USD/kg[H2]',
+        'Label': 'Levelized cost / USD/kg[H2]',
         'Bars': {
             'Salvage': -0.0684902353841111,
             'Non depreciable capital': 0.0015783716289250363,
@@ -67,7 +67,7 @@ def test_pv_e_contributions(tmp_path: Path) -> None:
         ],
     }
     ground_truth_capital_costs = {
-        'Label': 'Direct Capital Cost / USD',
+        'Label': 'Direct capital costs / USD',
         'Bars': {
             'Battery': 0.0,
             'Reverse Osmosis': 3932316.4212535196,
@@ -78,7 +78,7 @@ def test_pv_e_contributions(tmp_path: Path) -> None:
         'Shown values': ['0', '3.93M', '431.20M', '826.18M', '1.26B'],
     }
     ground_truth_replacement_costs = {
-        'Label': 'Replacement Costs / USD',
+        'Label': 'Replacement costs / USD',
         'Bars': {
             'Unplanned Replacement': 0.0,
             'Electrolyzer stack replacement': 172480000.0,
@@ -87,47 +87,40 @@ def test_pv_e_contributions(tmp_path: Path) -> None:
         'Shown values': ['0', '172.48M', '172.48M'],
     }
     ground_truth_global_warming_potential = {
-        'Label': (
-            'Climate change: fossil - Global warming potential (GWP100) / '
-            'g[$CO_{2}$-Eq]/kg[H2]'
-        ),
+        'Label': 'Global warming potential (GWP100) / kg[$CO_{2}$-Eq]/kg[H2]',
         'Bars': {
             'Direct impacts': 0.0,
-            'Number of reverse osmosis units': 0.7307479202331706,
-            'Electrolysis stacks (lifetime)': 39.252477543827354,
-            'Electrolysis BOP (installed once)': 111.8775518170346,
-            'Battery lifetime mass': 588.7144413815313,
-            'PV Modules (by area)': 1300.2475758770404,
-            '$\\bf{Total}$ ': 2040.8227945396686,
+            'Number of reverse osmosis units': 0.0007307479202331706,
+            'Electrolysis stacks (lifetime)': 0.039252477543827354,
+            'Electrolysis BOP (installed once)': 0.1118775518170346,
+            'Battery lifetime mass': 0.5887144413815313,
+            'PV Modules (by area)': 1.3002475758770404,
+            '$\\bf{Total}$ ': 2.0408227945396686,
         },
-        'Shown values': ['0', '0.731', '39.3', '112', '589', '1.30K', '2.04K'],
+        'Shown values': ['0', '0.000731', '0.0393', '0.112', '0.589', '1.3', '2.04'],
     }
     ground_truth_figures = [
-        'Direct_Capital_Costs_PV_E_Contribution_Test.png',
-        'Global_Warming_Potential_PV_E_Contribution_Test.png',
-        'Levelized_Cost_PV_E_Contribution_Test.png',
-        'Replacement_Costs_PV_E_Contribution_Test.png',
+        'Contribution_Plot_Direct_capital_costs_PV_E_Contribution_Test.png',
+        'Contribution_Plot_Global_warming_potential_GWP100_PV_E_Contribution_Test.png',
+        'Contribution_Plot_Levelized_cost_PV_E_Contribution_Test.png',
+        'Contribution_Plot_Replacement_costs_PV_E_Contribution_Test.png',
     ]
 
     result = pyH2A(
         'src/tests/Analysis/Contribution_Analysis/PV_E_Contribution_Test.md',
         str(tmp_path),
     )
-    figures = result.meta_modules['Contribution_Analysis']
+    figures = result.meta_modules['Contribution_Analysis']['Contribution plot']
     levelized_cost = read_contribution_plot(figures['Levelized cost'])
     capital_costs = read_contribution_plot(figures['Direct capital costs'])
     replacement_costs = read_contribution_plot(figures['Replacement costs'])
-    global_warming_potential = read_contribution_plot(figures['Global warming potential'])
+    global_warming_potential = read_contribution_plot(figures['Global warming potential (GWP100)'])
     saved_figures = sorted(path.name for path in tmp_path.iterdir())
 
     check_dicts(levelized_cost, ground_truth_levelized_cost)
     check_dicts(capital_costs, ground_truth_capital_costs)
     check_dicts(replacement_costs, ground_truth_replacement_costs)
-    check_dicts(
-        global_warming_potential,
-        ground_truth_global_warming_potential,
-        tolerance = 1e-9,
-    )
+    check_dicts(global_warming_potential, ground_truth_global_warming_potential)
     assert saved_figures == ground_truth_figures
 
 
@@ -140,7 +133,7 @@ def test_pv_e_yearly_contributions(tmp_path: Path) -> None:
     '''
 
     ground_truth = {
-        'Label': 'Other Variable Operating Cost / USD',
+        'Label': 'Other variable operating costs / USD',
         'Bars': {
             'Grid Electricity': 0.0,
             'Monitoring': 4000.0,
@@ -154,7 +147,7 @@ def test_pv_e_yearly_contributions(tmp_path: Path) -> None:
         'src/tests/Analysis/Contribution_Analysis/PV_E_Yearly_Contribution_Test.md',
         str(tmp_path),
     )
-    figures = result.meta_modules['Contribution_Analysis']
+    figures = result.meta_modules['Contribution_Analysis']['Contribution plot']
     variable_costs = read_contribution_plot(figures['Other variable operating costs'])
 
     check_dicts(variable_costs, ground_truth)

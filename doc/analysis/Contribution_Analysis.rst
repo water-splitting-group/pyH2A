@@ -8,14 +8,22 @@ The same plot is used for cost and LCA breakdowns:
 
 	# Contribution_Analysis
 
+	Name | Path to contributions | Contributions unit
+	--- | --- | ---
+	Levelized cost | Dependent Variables > Levelized cost contributions > Value | USD/kg[H2]
+	Direct capital costs | Direct Capital Cost > Contributions > Value | USD
+	Replacement costs | Replacement > Contributions > Value | USD
+	Global warming potential (GWP100) | Dependent Variables > Climate change: fossil - Global warming potential (GWP100) > Contributions | kg[$CO_{2}$-Eq]/kg[H2]
+
 	# Methods - Contribution_Analysis
 
 	Name | Method Name | Arguments
 	--- | --- | ---
-	Levelized cost | contribution_plot | {'path': 'Dependent Variables > Levelized cost contributions > Value', 'name': 'Levelized_Cost', 'save': True}
-	Global warming potential | contribution_plot | {'path': 'Dependent Variables > Climate change: fossil - Global warming potential (GWP100) > Contributions', 'unit': 'g[$CO_{2}$-Eq]/kg[H2]', 'name': 'Global_Warming_Potential', 'save': True}
+	Contribution plot | contribution_plot | {'save': True}
 
-Each row creates one plot. ``path`` selects the contributions:
+Each row of the ``Contribution_Analysis`` table declares the path to the contributions of one result and
+the unit in which they are shown. The row name is used as the axis label. ``contribution_plot`` creates
+one plot per row and appends the row name to its file name.
 
 .. list-table::
    :header-rows: 1
@@ -31,8 +39,7 @@ Each row creates one plot. ``path`` selects the contributions:
    * - Life cycle impact
      - ``Dependent Variables > <impact name> > Contributions``
 
-``unit`` is optional, by default the unit of the total is used. Yearly costs are summed over all years.
-``name`` is the file name of the plot, so it has to be different for each row.
+Yearly costs are summed over all years.
 
 The contributions to a life cycle impact are the rows of the ``LCA - ...`` tables, each including its
 complete supply chain. ``Direct impacts`` are caused by the elementary flows of the foreground process

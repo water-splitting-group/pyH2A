@@ -26,8 +26,12 @@ Cost | 0 | USD/kWh
 
 # Contribution_Analysis
 
+Name | Path to contributions | Contributions unit
+--- | --- | ---
+Other variable operating costs | Other Variable Operating Cost > Contributions > Value | USD
+
 # Methods - Contribution_Analysis
 
 Name | Method Name | Arguments
 --- | --- | ---
-Other variable operating costs | contribution_plot | {'path': 'Other Variable Operating Cost > Contributions > Value', 'name': 'Variable_Costs', 'save': True, 'pdf': False}
+Contribution plot | contribution_plot | {'save': True, 'pdf': False}

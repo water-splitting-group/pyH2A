@@ -7,11 +7,15 @@ Default TEA + LCA | pyH2A.Config~Defaults_TEA_LCA.md
 
 # Contribution_Analysis
 
+Name | Path to contributions | Contributions unit
+--- | --- | ---
+Levelized cost | Dependent Variables > Levelized cost contributions > Value | USD/kg[H2]
+Direct capital costs | Direct Capital Cost > Contributions > Value | USD
+Replacement costs | Replacement > Contributions > Value | USD
+Global warming potential (GWP100) | Dependent Variables > Climate change: fossil - Global warming potential (GWP100) > Contributions | kg[$CO_{2}$-Eq]/kg[H2]
+
 # Methods - Contribution_Analysis
 
 Name | Method Name | Arguments
 --- | --- | ---
-Levelized cost | contribution_plot | {'path': 'Dependent Variables > Levelized cost contributions > Value', 'name': 'Levelized_Cost', 'save': True, 'pdf': False}
-Direct capital costs | contribution_plot | {'path': 'Direct Capital Cost > Contributions > Value', 'name': 'Direct_Capital_Costs', 'save': True, 'pdf': False}
-Replacement costs | contribution_plot | {'path': 'Replacement > Contributions > Value', 'name': 'Replacement_Costs', 'save': True, 'pdf': False}
-Global warming potential | contribution_plot | {'path': 'Dependent Variables > Climate change: fossil - Global warming potential (GWP100) > Contributions', 'unit': 'g[$CO_{2}$-Eq]/kg[H2]', 'name': 'Global_Warming_Potential', 'save': True, 'pdf': False}
+Contribution plot | contribution_plot | {'save': True, 'pdf': False}
