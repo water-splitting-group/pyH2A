@@ -20,6 +20,8 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - **Breaking:** Parameters in a Monte Carlo results file are matched by `Parameter path`, which replaces `File index`.
 - **Breaking:** `Monte_Carlo_Analysis.target_price_2D_region()` is now `target_range_2D_region()` and returns its result instead of storing it as an attribute.
 - **Breaking:** `Monte_Carlo_Analysis`: `plot_distance_cost_relationship` is now `plot_distance_response_relationship`, and the attributes `target_price_range` and `target_price_data` are now `target_range` and `target_range_data`.
+- **Breaking:** `Comparative_MC_Analysis`: `plot_comparative_distance_cost_relationship` is now `plot_comparative_distance_response_relationship`, and the attribute `target_price_range` is now `target_range`.
+- **Breaking:** `Development_Distance_Time_Analysis`: `plot_distance_cost_relationship` is now `plot_distance_response_relationship`. Arguments and attributes of the asymptotic model start with `asymptotic` instead of `expo`.
 - **Breaking:** Multiple paths in a cell are separated by `*` instead of `;`.
 - **Breaking:** The multiplier of a value is always read from the path column with the matching name (`Path` for `Value`, `Usage_Path` for `Usage_Value`). The `path` entry in the `input_dict` of a plugin is no longer used.
 - **Breaking:** Invalid paths raise an error instead of being replaced by 1.
@@ -39,7 +41,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - `Monte_Carlo_Analysis` saves and reads results, evaluates the target range and creates its plots again.
 - The Monte Carlo target range includes exactly the samples within its bounds, and an error is raised if there are none.
 - Monte Carlo analyses with few samples no longer fail when the results are smoothed.
-- `Comparative_MC_Analysis` and `Development_Distance_Time_Analysis` use the renamed methods and attributes of `Monte_Carlo_Analysis`.
+- `Comparative_MC_Analysis` and `Development_Distance_Time_Analysis` work with the current model structure again, for any dependent variable. `Comparative_MC_Analysis` raises an error if the models have different dependent variables or target ranges.
 - `Monte_Carlo_Analysis` checks the value ranges before the simulation instead of afterwards.
 - The target region in `plot_colored_scatter` includes negative values of the dependent variable.
 - The `Dependent variable` table no longer causes a warning about unprocessed values.

@@ -1,306 +1,409 @@
+from __future__ import annotations
+
 import matplotlib.pyplot as plt
-import matplotlib.gridspec as gridspec
 import numpy as np
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
+
 from pyH2A.Analysis.Monte_Carlo_Analysis import Monte_Carlo_Analysis
-from pyH2A.Utilities.input_modification import convert_input_to_dictionary
-from pyH2A.Utilities.output_utilities import insert_image, Figure_Lean
+from pyH2A.Utilities.constants import EMPTY_CELL_PLACEHOLDER
+from pyH2A.Utilities.input_modification import (
+    convert_input_to_dictionary,
+    deep_get,
+    Inp_Wrapper,
+)
+from pyH2A.Utilities.IO import input_resolver_function
+from pyH2A.Utilities.output_utilities import Figure_Lean, insert_image
+
 
 class Comparative_MC_Analysis:
-	'''Comparison of Monte Carlo analysis results for different models.
+    '''Comparison of the Monte Carlo analyses of different models.
 
-	Parameters
-	----------
-	Comparative_MC_Analysis > [...] > Value : str
-		Path to input file for model.
-	Comparative_MC_Analysis > [...] > Image : str, optional
-		Path to image for model.
+    The dependent variable can be e.g. the levelized cost or a life
+    cycle impact. It has to be the same for all models.
 
-	Notes
-	-----
-	First column of `Comparative_MC_Analysis` table can include arbitrary 
-	name for model.
-	'''
+    Parameters
+    ----------
+    Comparative_MC_Analysis > [...] > Value : str
+        Path to the input file of a model, which has to contain a
+        `Monte_Carlo_Analysis`. The row name is an arbitrary name of the
+        model.
+    Comparative_MC_Analysis > [...] > Image : str, optional
+        Path to an image of the model, which is shown in the plots.
 
-	def __init__(self, input_file):
-		self.inp = convert_input_to_dictionary(input_file)
-		self.models = self.get_models()
-		self.check_target_price_range_consistency()
+    Attributes
+    ----------
+    models : dict
+        For each model, its Monte Carlo analysis ('Model') and, if
+        specified, the path to its image ('Image').
+    dependent_variable : dict
+        Dependent variable of all models, see
+        :func:`~pyH2A.Utilities.Analysis_Utilities.analysis_utilities.read_dependent_variable`.
+    target_range : ndarray
+        Target range of the dependent variable of all models.
 
-	def get_models(self):
-		'''Get models which are to be compared from `Comparative_MC_Analysis` 
-		table in input file and perform Monte Carlo analysis for them.
-		'''
+    Notes
+    -----
+    The names and colors shown in the plots are read from the `Display
+    Parameters` table in the input file of each model. If `Input File`
+    is specified in the `Monte_Carlo_Analysis` table of a model, its saved
+    results are read instead of performing the simulation again.
+    '''
 
-		models = {}
+    def __init__(self,
+                 input_file: str,
+                 run: bool = True) -> None:
+        self._set_up()
 
-		for key, input_file in self.inp['Comparative_MC_Analysis'].items():
-			model = Monte_Carlo_Analysis(input_file['Value'])
+        if run:
+            self._run(input_file)
 
-			models[key] = {}
-			models[key]['Model'] = model
+    def _set_up(self) -> None:
+        '''Define the input of the analysis.'''
 
-			try:
-				models[key]['Image'] = input_file['Image']
-			except KeyError:
-				pass
+        self.input_dict = {
+            'Comparative_MC_Analysis': {
+                '<...>': {
+                    'Value': {
+                        'type': {str},
+                    },
+                    'description': (
+                        'Path to the input file of a model, which has to contain a '
+                        '"Monte_Carlo_Analysis". An image of the model can be specified in an '
+                        'optional "Image" column.'
+                    ),
+                },
+            },
+        }
 
-		return models
+    def _run(self, input_file: str) -> None:
+        '''Read the input and perform the Monte Carlo analysis of all models.
 
-	def check_target_price_range_consistency(self):
-		'''Check that the same target price ranges are specified
-		for all models which are to be compared.
-		'''
+        Parameters
+        ----------
+        input_file : str
+            Path to input file.
+        '''
 
-		model_keys = list(self.models)
+        self.inp = convert_input_to_dictionary(input_file)
+        inp_resolved = input_resolver_function(
+            self.input_dict,
+            Inp_Wrapper(self.inp),
+            'Comparative_MC_Analysis',
+        )
 
-		target_price_range = np.asarray(self.models[model_keys[0]]['Model'].target_range)
-		for model_key in model_keys[1:]:
-			model_range = self.models[model_key]['Model'].target_range
-			assert np.array_equal(target_price_range, model_range), 'Target price ranges differ between input files. Reference: {0}, model: {1}'.format(target_price_range, model_range)
+        self.models = self.get_models(inp_resolved['Comparative_MC_Analysis'])
+        self.check_consistency()
 
-		self.target_price_range = target_price_range
+        first_model = list(self.models.values())[0]['Model']
+        self.dependent_variable = first_model.dependent_variable
+        self.target_range = first_model.target_range
 
-	def plot_comparative_distance_histogram(self, ax = None, figure_lean = True, 
-											table_kwargs = {}, image_kwargs = {}, 
-											plot_kwargs = {}, hist_kwargs = {},
-										    **kwargs):
-		'''Plot comparative development distance histogram.
+    def get_models(self, models_inp: dict) -> dict:
+        '''Perform the Monte Carlo analysis of each model.
 
-		Parameters
-		----------
-		ax : matplotlib.axes, optional
-			Axes object in which plot is drawn. Default is None, creating new plot.
-		figure_lean : bool, optional
-			If figure_lean is True, matplotlib.fig object is returned.
-		table_kwargs : dict, optional
-			Dictionary containing optional keyword arguments for 
-			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.render_parameter_table`
-		image_kwargs: dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Utilities.output_utilities.insert_image`
-		plot_kwargs: dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has priority over `**kwargs`.
-		hist_kwargs: dict, optional
-			Dictionary containg optional keyword arguments for
-			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_histogram`
-		**kwargs: 
-			Additional `kwargs` passed to 
-			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
+        Parameters
+        ----------
+        models_inp : dict
+            Resolved `Comparative_MC_Analysis` table.
 
-		Returns 
-		-------
-		figure : matplotlib.fig or None
-			matplotlib.fig is returned if `figure_lean` is True.
-		'''
+        Returns
+        -------
+        models : dict
+            Monte Carlo analysis ('Model') and, if specified, path to the
+            image ('Image') of each model.
+        '''
 
-		model_number = len(self.models)
+        models = {}
 
-		kwargs = {**{'left': 0.2, 'right': 0.55, 'bottom': 0.15, 'top': 0.9, 'hspace': 0.2,
-	 				 'nrows': model_number, 'ncols': 1,	'sharex': True,	     
-	 			     'fig_width': 11, 'fig_height': 1.7 * model_number, 
-	 			     'font_size': 12,
-	 			     'name': 'Monte_Carlo_Comparative_Distance_Histogram'}, 
-	 			  **kwargs, **plot_kwargs}
+        for name, row in models_inp.items():
+            models[name] = {'Model': Monte_Carlo_Analysis(row['Value'])}
+            image = deep_get(self.inp, 'Comparative_MC_Analysis', name, 'Image', default = '')
 
-		table_kwargs = {**{'colWidths': [0.55, 0.25, 0.07, 0.25]}, 
-						**table_kwargs}
+            if image not in EMPTY_CELL_PLACEHOLDER:
+                models[name]['Image'] = image
 
-		image_kwargs = {**{'path': None, 'x': -0.35, 'y': 0.5, 'zoom': 0.08}, 
-						**image_kwargs}
+        return models
 
-		if ax is None:
-			figure = Figure_Lean(**kwargs)
-			ax = figure.ax
+    def check_consistency(self) -> None:
+        '''Check that all models have the same dependent variable and target range.
 
-		for counter, (model_name, model) in enumerate(self.models.items()):
-			if counter == 0:
-				show_title = True
-				show_xlabel = False
+        Raises
+        ------
+        ValueError
+            If the dependent variable (name or unit) or its target range
+            differs between the models.
+        '''
 
-			elif counter == model_number - 1:
-				show_title = False
-				show_xlabel = True
+        reference_name = list(self.models)[0]
+        reference = self.models[reference_name]['Model']
 
-			else:
-				show_title = False
-				show_xlabel = False
+        for name, entry in self.models.items():
+            model = entry['Model']
+            label = model.dependent_variable['Label']
+            reference_label = reference.dependent_variable['Label']
 
-			model['Model'].plot_distance_histogram(ax = ax[counter], 
-											       figure_lean = False, 
-												   xlabel = show_xlabel, 
-												   title = show_title,
-												   table_kwargs = table_kwargs,
-												   **hist_kwargs)
+            if label != reference_label:
+                raise ValueError(
+                    f"The dependent variable of 'Comparative_MC_Analysis > {name}' is '{label}', "
+                    f"but '{reference_label}' for '{reference_name}'."
+                )
 
-			if 'Image' in model:
-				image_kwargs['path'] = model['Image']
-				insert_image(ax = ax[counter], **image_kwargs)
+            if not np.array_equal(model.target_range, reference.target_range):
+                raise ValueError(
+                    f"The target range of 'Comparative_MC_Analysis > {name}' is "
+                    f"{model.target_range}, but {reference.target_range} for '{reference_name}'."
+                )
 
-		if figure_lean is True:
-			figure.execute()
-			return figure.fig
+    def plot_comparative_distance_histogram(self,
+                                            ax: np.ndarray | list[Axes] | None = None,
+                                            figure_lean: bool = True,
+                                            table_kwargs: dict = {},
+                                            image_kwargs: dict = {},
+                                            plot_kwargs: dict = {},
+                                            hist_kwargs: dict = {},
+                                            **kwargs) -> Figure | None:
+        '''Plot the development distance histograms of all models.
 
-	def plot_comparative_distance_cost_relationship(self, ax = None, figure_lean = True,
-													table_kwargs = {}, image_kwargs = {}, 
-											        plot_kwargs = {}, dist_kwargs = {},
-													**kwargs):
-		'''Plot comparative development distance/H2 cost relationship.
+        Parameters
+        ----------
+        ax : ndarray or list of matplotlib.axes, optional
+            Axes objects in which the histograms are drawn, one per model.
+            Default is None, creating new plot.
+        figure_lean : bool, optional
+            If figure_lean is True, matplotlib.fig object is returned.
+        table_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.render_parameter_table`
+        image_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Utilities.output_utilities.insert_image`
+        plot_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has
+            priority over `**kwargs`.
+        hist_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_histogram`
+        **kwargs :
+            Additional `kwargs` passed to
+            :func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
 
-		Parameters
-		----------
-		ax : matplotlib.axes, optional
-			Axes object in which plot is drawn. Default is None, creating new plot.
-		figure_lean : bool, optional
-			If figure_lean is True, matplotlib.fig object is returned.
-		table_kwargs : dict, optional
-			Dictionary containing optional keyword arguments for 
-			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.render_parameter_table`
-		image_kwargs: dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Utilities.output_utilities.insert_image`
-		plot_kwargs: dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has priority over `**kwargs`.
-		dist_kwargs: dict, optional
-			Dictionary containg optional keyword arguments for
-			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_response_relationship`
-		**kwargs: 
-			Additional `kwargs` passed to 
-			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
+        Returns
+        -------
+        figure : matplotlib.fig or None
+            matplotlib.fig is returned if `figure_lean` is True.
+        '''
 
-		Returns 
-		-------
-		figure : Figure_Lean object
-			Figure_Lean object is returned.
-		'''
+        model_number = len(self.models)
 
-		model_number = len(self.models)
+        kwargs = {
+            'left': 0.2,
+            'right': 0.55,
+            'bottom': 0.15,
+            'top': 0.9,
+            'hspace': 0.2,
+            'nrows': model_number,
+            'ncols': 1,
+            'sharex': True,
+            'fig_width': 11,
+            'fig_height': 1.7 * model_number,
+            'font_size': 12,
+            'name': 'Monte_Carlo_Comparative_Distance_Histogram',
+            **kwargs,
+            **plot_kwargs,
+        }
+        table_kwargs = {'colWidths': [0.55, 0.25, 0.07, 0.25], **table_kwargs}
+        image_kwargs = {'x': -0.35, 'y': 0.5, 'zoom': 0.08, **image_kwargs}
 
-		kwargs = {**{'right': 0.43, 'left': 0.08, 'top': 0.92,
-	 			     'fig_width': 10, 'fig_height': 6, 
-	 			     'font_size': 12,
-	 			     'name': 'Monte_Carlo_Comparative_Distance_Cost_Relationship'}, 
-	 			  **kwargs, **plot_kwargs}
+        if ax is None:
+            figure = Figure_Lean(**kwargs)
+            ax = figure.ax
 
-		image_kwargs = {**{'path': None, 'x': 1.2, 'y': 0.5, 'zoom': 0.08}, 
-						**image_kwargs}
+        # A figure with a single row contains one axes object instead of an array.
+        model_axes = np.atleast_1d(ax)
 
-		dist_kwargs = {**{'log_scale': False, 'legend_loc': 'upper right'},
-					   **dist_kwargs}
+        for position, (model_ax, entry) in enumerate(zip(model_axes, self.models.values())):
+            entry['Model'].plot_distance_histogram(
+                ax = model_ax,
+                figure_lean = False,
+                xlabel = position == model_number - 1,
+                title = position == 0,
+                table_kwargs = table_kwargs,
+                **hist_kwargs,
+            )
 
-		table_kwargs = {**{'height': 0.23}, **table_kwargs}
+            if 'Image' in entry:
+                insert_image(ax = model_ax, **{**image_kwargs, 'path': entry['Image']})
 
-		if ax is None:
-			figure = Figure_Lean(**kwargs)
-			ax = figure.ax
-			return_figure = True
-		else:
-			return_figure = False
+        if not figure_lean:
+            return None
 
-		ax.axhspan(self.target_price_range[0], self.target_price_range[1], color = 'grey', alpha = 0.7)
+        figure.execute()
+        return figure.fig
 
-		for counter, (model_name, model) in enumerate(self.models.items()):
-			ycoord = 1 - 1.1 * (counter / model_number) - table_kwargs['height']
+    def plot_comparative_distance_response_relationship(self,
+                                                        ax: Axes | None = None,
+                                                        figure_lean: bool = True,
+                                                        table_kwargs: dict = {},
+                                                        image_kwargs: dict = {},
+                                                        plot_kwargs: dict = {},
+                                                        dist_kwargs: dict = {},
+                                                        **kwargs) -> Figure | None:
+        '''Plot development distance and dependent variable of all models.
 
-			table_kwargs['ypos'] = ycoord
+        Parameters
+        ----------
+        ax : matplotlib.axes, optional
+            Axes object in which plot is drawn. Default is None, creating
+            new plot.
+        figure_lean : bool, optional
+            If figure_lean is True, matplotlib.fig object is returned.
+        table_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.render_parameter_table`
+        image_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Utilities.output_utilities.insert_image`
+        plot_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has
+            priority over `**kwargs`.
+        dist_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_response_relationship`
+        **kwargs :
+            Additional `kwargs` passed to
+            :func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
 
-			model['Model'].plot_distance_response_relationship(ax = ax, figure_lean = False, 
-														   table_kwargs = table_kwargs,
-														   **dist_kwargs)
+        Returns
+        -------
+        figure : matplotlib.fig or None
+            matplotlib.fig is returned if `figure_lean` is True.
+        '''
 
-			if 'Image' in model:
-				image_kwargs['path'] = model['Image']
-				image_kwargs['y'] = ycoord + 0.12
-				insert_image(ax = ax, **image_kwargs)
+        kwargs = {
+            'left': 0.08,
+            'right': 0.43,
+            'top': 0.92,
+            'fig_width': 10,
+            'fig_height': 6,
+            'font_size': 12,
+            'name': 'Monte_Carlo_Comparative_Distance_Response_Relationship',
+            **kwargs,
+            **plot_kwargs,
+        }
+        table_kwargs = {'height': 0.23, **table_kwargs}
+        image_kwargs = {'x': 1.2, 'zoom': 0.08, **image_kwargs}
+        dist_kwargs = {'legend_loc': 'upper right', **dist_kwargs}
 
-		if figure_lean is True:
-			figure.execute()
-		
-		if return_figure:
-			return figure
+        if ax is None:
+            figure = Figure_Lean(**kwargs)
+            ax = figure.ax
 
-	def plot_combined_distance(self, fig_width = 12, fig_height = 2,
-							   table_kwargs = {}, image_kwargs = {}, 
-							   plot_kwargs = {}, dist_kwargs = {},
-							   hist_kwargs = {}, **kwargs):
-		'''Plot combining development distance histogram and distance/H2 cost
-		relationship.
+        for position, entry in enumerate(self.models.values()):
+            # The parameter tables are placed below each other.
+            table_position = 1 - 1.1 * position / len(self.models) - table_kwargs['height']
 
-		Parameters
-		----------
-		fig_width : float, optional
-			Width of figure in inches.
-		fig_height : float, optional
-			Height of figure per model in inches.
-		target_line : float, optional
-			y axis coordinate of target price line.
-		table_kwargs : dict, optional
-			Dictionary containing optional keyword arguments for 
-			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.render_parameter_table`
-		image_kwargs: dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Utilities.output_utilities.insert_image`
-		plot_kwargs: dict, optional
-			Dictionary containing optional keyword arguments for
-			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has priority over `**kwargs`.
-		dist_kwargs: dict, optional
-			Dictionary containg optional keyword arguments for
-			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_response_relationship`
-		hist_kwargs: dict, optional
-			Dictionary containg optional keyword arguments for
-			:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_histogram`
-		**kwargs: 
-			Additional `kwargs` passed to 
-			:func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
+            entry['Model'].plot_distance_response_relationship(
+                ax = ax,
+                figure_lean = False,
+                table_kwargs = {**table_kwargs, 'ypos': table_position},
+                **dist_kwargs,
+            )
 
-		Returns 
-		-------
-		figure : matplotlib.fig or None
-			matplotlib.fig is returned if `figure_lean` is True.
-		'''
+            if 'Image' in entry:
+                image_position = {'path': entry['Image'], 'y': table_position + 0.12}
+                insert_image(ax = ax, **{**image_kwargs, **image_position})
 
-		model_number = len(self.models)
+        if not figure_lean:
+            return None
 
-		kwargs = {**{'right': 0.675, 'left': 0.04, 'bottom': 0.15, 'top': 0.9,
-				     'hspace': 0.2, 'wspace': 0.62,
-	 			     'name': 'Monte_Carlo_Combined_Plot'}, 
-	 			  **kwargs, **plot_kwargs}
+        figure.execute()
+        return figure.fig
 
-		image_kwargs = {**{'x': -0.4}, 
-						**image_kwargs}
+    def plot_combined_distance(self,
+                               fig_width: float = 12,
+                               fig_height: float = 2,
+                               table_kwargs: dict = {},
+                               image_kwargs: dict = {},
+                               plot_kwargs: dict = {},
+                               dist_kwargs: dict = {},
+                               hist_kwargs: dict = {},
+                               **kwargs) -> Figure:
+        '''Plot distance/response relationship and distance histograms together.
 
-		dist_kwargs = {**{'log_scale': False, 'legend_loc': 'upper right'},
-					   **dist_kwargs}
+        Parameters
+        ----------
+        fig_width : float, optional
+            Width of figure in inches.
+        fig_height : float, optional
+            Height of figure per model in inches.
+        table_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.render_parameter_table`
+        image_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Utilities.output_utilities.insert_image`
+        plot_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Utilities.output_utilities.Figure_Lean`, has
+            priority over `**kwargs`.
+        dist_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_response_relationship`
+        hist_kwargs : dict, optional
+            Dictionary containing optional keyword arguments for
+            :func:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_histogram`
+        **kwargs :
+            Additional `kwargs` passed to
+            :func:`~pyH2A.Utilities.output_utilities.Figure_Lean`
 
-		gs = gridspec.GridSpec(model_number, 2)
+        Returns
+        -------
+        figure : matplotlib.fig
+            matplotlib.fig is returned.
+        '''
 
-		fig = plt.figure(figsize = (fig_width, fig_height * model_number))
-		ax0 = plt.subplot(gs[:, 0])
+        kwargs = {
+            'left': 0.04,
+            'right': 0.675,
+            'bottom': 0.15,
+            'top': 0.9,
+            'hspace': 0.2,
+            'wspace': 0.62,
+            'name': 'Monte_Carlo_Combined_Plot',
+            **kwargs,
+            **plot_kwargs,
+        }
+        image_kwargs = {'x': -0.4, **image_kwargs}
+        dist_kwargs = {'parameter_table': False, 'legend_loc': 'upper right', **dist_kwargs}
 
-		ax_hist = []
-		for i in range(model_number):
-			ax_hist.append(plt.subplot(gs[i, 1]))
+        model_number = len(self.models)
+        fig = plt.figure(figsize = (fig_width, fig_height * model_number))
+        grid = fig.add_gridspec(model_number, 2)
+        relationship_ax = fig.add_subplot(grid[:, 0])
+        histogram_axes = [fig.add_subplot(grid[row, 1]) for row in range(model_number)]
+        figure = Figure_Lean(provided_figure_and_axis = (fig, relationship_ax), **kwargs)
 
-		figure = Figure_Lean(provided_figure_and_axis = (fig, ax0), **kwargs)
+        for entry in self.models.values():
+            entry['Model'].plot_distance_response_relationship(
+                ax = relationship_ax,
+                figure_lean = False,
+                **dist_kwargs,
+            )
 
-		for model_name, model in self.models.items():
-			model['Model'].plot_distance_response_relationship(figure_lean = False, ax = ax0 ,
-														   parameter_table = False,
-														   **dist_kwargs)
-		
-		self.plot_comparative_distance_histogram(figure_lean = False, ax = ax_hist, 
-											     table_kwargs = table_kwargs,
-											     image_kwargs = image_kwargs,
-											     hist_kwargs = hist_kwargs)
+        self.plot_comparative_distance_histogram(
+            ax = histogram_axes,
+            figure_lean = False,
+            table_kwargs = table_kwargs,
+            image_kwargs = image_kwargs,
+            hist_kwargs = hist_kwargs,
+        )
 
-		ax0.axhspan(self.target_price_range[0], self.target_price_range[1], color = 'grey', alpha = 0.7)
+        label_format = {'transform': relationship_ax.transAxes, 'size': 24, 'weight': 'bold'}
+        relationship_ax.text(-0.16, 1.04, 'A', **label_format)
+        relationship_ax.text(1.36, 1.04, 'B', **label_format)
 
-		ax0.text(-0.16, 1.04, 'A', transform=ax0.transAxes, size = 24, weight='bold')
-		ax0.text(1.36, 1.04, 'B', transform=ax0.transAxes, size = 24, weight='bold')
-
-		figure.execute()
-
-		return fig
-
-	
+        figure.execute()
+        return fig
