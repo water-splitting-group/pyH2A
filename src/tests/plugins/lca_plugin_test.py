@@ -7,6 +7,8 @@ import scipy.sparse
 from pyH2A.Plugins.LCA_Plugin import LCA_Plugin
 from pyH2A.Utilities.functional_unit import resolve_functional_unit
 from pyH2A.Utilities.lca_utilities import dense_column, find_matrix_path, matrix_of
+from pyH2A.Utilities.Unit_Handler import Quantity
+from tests.Utilities.check_dicts_for_testing import check_dicts
 
 
 # ── Paths ──────────────────────────────────────────────────────────────────
@@ -390,6 +392,34 @@ def test_rescaled_scenario_matches_a_direct_solve_of_the_scenario_matrices(tmp_p
 
     assert (lca.lca_results['Global warming potential'].supplied_value
             == pytest.approx(expected[0], rel = 1e-12))
+
+
+def test_contributions_of_a_rescaled_scenario(tmp_path: Path) -> None:
+    """Direct impacts and the supply chain of each component add up to the total.
+
+    Per unit, the components of the export cause 2.0 (display), 2.0 (circuit board) and
+    6.0 (battery) kg CO2-eq. The scenario uses 3, 0.5 and 2 units of them per product."""
+
+    unit = 'kg[$CO_{2}$-Eq] / kg[smartphones]'
+    ground_truth = {
+        'Global warming potential': {
+            'Data': {
+                'Direct impacts': Quantity(0.5, unit),
+                'LCA - Smartphone Components - Display': Quantity(6.0, unit),
+                'LCA - Smartphone Components - Circuit Board': Quantity(1.0, unit),
+                'LCA - Smartphone Components - Battery': Quantity(12.0, unit),
+            },
+            'Total': Quantity(19.5, unit),
+            'Table Group': 'Global warming potential',
+        },
+    }
+
+    work = _export_copy(tmp_path, 'smartphone_2layer_gwp_base', direct_emission = 0.5)
+    components = {'display': 3.0e6, 'circuit': 5.0e5, 'battery': 2.0e6}
+    dcf = TwoLayerDCF(work, total_output = 1.0e6, components = components)
+    lca = LCA_Plugin(dcf, print_info = False)
+
+    check_dicts(lca.lca_contributions, ground_truth)
 
 
 # ── Inputs and exports that must be rejected ───────────────────────────────

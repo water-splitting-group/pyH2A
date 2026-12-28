@@ -401,6 +401,13 @@ impact name:
 
 	lca_results = result.base_case.plugs['LCA_Plugin'].lca_results
 
+The contribution of each component to an impact is stored in the ``Contributions`` column of the
+same row. It can be plotted with :doc:`analysis/Contribution_Analysis`:
+
+.. code-block:: Python
+
+	gwp100_contributions = dependent_variables[gwp100_key]['Contributions']
+
 The results file of a Monte Carlo run (``Output File`` in the ``# Monte_Carlo_Analysis``
 section of the input file) contains the sampled input parameters and the value of the
 dependent variable (in its ``Variable unit``) for each sample, so that the uncertainty

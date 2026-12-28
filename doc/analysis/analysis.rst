@@ -5,7 +5,7 @@ Analysis
    :maxdepth: 1
    :caption: Analysis
 
-   Cost_Contributions_Analysis
+   Contribution_Analysis
    Sensitivity_Analysis
    Optimization_Analysis
    Monte_Carlo_Analysis
