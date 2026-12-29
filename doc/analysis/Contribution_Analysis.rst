@@ -48,5 +48,30 @@ The contributions to a life cycle impact are the rows of the ``LCA - ...`` table
 complete supply chain. ``Direct impacts`` are caused by the elementary flows of the foreground process
 itself.
 
+Inputs of an LCA component
+--------------------------
+
+A single entry of an LCA table can be broken down further, to show what its impact is caused by. The
+entry is specified in the optional ``LCA component`` column, as the name of its table and row:
+
+.. code-block:: markdown
+
+	# Contribution_Analysis
+
+	Name | Path to contributions | Contributions unit | LCA component
+	--- | --- | --- | ---
+	GWP100 of electrolysis stacks | Dependent Variables > Climate change: fossil - Global warming potential (GWP100) > Contributions | kg[$CO_{2}$-Eq]/kg[H2] | LCA - Electrolysis > Electrolysis stacks (lifetime)
+
+``Path to contributions`` still selects the impact. The plot shows the inputs of the process which
+produces the component, each including its complete supply chain, and the ``Direct impacts`` of this
+process itself. The 10 largest contributions are listed, all others are summed as ``Other inputs``.
+
+Components from ecoinvent are often supplied by a "market" process, whose main input is the same product
+from different producers. All processes which supply the same product are treated as one, so that the
+inputs of the actual production are shown.
+
+The names of inputs can be long. The argument ``left`` of ``contribution_plot`` (e.g. ``{'left': 0.5}``)
+increases the space for them.
+
 .. automodule:: pyH2A.Analysis.Contribution_Analysis
     :members:

@@ -75,6 +75,10 @@ NPV_TOLERANCE = 1e-9
 # Name of the contribution of the foreground process itself to the life cycle impacts
 DIRECT_IMPACTS_NAME = 'Direct impacts'
 
+# Number of inputs of an LCA component which are listed individually, all others are summed
+LISTED_INPUTS_NUMBER = 10
+OTHER_INPUTS_NAME = 'Other inputs'
+
 ### Analysis modules ###
 
 # Entries of a value range which refer to the base value of a parameter

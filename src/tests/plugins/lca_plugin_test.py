@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import shutil
 from pathlib import Path
 
@@ -420,6 +422,80 @@ def test_contributions_of_a_rescaled_scenario(tmp_path: Path) -> None:
     lca = LCA_Plugin(dcf, print_info = False)
 
     check_dicts(lca.lca_contributions, ground_truth)
+
+
+def _three_layer_dcf(matrix_folder: Path) -> TwoLayerDCF:
+    """DCF for the 3-layer toy model, whose three components have two inputs each."""
+
+    dcf = TwoLayerDCF(
+        matrix_folder,
+        total_output = 1.0,
+        product_uuid = '927ba7de-2e36-4192-a585-91b7db8a07e4',
+    )
+    components = dcf.inp['LCA - Smartphone Components']
+    components['Display']['UUID'] = '49092338-ccb5-4102-8d7b-d9a55ebecdaf'
+    components['Circuit Board']['UUID'] = '86c3e6eb-2103-4a36-87e0-5abaa79ee289'
+    components['Battery']['UUID'] = '91c3199d-cf4c-452e-979a-c467fc9c8404'
+
+    return dcf
+
+
+def _turn_led_cells_into_display(rows: list[list[str]]) -> None:
+    """Assign the product (UUID and name) of the display process to the LED cell process."""
+
+    rows[2][5:7] = rows[5][5:7]
+
+
+def test_input_contributions_with_mutual_suppliers_of_the_same_product(tmp_path: Path) -> None:
+    """Processes supplying the same product are treated as one, even if they supply each other.
+
+    The LED cell process is turned into a second display producer: 1 kg from the first
+    producer needs 1 kg from the second one, which needs 0.5 kg from the first one. Both
+    therefore produce 2 kg for 1 kg of display. The second producer emits 1 kg CO2-eq per kg,
+    and the first one needs 1 kg of glass per kg, which also causes 1 kg CO2-eq."""
+
+    unit = 'kg[$CO_{2}$-Eq] / kg[smartphones]'
+    component = 'LCA - Smartphone Components - Display'
+    ground_truth = {
+        'Data': {
+            'Direct impacts': Quantity(2.0, unit),
+            'Glass Panel': Quantity(2.0, unit),
+        },
+        'Total': Quantity(4.0, unit),
+        'Table Group': component,
+    }
+
+    work = _export_copy(tmp_path, 'smartphone_3layer_gwp_base')
+    matrix_a = matrix_of(find_matrix_path(str(work), 'A')).tolil()
+    matrix_a[5, 2] = -0.5
+    scipy.sparse.save_npz(work / 'A.npz', matrix_a.tocsc())
+
+    _rewrite_csv(work / 'index_A.csv', _turn_led_cells_into_display)
+    lca = LCA_Plugin(_three_layer_dcf(work), print_info = False)
+    contributions = lca.calculate_input_contributions('Global warming potential', component)
+
+    check_dicts(contributions, ground_truth)
+
+
+@pytest.mark.parametrize(
+    'impact_name, component_name, message',
+    [
+        ('Levelized cost', 'LCA - Smartphone Components - Display', 'not an impact'),
+        ('Global warming potential', 'LCA - Smartphone Components - Glass', 'not an LCA component'),
+    ],
+    ids = ['Unknown impact', 'Unknown component'],
+)
+def test_input_contributions_of_unknown_entries_are_rejected(tmp_path: Path,
+                                                             impact_name: str,
+                                                             component_name: str,
+                                                             message: str) -> None:
+    """The error names the entry which does not exist and the available ones."""
+
+    work = _export_copy(tmp_path, 'smartphone_3layer_gwp_base')
+    lca = LCA_Plugin(_three_layer_dcf(work), print_info = False)
+
+    with pytest.raises(ValueError, match = message):
+        lca.calculate_input_contributions(impact_name, component_name)
 
 
 # ── Inputs and exports that must be rejected ───────────────────────────────

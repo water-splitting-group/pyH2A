@@ -12,6 +12,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - Monte Carlo analysis guide in the documentation.
 - `Sensitivity_Analysis`: the dependent variable is read from the `Dependent variable` table, and an optional `Output File` saves the results.
 - `Optimization_Analysis`: minimizes or maximizes any dependent variable, saves its results in an optional `Output File`, and has the optional settings `Population size`, `Maximum iterations` and `Random seed`.
+- `Contribution_Analysis`: a single LCA component (optional column `LCA component`, e.g. `LCA - Electrolysis > Electrolysis stacks (lifetime)`) can be broken down into the inputs of its production.
 - `Contribution_Analysis`: life cycle impacts can be broken down into the contributions of the individual LCA components. `LCA_Plugin` stores them under `Dependent Variables > <impact name> > Contributions`.
 
 ### Changed

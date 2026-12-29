@@ -9,6 +9,8 @@ import scipy.sparse
 import scipy.sparse.linalg
 from pathlib import Path
 
+from pyH2A.Utilities.constants import LISTED_INPUTS_NUMBER, OTHER_INPUTS_NAME
+
 # Try to import pypardiso (Windows and Linux)
 try:
     pypardiso = importlib.import_module('pypardiso')
@@ -84,6 +86,31 @@ def _load_tech_index(folder: str) -> dict:
                          "multi-output processes are not supported.")
     
     return index
+
+def load_products(folder: str) -> tuple[numpy.ndarray, numpy.ndarray]:
+    '''Load the product of each process from ``index_A.csv``.
+
+    Parameters
+    ----------
+    folder : str
+        Path to the openLCA matrix export directory.
+
+    Returns
+    -------
+    product_uuids : numpy.ndarray
+        UUID of the product of each process, in the order of the matrix.
+        Processes which supply the same product share it.
+    product_names : numpy.ndarray
+        Name of the product of each process, in the same order.
+    '''
+
+    rows = _csv_rows(os.path.join(folder, 'index_A.csv'))
+    rows.sort(key = lambda row: int(row[0]))
+
+    product_uuids = numpy.array([row[5] for row in rows])
+    product_names = numpy.array([row[6] for row in rows])
+
+    return product_uuids, product_names
 
 def dense_column(matrix, index: int) -> numpy.ndarray:
     '''Return one column of a dense or sparse matrix as a 1-D dense array.
@@ -417,3 +444,35 @@ def factorize(matrix):
     else:
         lu, piv = scipy.linalg.lu_factor(matrix)
         return lambda rhs: scipy.linalg.lu_solve((lu, piv), numpy.asarray(rhs))
+
+def sum_smallest_inputs(impacts: dict[str, float],
+                        listed_number: int = LISTED_INPUTS_NUMBER) -> dict[str, float]:
+    '''Keep the inputs with the largest impacts and sum all others.
+
+    Parameters
+    ----------
+    impacts : dict of str to float
+        Impact of each input.
+    listed_number : int, optional
+        Number of inputs which are kept.
+
+    Returns
+    -------
+    summed_impacts : dict of str to float
+        Largest impacts (by absolute value) and the sum of all others.
+
+    Examples
+    --------
+    >>> sum_smallest_inputs({'Glass': 1.0, 'Cells': 5.0, 'Foil': 0.5}, listed_number = 1)
+    {'Cells': 5.0, 'Other inputs': 1.5}
+    '''
+
+    sorted_names = sorted(impacts, key = lambda name: abs(impacts[name]), reverse = True)
+    listed_names = sorted_names[:listed_number]
+    other_names = sorted_names[listed_number:]
+    summed_impacts = {name: impacts[name] for name in listed_names}
+
+    if other_names:
+        summed_impacts[OTHER_INPUTS_NAME] = sum(impacts[name] for name in other_names)
+
+    return summed_impacts

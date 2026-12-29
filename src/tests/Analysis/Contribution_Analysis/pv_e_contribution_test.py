@@ -107,6 +107,54 @@ def read_contribution_plot(figure: Figure) -> dict:
             },
         ),
         (
+            'Electrolysis_Stacks_Inputs_Test',
+            {
+                'Label': 'GWP100 of electrolysis stacks / kg[$CO_{2}$-Eq]/kg[H2]',
+                'Bars': {
+                    'Direct impacts': 0.0,
+                    'sulfuric acid': 6.216854258958571e-07,
+                    'copper, anode': 3.627035114885102e-05,
+                    'activated carbon, granular': 3.963476015358264e-05,
+                    'tetrafluoroethane, R134a': 0.0003025618517976253,
+                    'aluminium, wrought alloy': 0.00048036162061009663,
+                    'steel, chromium steel 18/8, hot rolled': 0.0007019820599756393,
+                    'platinum': 0.004600066026979384,
+                    'titanium': 0.03309097918773624,
+                    '$\\bf{Total}$ ': 0.039252477543827354,
+                },
+                'Shown values': [
+                    '0', '6.22e-07', '3.63e-05', '3.96e-05', '0.000303',
+                    '0.00048', '0.000702', '0.0046', '0.0331', '0.0393',
+                ],
+            },
+        ),
+        (
+            'PV_Modules_Inputs_Test',
+            {
+                'Label': 'GWP100 of PV modules / kg[$CO_{2}$-Eq]/kg[H2]',
+                'Bars': {
+                    'polyethylene terephthalate, granulate, amorphous': 0.008654987863305813,
+                    'waste plastic, mixture': 0.010165017221164401,
+                    'glass fibre reinforced plastic, polyamide, injection moulded': (
+                        0.01035632988800037
+                    ),
+                    'tempering, flat glass': 0.011172967964436715,
+                    'polyvinylfluoride, film': 0.013524774111201085,
+                    'electricity, medium voltage': 0.01703021741889596,
+                    'ethylvinylacetate, foil': 0.02361069030866396,
+                    'Other inputs': 0.027482274107049568,
+                    'solar glass, low-iron': 0.06946701153187312,
+                    'aluminium alloy, AlMg3': 0.13118034267148404,
+                    'photovoltaic cell, multi-Si wafer': 0.9776029627909668,
+                    '$\\bf{Total}$ ': 1.3002475758770404,
+                },
+                'Shown values': [
+                    '0.00865', '0.0102', '0.0104', '0.0112', '0.0135', '0.017',
+                    '0.0236', '0.0275', '0.0695', '0.131', '0.978', '1.3',
+                ],
+            },
+        ),
+        (
             'Yearly_Costs_Test',
             {
                 'Label': 'Other variable operating costs / USD',
@@ -125,6 +173,8 @@ def read_contribution_plot(figure: Figure) -> dict:
         'Summed table group',
         'Replacement costs',
         'Life cycle impact',
+        'Inputs of an LCA component',
+        'Inputs of an LCA component supplied by a market process',
         'Yearly costs without LCA',
     ],
 )
@@ -138,6 +188,11 @@ def test_contributions(file_name: str,
     years of operation. The contributions to the global warming potential
     were calculated without `Contribution_Analysis`: each one is the
     decrease of the impact if the amount of the component is set to 0.
+    The contributions of the inputs of the electrolysis stacks are the
+    decrease of the impact if the input is removed from their production.
+    For the PV modules, the two production processes behind the market
+    process were selected by hand, and the impacts of their inputs were
+    calculated by solving the technosphere matrix for each input.
     The totals of the levelized cost and the global warming potential are
     the results of the end-to-end tests of the model.
     '''

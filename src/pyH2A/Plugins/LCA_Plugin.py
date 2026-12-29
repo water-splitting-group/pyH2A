@@ -8,10 +8,12 @@ from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.lca_utilities import (
     dense_column,
     load_matrices_from_folder,
+    load_products,
     atomic_savez,
     export_fingerprint,
     get_cache_paths,
     factorize,
+    sum_smallest_inputs,
 )
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 
@@ -665,6 +667,111 @@ class LCA_Plugin:
                 'Total': self.lca_results[impact_name],
                 'Table Group': impact_name,
             }
+
+    def calculate_input_contributions(self,
+                                      impact_name: str,
+                                      component_name: str) -> dict:
+        '''Calculate the contribution of each input of a component to an impact.
+
+        Parameters
+        ----------
+        impact_name : str
+            Name of the impact.
+        component_name : str
+            Name of the component, consisting of its table and row, e.g.
+            'LCA - Electrolysis - Electrolysis stacks (lifetime)'.
+
+        Returns
+        -------
+        contributions : dict
+            Contributions in the same structure as `lca_contributions`. The
+            largest inputs are listed individually, all others are summed.
+
+        Raises
+        ------
+        ValueError
+            If the impact or the component does not exist.
+
+        Notes
+        -----
+        The contribution of an input contains the impacts of its complete
+        supply chain. `Direct impacts` are caused by the elementary flows of the
+        production of the component itself.
+
+        In ecoinvent, the production of a component is often preceded by
+        "market" processes, whose main input is the same product. All processes
+        supplying the product of the component are therefore treated as one,
+        so that the inputs of the actual production are obtained.
+
+        The matrices are not part of the cached artifacts and are loaded for each
+        call. This method is therefore only called on demand and not for every
+        run of the model.
+
+        Examples
+        --------
+        For a battery made of cobalt and lithium, whose assembly causes no impacts:
+
+        >>> lca_plugin.calculate_input_contributions(
+        ...     'Global warming potential',
+        ...     'LCA - Smartphone Components - Battery',
+        ... )
+        {'Data': {'Cobalt': Quantity(3.0, 'kg[$CO_{2}$-Eq] / kg[smartphones]'),
+                  'Lithium': Quantity(3.0, 'kg[$CO_{2}$-Eq] / kg[smartphones]'),
+                  'Direct impacts': Quantity(0.0, 'kg[$CO_{2}$-Eq] / kg[smartphones]')},
+         'Total': Quantity(6.0, 'kg[$CO_{2}$-Eq] / kg[smartphones]'),
+         'Table Group': 'LCA - Smartphone Components - Battery'}
+        '''
+
+        # The product itself is listed first and has no entry in an LCA table.
+        available_components = self.component_names[1:]
+
+        if impact_name not in self.lca_contributions:
+            raise ValueError(f"'{impact_name}' is not an impact of the LCA, "
+                             f"available impacts: {list(self.lca_contributions)}.")
+
+        if component_name not in available_components:
+            raise ValueError(f"'{component_name}' is not an LCA component, "
+                             f"available components: {available_components}.")
+
+        impact_index, components, A, B, C = load_matrices_from_folder(self.matrix_folder)
+        product_uuids, product_names = load_products(self.matrix_folder)
+        impact = next(index for index in impact_index if index['impact_name'] == impact_name)
+
+        # Impacts per unit of process activity: only from the process itself, and
+        # including its supply chain.
+        direct_impacts = dense_column((C @ B).T, impact['index'])
+        total_impacts = np.asarray(factorize(A.T)(direct_impacts)).reshape(-1)
+
+        component_position = self.component_names.index(component_name)
+        component_process = components[component_position][0]
+        is_producer = product_uuids == product_uuids[component_process]
+        producers = np.flatnonzero(is_producer)
+        suppliers = np.flatnonzero(~is_producer)
+
+        # Activity of the producers which supplies the required amount of the component.
+        demand = np.zeros(len(producers))
+        demand[producers == component_process] = (-self.component_values[component_position]
+                                                  * self.factor)
+        activity = np.asarray(factorize(A[producers][:, producers])(demand)).reshape(-1)
+
+        input_impacts = -(A[suppliers][:, producers] @ activity) * total_impacts[suppliers]
+        impacts = {DIRECT_IMPACTS_NAME: direct_impacts[producers] @ activity}
+
+        # The same product can be supplied from several locations.
+        for position in np.flatnonzero(input_impacts):
+            name = product_names[suppliers[position]]
+            impacts[name] = impacts.get(name, 0.) + input_impacts[position]
+
+        data = {
+            name: self.create_impact_quantity(value, impact['impact_unit'])
+            for name, value in sum_smallest_inputs(impacts).items()
+        }
+
+        return {
+            'Data': data,
+            'Total': self.lca_contributions[impact_name]['Data'][component_name],
+            'Table Group': component_name,
+        }
 
     @property
     def scaling_vector(self):
