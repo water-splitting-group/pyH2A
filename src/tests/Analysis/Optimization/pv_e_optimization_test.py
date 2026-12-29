@@ -1,3 +1,7 @@
+from pathlib import Path
+
+import pytest
+
 from pyH2A.Analysis.Optimization_Analysis import Optimization_Analysis
 from pyH2A.run_pyH2A import pyH2A
 from pyH2A.Utilities.input_modification import convert_input_to_dictionary
@@ -114,6 +118,44 @@ def test_maximize():
         {'PV power': 3000.0, 'Result': 3.9157018114434665},
         tolerance = 1e-4,
     )
+
+
+def test_warnings(tmp_path: Path,
+                  capsys: pytest.CaptureFixture[str]) -> None:
+    '''A stopped optimization is reported, and unused inputs only once.'''
+
+    unused_warning = 'Warning: "Unused table > Entry > Value" has not been processed'
+    path_warning = 'Warning: "Utilities > Process Water > Path" is not used'
+    optimization_warning = 'Warning: The optimization did not complete successfully'
+    ground_truth = {unused_warning: 1, path_warning: 1, optimization_warning: 1}
+
+    original_text = Path(
+        'src/tests/Analysis/Optimization/PV_E_Cost_Optimization_Test.md',
+    ).read_text()
+    changed_text = original_text.replace(
+        'Output File | src/tests/Analysis/Optimization/Cost_Optimization_Output.txt',
+        'Maximum iterations | 1',
+    )
+    input_file = tmp_path / 'input.md'
+    input_file.write_text(f'''{changed_text}
+
+# Unused table
+
+Name | Value | Unit
+--- | --- | ---
+Entry | 2 | -
+
+# Utilities
+
+Name | Path
+--- | ---
+Process Water | 2
+''')
+
+    pyH2A(str(input_file), str(tmp_path))
+    output = capsys.readouterr().out
+
+    check_dicts({warning: output.count(warning) for warning in ground_truth}, ground_truth)
 
 
 if __name__ == '__main__':

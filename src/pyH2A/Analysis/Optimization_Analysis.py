@@ -2,6 +2,7 @@ import numpy as np
 from scipy.optimize import differential_evolution
 
 from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (
+    check_output_file,
     read_dependent_variable,
     process_parameters,
     save_results_tables,
@@ -208,6 +209,7 @@ class Optimization_Analysis:
         self.input_file = input_file
         self.inp = convert_input_to_dictionary(input_file)
         self.read_input(self.inp)
+        check_output_file('Optimization_Analysis', self.settings)
         self.perform_optimization()
 
         if 'Output File' in self.settings:
@@ -312,6 +314,12 @@ class Optimization_Analysis:
             f"Optimal {self.dependent_variable['Label']}: {optimal_result} "
             f"(base case: {base_case_result})"
         )
+
+        if not optimizer_result.success:
+            print(
+                'Warning: The optimization did not complete successfully, so that the result may '
+                f'not be the optimum: {optimizer_result.message}'
+            )
 
     def save_results(self, file_name):
         '''Save the results as Markdown tables.

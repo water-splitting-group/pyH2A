@@ -19,7 +19,8 @@ from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
 												reverse_parameter_to_string,
 												Inp_Wrapper)
 
-from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (format_parameter_value,
+from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (check_output_file,
+                                                                   format_parameter_value,
                                                                    select_non_reference_value,
                                                                    read_dependent_variable,
                                                                    process_parameters,
@@ -572,6 +573,7 @@ class Monte_Carlo_Analysis:
 		if 'Input File' in self.settings:
 			self.read_results(self.settings['Input File']['Value'])
 		else:
+			check_output_file('Monte_Carlo_Analysis', self.settings)
 			self.values = self.generate_random_values()
 
 			# Checked before the simulation, so that an invalid value range

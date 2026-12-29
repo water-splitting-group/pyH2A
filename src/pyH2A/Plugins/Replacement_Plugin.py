@@ -99,16 +99,14 @@ class Replacement_Plugin:
 				"<...>": {
 					"Frequency_Value": {
 						"type": {int, float,},
-						"bounds": (0, None),
-						"path": "Frequency_Path"
+						"bounds": (0, None)
 					},
 					"Frequency_Unit": {
 						"dimension": "time",
 					},
 					"Cost_Value": {
 						"type": {int, float,},
-						"bounds": (0, None),
-						"path": "Cost_Path"
+						"bounds": (0, None)
 					},		
 					"Cost_Unit": {
 						"dimension": "currency",

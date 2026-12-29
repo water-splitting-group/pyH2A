@@ -41,7 +41,6 @@ class Contribution_Analysis:
         result. The table has to contain exactly one row.
     Contribution_Analysis > [...] > Contributions unit : str
         Unit in which the contributions are reported (e.g. USD/kg[H2]).
-
     Contribution_Analysis > [...] > LCA component : str, optional
         Entry of an LCA table (top key > middle key format, e.g. LCA -
         Electrolysis > Electrolysis stacks (lifetime)). If it is
@@ -202,7 +201,8 @@ class Contribution_Analysis:
         Notes
         -----
         Contributions given as arrays (e.g. yearly costs) are summed over
-        all years.
+        all years. If all of them are single numbers, they are not
+        multiplied with the number of years.
 
         Examples
         --------

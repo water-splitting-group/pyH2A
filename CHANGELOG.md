@@ -32,6 +32,10 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - **Breaking:** The parameters of `Optimization_Analysis` are specified with the columns `Parameter path` and `Values` (previously `Bounds`), and `Direction` is required.
 - **Breaking:** `Cost_Contributions_Analysis` is now `Contribution_Analysis`, and `cost_breakdown_plot` is now `contribution_plot`. The path and unit of the contributions are declared in the `Contribution_Analysis` table with the columns `Path to contributions` and `Contributions unit`, which replace the arguments `plugin` and `plugin_property`. The table contains one row, so that each breakdown has its own input file.
 - `Output File` is optional in `Monte_Carlo_Analysis`.
+- Unprocessed inputs are reported per column instead of per row. A warning is also printed for path columns which are not used, since there is no value column with the matching name.
+- Analysis modules report unprocessed inputs only for the base case instead of for every evaluation of the model.
+- Analysis modules check that the folder of the `Output File` exists before the model is evaluated.
+- `Optimization_Analysis` prints a warning if the optimization did not complete successfully.
 - Parameter values which are specified in percent are shown as percentages in the sensitivity plot and the Monte Carlo parameter table. Factors are marked with an "x".
 - Monte Carlo plots are labelled with the name and unit of the dependent variable.
 

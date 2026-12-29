@@ -1,4 +1,6 @@
 
+from __future__ import annotations
+
 import re
 import numpy as np
 import numbers
@@ -93,6 +95,37 @@ def get_path_key(bottom_key):
         return bottom_key[:-len(VALUE_SUFFIX)] + PATH_SUFFIX
     else:
         return None
+
+def find_unused_path_columns(row: dict) -> list[str]:
+    '''Find path columns of a row whose multiplier is not applied to any value.
+
+    Parameters
+    ----------
+    row : dict
+        Row of the input file.
+
+    Returns
+    -------
+    unused_path_columns : list of str
+        Path columns which contain an entry, but have no value column with
+        the matching name (see `get_path_key()`).
+
+    Examples
+    --------
+    >>> find_unused_path_columns({'Usage_Value': 2, 'Path': '{Table > Row > Value, -}'})
+    ['Path']
+    '''
+
+    used_path_columns = {get_path_key(key) for key in row}
+    unused_path_columns = []
+
+    for key, entry in row.items():
+        is_path_column = key == PATH_KEY_INPUT or key.endswith(PATH_SUFFIX)
+
+        if is_path_column and key not in used_path_columns and entry not in EMPTY_CELL_PLACEHOLDER:
+            unused_path_columns.append(key)
+
+    return unused_path_columns
 
 def identify_bottom_keys(row_dict,
                          return_paths=False,

@@ -1,8 +1,12 @@
 import copy
+from pathlib import Path
 
 import numpy as np
 import pytest
 
+from pyH2A.Analysis.Monte_Carlo_Analysis import Monte_Carlo_Analysis
+from pyH2A.Analysis.Optimization_Analysis import Optimization_Analysis
+from pyH2A.Analysis.Sensitivity_Analysis import Sensitivity_Analysis
 from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (
     process_parameters,
     read_dependent_variable,
@@ -124,3 +128,27 @@ def test_read_dependent_variable_invalid_target_range() -> None:
 
     with pytest.raises(ValueError, match = 'Target range'):
         read_dependent_variable(dependent_variable, keys = keys)
+
+
+@pytest.mark.parametrize(
+    'module, input_file',
+    [
+        (Monte_Carlo_Analysis, 'Monte_Carlo/PV_E_Monte_Carlo_Test.md'),
+        (Optimization_Analysis, 'Optimization/PV_E_Cost_Optimization_Test.md'),
+        (Sensitivity_Analysis, 'Sensitivity_Analysis/PV_E_Cost_Sensitivity_Test.md'),
+    ],
+    ids = ['monte_carlo', 'optimization', 'sensitivity'],
+)
+def test_missing_output_folder(module: type,
+                               input_file: str,
+                               tmp_path: Path) -> None:
+    '''A missing output folder is reported before the model is evaluated.'''
+
+    original_text = Path('src/tests/Analysis', input_file).read_text()
+    changed_file = tmp_path / 'input.md'
+    changed_file.write_text(
+        original_text.replace('Output File | src/tests/', 'Output File | missing_folder/')
+    )
+
+    with pytest.raises(FileNotFoundError, match = 'Output File > Value'):
+        module(str(changed_file))

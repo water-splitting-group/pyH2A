@@ -167,16 +167,14 @@ class Variable_Operating_Cost_Plugin:
 				"<...>": {
 					"Cost_Value": {
 						"type": {int, float, str, np.ndarray},
-						"bounds": (0, None),
-						"path": "Cost_Path"
+						"bounds": (0, None)
 					},
 					"Cost_Unit": {
 						"dimension": "currency" # we omit the basis on purpose, at it is transparent, and will simplify with the basis per functional unit; the ratio is precisely what the conversion factor is there for
 					},			
 					"Usage_Value": {
 						"type": {int, float},
-						"bounds": (0, None), 
-						"path": "Usage_Path"
+						"bounds": (0, None)
 					},
 					"Usage_Unit": {
 						"dimension": f"1/{self.functional_unit.dimension}" # basis per functional unit of product
