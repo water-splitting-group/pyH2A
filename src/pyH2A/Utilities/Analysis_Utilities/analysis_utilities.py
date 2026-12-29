@@ -58,6 +58,8 @@ def read_dependent_variable(dependent_variable_inp : dict,
     ------
     KeyError
         If one of `keys` is missing in the row.
+    ValueError
+        If the target range does not consist of two values.
 
     Examples
     --------
@@ -94,6 +96,13 @@ def read_dependent_variable(dependent_variable_inp : dict,
     if 'Target range' in keys:
         target_range = parse_parameter_to_array(dependent_variable['Target range'],
                                                 delimiter = ';')
+
+        if len(target_range) != 2:
+            raise ValueError(
+                f"'Dependent variable > {name} > Target range' has to contain two values, "
+                f"but is '{dependent_variable['Target range']}'."
+            )
+
         dependent_variable_dict['Target range'] = target_range
 
     return dependent_variable_dict
@@ -133,7 +142,8 @@ def process_parameters(parameters_inp : dict,
         If one of `keys` is missing in the rows.
     ValueError
         If an entry of a value range is neither a number nor a permitted
-        reference to the base value.
+        reference to the base value, or if a value range does not consist
+        of two different values.
 
     Notes
     -----
@@ -194,6 +204,13 @@ def process_parameters(parameters_inp : dict,
                                                 dictionary = base_inp,
                                                 special_values = special_values)
         values_range = values_range[np.argsort(values_range)]
+
+        if len(values_range) != 2 or values_range[0] == values_range[1]:
+            raise ValueError(
+                f"'Values' of parameter '{key}' has to contain two different values, "
+                f"but '{parameters_inp[key]['Values']}' corresponds to {values_range}."
+            )
+
         limit = select_non_reference_value(reference, values_range)
     
         parameters[key] = {'Parameter': path, 

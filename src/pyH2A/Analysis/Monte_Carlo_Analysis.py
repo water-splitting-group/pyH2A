@@ -1,6 +1,5 @@
 import os
 import concurrent.futures 
-import copy
 from datetime import datetime
 from timeit import default_timer as timer
 import numpy as np
@@ -9,7 +8,6 @@ from scipy.spatial import distance as scipy_distance
 from scipy.stats import norm as normal_distribution
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
-from matplotlib.transforms import Bbox
 
 from pyH2A import __version__
 from pyH2A.Analysis.Optimization_Analysis import Optimization_Analysis
@@ -18,8 +16,6 @@ from pyH2A.Utilities.IO import input_resolver_function
 
 from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
                                                 deep_get,
-												get_by_path, 
-												set_by_path, 
 												reverse_parameter_to_string,
 												Inp_Wrapper)
 
@@ -33,7 +29,6 @@ from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (format_parame
 
 
 from pyH2A.Utilities.output_utilities import (make_bold, 
-                                              format_scientific, 
 											  insert_image, 
 											  Figure_Lean)
 
@@ -495,6 +490,7 @@ class Monte_Carlo_Analysis:
 					},
 					'Type': {
 						'type': {str},
+						'options': {'value', 'factor'},
 					},
 					'Values': {
 						'type': {str},
@@ -577,6 +573,10 @@ class Monte_Carlo_Analysis:
 			self.read_results(self.settings['Input File']['Value'])
 		else:
 			self.values = self.generate_random_values()
+
+			# Checked before the simulation, so that an invalid value range
+			# does not cause an error after a long run.
+			self.check_parameter_integrity(self.values)
 			self.perform_full_monte_carlo(inp)
 
 			if 'Output File' in self.settings:
@@ -1428,7 +1428,8 @@ It is excluded from the results (PV efficiency: 0.3).
 		reduction_factor : int, optional
 			Determines window size for Savitzky-Golay filter (number of
 			samples divided by `reduction_factor`, at least `poly_order`
-			+ 1).
+			+ 1). With fewer samples than the window size, the response
+			is not smoothed.
 		poly_order : int, optional
 			Order of polynomial for Savitzky-Golay filter
 		log_normalize : bool, optional
@@ -1463,7 +1464,10 @@ It is excluded from the results (PV efficiency: 0.3).
 		results_distances = np.c_[self.results, distances]
 		self.results_distances_sorted = results_distances[np.argsort(results_distances[:,-1])]
 
-		smoothed = savgol_filter(self.results_distances_sorted[:,-2], window_length, poly_order)
+		smoothed = self.results_distances_sorted[:,-2]
+
+		if len(smoothed) >= window_length:
+			smoothed = savgol_filter(smoothed, window_length, poly_order)
 	
 		self.distances_response_savgol = np.c_[self.results_distances_sorted[:,-1], smoothed]
 
@@ -1570,7 +1574,7 @@ It is excluded from the results (PV efficiency: 0.3).
 
 		contour_fill = ax.contourf(*target_region['Grid Values'],
 							        target_region['Dependent Variable 2D'],
-							        levels = [0., 
+							        levels = [-np.inf, 
 							                  max(self.target_range)], 
 							        		  alpha = 0.1, 
 											  colors = [cm(0.0)])

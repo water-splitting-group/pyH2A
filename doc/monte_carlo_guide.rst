@@ -170,6 +170,8 @@ sample. This only requires the regular tables of both analyses in one input file
   the mean, minimum, maximum and total number of model evaluations of the optimizations of all
   samples.
 - A parameter cannot be varied and optimized at the same time.
+- Reproducible results require a ``Random seed`` in both ``Monte_Carlo_Analysis`` and
+  ``Optimization_Analysis``.
 - Since the input file contains an ``Optimization_Analysis`` table, the base case is optimized as well
   (see :doc:`analysis/Optimization_Analysis`).
 - Each optimization requires many model evaluations (with the default settings, about 1000 for three
@@ -233,7 +235,7 @@ Target range and development distance
 =====================================
 
 After the simulation (or after reading the results), the samples whose dependent variable is
-within the target range (bounds included) are selected (``target_price_data`` attribute).
+within the target range (bounds included) are selected (``target_range_data`` attribute).
 
 For each of these samples, the *development distance* is calculated
 (:func:`~pyH2A.Analysis.Monte_Carlo_Analysis.calculate_distance`): each parameter is normalized
@@ -258,15 +260,11 @@ Python dictionary (``save``, ``show``, ``pdf``, ``dpi`` etc. are passed to
 
 	Name | Method Name | Arguments
 	--- | --- | ---
-	Complete histogram | plot_complete_histogram | {'save': True}
 	Colored scatter | plot_colored_scatter | {'save': True, 'grid_points': 15}
 	Colored scatter 3D | plot_colored_scatter_3D | {'save': True}
 	Distance histogram | plot_distance_histogram | {'save': True}
-	Distance cost relationship | plot_distance_cost_relationship | {'save': True}
-	Target parameters by distance | plot_target_parameters_by_distance | {'save': True}
+	Distance response relationship | plot_distance_response_relationship | {'save': True}
 
-- :meth:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_complete_histogram`:
-  distribution of the dependent variable for all samples.
 - :meth:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_colored_scatter`:
   samples within the target range (first parameter on the x axis, second on the y axis, third as
   color). The shaded region shows where the dependent variable is below the upper bound of the
@@ -277,12 +275,9 @@ Python dictionary (``save``, ``show``, ``pdf``, ``dpi`` etc. are passed to
 - :meth:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_histogram`:
   histogram of the development distances of the samples within the target range, with a fitted
   normal distribution and a table of the parameters (base and limit values).
-- :meth:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_cost_relationship`:
+- :meth:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_distance_response_relationship`:
   dependent variable of all samples against their development distance, with the smoothed trend and
   the target range.
-- :meth:`~pyH2A.Analysis.Monte_Carlo_Analysis.Monte_Carlo_Analysis.plot_target_parameters_by_distance`:
-  normalized parameter values (0: base, 1: limit) of the samples within the target range against
-  their development distance.
 
 Axis labels and titles use the name and unit of the dependent variable.
 
@@ -297,7 +292,7 @@ Accessing results in Python
 	monte_carlo = result.meta_modules['Monte_Carlo_Analysis']['Module']
 
 	monte_carlo.results              # parameter values and dependent variable of each sample
-	monte_carlo.target_price_data    # samples within the target range
+	monte_carlo.target_range_data    # samples within the target range
 	monte_carlo.distances            # their development distances
 	monte_carlo.parameters           # parameter information (path, value range, reference, limit, column)
 

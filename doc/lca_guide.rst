@@ -152,7 +152,7 @@ Column meanings:
 - **Name** — free label; used as the row key in the parsed dictionary. Not matched against the matrix.
 - **Value** — exchange amount. Can be a number or a path reference wrapped in braces with an explicit
   unit, e.g. ``{Top > Middle > Value, unit}``. The braces are required — a bare ``Top > Middle > Value``
-  path raises a ``ValueError`` from the path parser. Multiple bracketed paths separated by ``;`` are
+  path raises a ``ValueError`` from the path parser. Multiple bracketed paths separated by ``*`` are
   multiplied together.
 - **Unit** — required, and actually enforced. The resolved ``Value`` is converted through
   :class:`~pyH2A.Utilities.Unit_Handler.quantity.Quantity` into the flow unit recorded for that UUID in
