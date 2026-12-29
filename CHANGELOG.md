@@ -12,6 +12,8 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - Monte Carlo analysis guide in the documentation.
 - `Sensitivity_Analysis`: the dependent variable is read from the `Dependent variable` table, and an optional `Output File` saves the results.
 - `Optimization_Analysis`: minimizes or maximizes any dependent variable, saves its results in an optional `Output File`, and has the optional settings `Population size`, `Maximum iterations` and `Random seed`.
+- `Contribution_Analysis`: a single LCA component (optional column `LCA component`, e.g. `LCA - Electrolysis > Electrolysis stacks (lifetime)`) can be broken down into the inputs of its production.
+- `Contribution_Analysis`: life cycle impacts can be broken down into the contributions of the individual LCA components. `LCA_Plugin` stores them under `Dependent Variables > <impact name> > Contributions`.
 
 ### Changed
 
@@ -28,6 +30,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - **Breaking:** The reference of analysis parameters of type `factor` is a factor of 1. `Base` and `Reference` are rejected for them.
 - **Breaking:** The parameters of `Sensitivity_Analysis` are specified in a `Parameters - Sensitivity_Analysis` table with the columns `Parameter path`, `Type` and `Values`. The display name is the row name instead of a `Name` column.
 - **Breaking:** The parameters of `Optimization_Analysis` are specified with the columns `Parameter path` and `Values` (previously `Bounds`), and `Direction` is required.
+- **Breaking:** `Cost_Contributions_Analysis` is now `Contribution_Analysis`, and `cost_breakdown_plot` is now `contribution_plot`. The path and unit of the contributions are declared in the `Contribution_Analysis` table with the columns `Path to contributions` and `Contributions unit`, which replace the arguments `plugin` and `plugin_property`. The table contains one row, so that each breakdown has its own input file.
 - `Output File` is optional in `Monte_Carlo_Analysis`.
 - Parameter values which are specified in percent are shown as percentages in the sensitivity plot and the Monte Carlo parameter table. Factors are marked with an "x".
 - Monte Carlo plots are labelled with the name and unit of the dependent variable.
@@ -35,6 +38,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 ### Fixed
 
 - `Sensitivity_Analysis` and `Optimization_Analysis` work with the current model structure again.
+- `Contribution_Analysis` (previously `Cost_Contributions_Analysis`) works with the current model structure again.
 - `Monte_Carlo_Analysis` saves and reads results, evaluates the target range and creates its plots again.
 - The Monte Carlo target range includes exactly the samples within its bounds, and an error is raised if there are none.
 - Monte Carlo analyses with few samples no longer fail when the results are smoothed.
@@ -42,6 +46,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - `Monte_Carlo_Analysis` checks the value ranges before the simulation instead of afterwards.
 - The target region in `plot_colored_scatter` includes negative values of the dependent variable.
 - The `Dependent variable` table no longer causes a warning about unprocessed values.
+- `Discounted_Cash_Flow_Plugin` no longer warns about a non-zero NPV because of rounding errors in large plants. The limit is now relative to the revenue.
 
 ### Removed
 
