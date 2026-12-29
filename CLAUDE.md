@@ -242,6 +242,7 @@ if __name__ == '__main__':
 ## Pull requests
 
 - Branch from `master` and keep each pull request to one topic. Titles are concise and imperative.
+- **Give every branch a human-readable name that says what is being worked on**, with a prefix for the type of change: `feat/`, `fix/`, `refactor/`, `doc/`, `test/` or `chore/`. For example, `fix/npv-warning-limit`, not `claude/project-thread-zc76cl` or `fix/issue_108`. This also applies to branches created by AI agents.
 - Fill in `.github/pull_request_template.md`. State what changed, why, and how it was tested.
 
 ## Keeping this file current
