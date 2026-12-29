@@ -75,3 +75,24 @@ def test_bool_is_not_numerical():
 
     with pytest.raises(ValueError):
         process_input(dictionary, 'Target', 'Row', 'Value')
+
+def test_unit_of_path_to_dictionary() -> None:
+    '''The unit of a path applies to all quantities in a dictionary, which is not modified itself.'''
+
+    contributions = {
+        'Data': {'PV': Quantity(2, 'kW'), 'Battery': Quantity(np.array([1., 3.]), 'kW')},
+        'Table Group': 'Power',
+    }
+    dictionary = {
+        'Target': {'Row': {'Value': contributions}},
+        'Reader': {'Row': {'Value': '{Target > Row > Value, W}'}},
+    }
+    ground_truth = {
+        'Data': {'PV': 2000., 'Battery': np.array([1000., 3000.])},
+        'Table Group': 'Power',
+    }
+
+    converted = process_input(dictionary, 'Reader', 'Row', 'Value')
+
+    check_dicts(converted, ground_truth)
+    assert dictionary['Target']['Row']['Value']['Data']['PV'].unit['kW'] == 2

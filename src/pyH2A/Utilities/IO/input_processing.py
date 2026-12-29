@@ -1,3 +1,4 @@
+from __future__ import annotations
 
 import re
 import numpy as np
@@ -198,6 +199,49 @@ def create_quantity_from_user_input_and_insert(dictionary, parsed_path):
 
 	return quantity
 
+def convert_nested_quantities(value: dict | Quantity | str,
+                              unit: str) -> dict | float | np.ndarray | str:
+    '''Convert all `Quantity` objects in a nested dictionary to one unit.
+
+    Parameters
+    ----------
+    value : dict, Quantity or str
+        Nested dictionary or one of its entries.
+    unit : str
+        Unit to which the quantities are converted.
+
+    Returns
+    -------
+    converted_value : dict, float, ndarray or str
+        Copy of `value` with numerical values in the requested unit.
+        Strings are kept as they are.
+
+    Raises
+    ------
+    TypeError
+        If the dictionary contains a value without a unit.
+
+    Examples
+    --------
+    >>> convert_nested_quantities(
+    ...     {'Data': {'PV': Quantity(2, 'kg')}, 'Table Group': 'Mass'},
+    ...     'g',
+    ... )
+    {'Data': {'PV': 2000.0}, 'Table Group': 'Mass'}
+    '''
+
+    if isinstance(value, dict):
+        return {key: convert_nested_quantities(entry, unit) for key, entry in value.items()}
+
+    if isinstance(value, Quantity):
+        return value.unit[unit]
+
+    if isinstance(value, str):
+        return value
+
+    raise TypeError(f"Expected a dict, Quantity or str for conversion to '{unit}', "
+                    f"but got '{value}' (type: {type(value)}).")
+
 def process_path(dictionary, 
                  path, 
                  top_key, 
@@ -210,6 +254,9 @@ def process_path(dictionary,
 
     If the value at the path location is not a Quantity object but numerical, process_input is called and a Quantity 
     object is created (which replaces the numerical value at the path location).
+
+    If the value at the path location is a dictionary and a unit other than "-" is requested, all Quantity objects
+    in the dictionary are returned in this unit (e.g. "{Direct Capital Cost > Contributions > Value, USD}").
 
     If the value at the path location is not numerical, it is simply returned.
     
@@ -228,6 +275,10 @@ def process_path(dictionary,
                                 parsed_path[0], 
                                 parsed_path[1], 
                                 parsed_path[2],)
+
+    # If a unit is specified for a dict, all quantities in it are converted to this unit
+    if isinstance(target_value, dict) and unit != '-':
+        return convert_nested_quantities(target_value, unit)
 
     # If retrieved target value is dict or str, it is returned as is (after checking that 
     # in its path it was correctly specified as dimensionless (unit "-")

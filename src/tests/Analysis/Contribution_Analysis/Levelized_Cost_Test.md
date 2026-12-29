@@ -7,9 +7,9 @@ Default TEA + LCA | pyH2A.Config~Defaults_TEA_LCA.md
 
 # Contribution_Analysis
 
-Name | Path to contributions | Contributions unit
---- | --- | ---
-Levelized cost | Dependent Variables > Levelized cost contributions > Value | USD/kg[H2]
+Name | Path to contributions
+--- | ---
+Levelized cost | {Dependent Variables > Levelized cost contributions > Value, USD/kg[H2]}
 
 # Methods - Contribution_Analysis
 

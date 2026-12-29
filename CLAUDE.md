@@ -176,6 +176,9 @@ pyH2A deliberately differs from PEP 8 in these points. Do not "correct" them:
 - `dcf.inp` is how plugins exchange information. It is addressed as `inp[top_key][middle_key][bottom_key]`, meaning table, row and column of the input file.
 - Physical values are `Quantity` objects. Create them with a unit, `Quantity(5, 'kg/day')`, and read them in the unit the calculation needs, `value.unit['kg/s']`. Never convert units by hand.
 - `Quantity` has no `__eq__` or `__hash__`. Compare values in an explicit unit, and pass plain numbers to `@lru_cache` functions.
+- **Input files contain two kinds of paths:**
+  - `{Table > Row > Column, unit}`, in curly braces and with a unit, **reads a value** from another location. The standard input processing (`input_resolver_function`) resolves it and converts the unit. This is the normal case. Do not resolve such paths by hand or add a separate column for the unit.
+  - `Table > Row > Column`, without braces and unit, **points to a location whose value is changed**. Only analysis modules use it, for example in the `Parameter path` column.
 - The functional unit is configurable. Use `dcf.functional_unit` instead of assuming kg of hydrogen in general-purpose code.
 
 ### Plugins

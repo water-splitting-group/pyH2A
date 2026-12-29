@@ -7,9 +7,9 @@ Default TEA + LCA | pyH2A.Config~Defaults_TEA_LCA.md
 
 # Contribution_Analysis
 
-Name | Path to contributions | Contributions unit
---- | --- | ---
-Direct capital costs | Direct Capital Cost > Contributions > Value | USD
+Name | Path to contributions
+--- | ---
+Direct capital costs | {Direct Capital Cost > Contributions > Value, USD}
 
 # Methods - Contribution_Analysis
 
