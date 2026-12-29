@@ -590,14 +590,14 @@ def sum_all_tables_quantity(dictionary,
 		Flag to control if information on action of ``insert()`` is printed.
 	return_contributions : bool, optional
 		Flag to control if a dictionary with contributions breakdown (for use 
-		in cost ``Cost_Contributions_Analysis`` module) is returned and inserted in class_object.inp at 
+		in ``Contribution_Analysis`` module) is returned and inserted in class_object.inp at 
 		table_group > middle_key_contributions_insertion > bottom_key_insertion.
 
 	Notes
 	-----
 	The contributions of each table in table_group are stored in `contributions` dictionary, 
 	which is returned if `return_contributions` is set to True. Dictionary is structured so 
-	that it can be provided to "Cost_Contributions_Analysis" class to generate a cost breakdown plot.
+	that it can be provided to the "Contribution_Analysis" class to generate a contribution plot.
 	'''
 
 	total = 0.

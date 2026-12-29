@@ -64,6 +64,21 @@ INSERTED_VALUE_KEY = 'inserted_value'
 # so that units of paths can contain it (e.g. "{Table > Entry > Bottom Key, kW*h}")
 CELL_DELIMITER_OUTSIDE_BRACES = re.compile(re.escape(CELL_DELIMITER) + r'(?![^{]*\})')
 
+### Discounted cash flow ###
+
+# Largest deviation of the cash flow NPV from zero which is attributed to
+# rounding errors, as a fraction of the revenue NPV
+NPV_TOLERANCE = 1e-9
+
+### Life cycle assessment ###
+
+# Name of the contribution of the foreground process itself to the life cycle impacts
+DIRECT_IMPACTS_NAME = 'Direct impacts'
+
+# Number of inputs of an LCA component which are listed individually, all others are summed
+LISTED_INPUTS_NUMBER = 10
+OTHER_INPUTS_NAME = 'Other inputs'
+
 ### Analysis modules ###
 
 # Entries of a value range which refer to the base value of a parameter
@@ -77,6 +92,9 @@ MAXIMUM_RANDOM_SEED = 2**63
 
 # Entries of a value range which contain this sign are shown as percentages in plots
 PERCENT_SIGN = '%'
+
+# Contributions below this fraction of the largest one are rounding errors and shown as 0
+NEGLIGIBLE_CONTRIBUTION = 1e-10
 
 # Factors by which the dependent variable is multiplied, since the optimizer always minimizes
 OPTIMIZATION_SIGNS = {'minimize': 1, 'maximize': -1}

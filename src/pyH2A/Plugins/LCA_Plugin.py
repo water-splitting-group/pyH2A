@@ -1,14 +1,19 @@
+from __future__ import annotations
+
 import numpy as np
 
 from pyH2A.Config.OpenLCA_config import openLCA_to_pyH2A_unit
+from pyH2A.Utilities.constants import DIRECT_IMPACTS_NAME
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.lca_utilities import (
     dense_column,
     load_matrices_from_folder,
+    load_products,
     atomic_savez,
     export_fingerprint,
     get_cache_paths,
     factorize,
+    sum_smallest_inputs,
 )
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 
@@ -55,10 +60,16 @@ class LCA_Plugin:
         always exactly one unit of it, regardless of the magnitude reported by
         openLCA), as a composite unit of
         ``<impact unit> / <functional unit>``. Computed by :meth:`perform_lca`.
+    Dependent Variables > <impact name> > Contributions : dict
+        Contribution of each LCA component to the impact, in the structure used
+        by :class:`~pyH2A.Analysis.Contribution_Analysis.Contribution_Analysis`.
+        Computed by :meth:`calculate_contributions`.
     ['LCA_Plugin'].lca_results : dict
         The same results as a single dictionary keyed by impact name, accessible
         directly off the plugin instance via
         ``dcf.plugs['LCA_Plugin']``.
+    ['LCA_Plugin'].lca_contributions : dict
+        The contributions as a single dictionary keyed by impact name.
     self.matrix_folder : str
         Path to the openLCA matrix export folder.
     self.component_values : numpy.ndarray
@@ -181,8 +192,14 @@ class LCA_Plugin:
                         'type': {int, float,},
                         'dimension': "flexible",
                     },
+                    'Contributions': {
+                        'inserted_value': 'lca_contributions',
+                        'type': {dict,},
+                        'dimension': "flexible",
+                    },
                     'optional': False,
-                    'description': "Life-cycle impact assessment results, with the middle key being the impact name"
+                    'description': "Life-cycle impact assessment results and the contribution of each "
+                                   "component to them, with the middle key being the impact name"
                 }
             }
         }
@@ -202,6 +219,7 @@ class LCA_Plugin:
         self.initialize_all_artifacts()
         self.apply_component_updates()
         self.perform_lca()
+        self.calculate_contributions()
 
         output_inserter_function(self.output_dict, self, dcf, 'LCA_Plugin')
 
@@ -387,7 +405,8 @@ class LCA_Plugin:
         itself). Each component is then matched to its position in the cached
         first technosphere column by UUID. The sign of each value is
         preserved from the original column. The result is stored on
-        ``self.component_values`` for use in :meth:`perform_lca`.
+        ``self.component_values`` for use in :meth:`perform_lca`, and the names
+        of the components on ``self.component_names`` in the same order.
 
         Raises
         ------
@@ -429,12 +448,13 @@ class LCA_Plugin:
 
         # Initialize uuid_to_quantity with the product's UUID and total output at gate
         uuid_to_quantity = {uuid_of_product: self.total_output}
+        uuid_to_name = {uuid_of_product: DIRECT_IMPACTS_NAME}
 
         # Find all tables in the input dictionary whose name contains "LCA" and extract their component data.
         lca_table_names = [table_name for table_name in self.input_dict_resolved if 'LCA' in table_name]
 
         for lca_table_name in lca_table_names:
-            for component_data in self.input_dict_resolved[lca_table_name].values():
+            for row_name, component_data in self.input_dict_resolved[lca_table_name].items():
                 value_quantity = component_data['Value']
                 scalar_quantity = Quantity(float(np.sum(value_quantity.base_value)), value_quantity.base_unit)
 
@@ -449,12 +469,15 @@ class LCA_Plugin:
                         "amount, rather than spread over several rows.")
 
                 uuid_to_quantity[component_data['UUID']] = scalar_quantity
+                # The table name is included, since rows of different tables can share a name.
+                uuid_to_name[component_data['UUID']] = f'{lca_table_name} - {row_name}'
 
         # Check that every UUID in the cached A0 column has a corresponding entry in the input tables
         # and that no additional UUIDs are present in the input tables that are not in the cached A0 column.
         if len(A0_uuids) != len(uuid_to_quantity) or set(A0_uuids) != set(uuid_to_quantity):
             raise ValueError("Mismatch between A0 column UUIDs and input LCA component UUIDs.")
 
+        self.component_names = [uuid_to_name[str(uuid)] for uuid in A0_uuids]
         self.component_values = np.zeros_like(A0_values)
 
         # Populate self.component_values with the resolved values
@@ -558,35 +581,197 @@ class LCA_Plugin:
         # covers both the technosphere and the direct exchanges. See the Notes below.
         h = cache['h_base'] - (cache['h_basis'] @ self.delta) * self.factor
 
-        # Retrieving unit of product flow in OpenLCA matrix
-        product_flow_unit = openLCA_to_pyH2A_unit(cache['A0_column'][2][0])
+        self.lca_results = {
+            index['impact_name']: self.create_impact_quantity(h[index['index']], index['impact_unit'])
+            for index in cache['impact_index']
+        }
 
-        self.lca_results = {}
+    def create_impact_quantity(self,
+                               value: float,
+                               openLCA_impact_unit: str) -> Quantity:
+        '''Convert an impact per reference flow unit to one per functional unit.
 
-        # Iterating over each impact index to create the corresponding Quantity
+        Parameters
+        ----------
+        value : float
+            Impact per unit of the reference flow of the export.
+        openLCA_impact_unit : str
+            Unit of the impact in the export.
+
+        Returns
+        -------
+        impact : Quantity
+            Impact per functional unit, including the references of both units.
+
+        Examples
+        --------
+        With a reference flow in kg and the functional unit 'ton[H2]':
+
+        >>> lca_plugin.create_impact_quantity(2.0, 'kg CO2-Eq')
+        Quantity(2000.0, 'kg[$CO_{2}$-Eq] / ton[H2]')
+        '''
+
+        product_flow_unit = openLCA_to_pyH2A_unit(LCA_Plugin._cache['A0_column'][2][0])
+        impact_unit, impact_reference = openLCA_to_pyH2A_unit(openLCA_impact_unit, return_reference = True)
+
+        product_flow_impact_unit = f'{impact_unit} / {product_flow_unit}'
+        functional_unit_impact_unit = f'{impact_unit} / {self.functional_unit.unit_no_reference}'
+        full_reference = [impact_reference, *self.functional_unit.reference]
+
+        impact = Quantity(value, product_flow_impact_unit, reference = full_reference)
+
+        # Restated so that results are printed in the declared functional unit.
+        return Quantity(
+            impact.unit[functional_unit_impact_unit],
+            functional_unit_impact_unit,
+            reference = full_reference,
+        )
+
+    def calculate_contributions(self) -> None:
+        '''Calculate the contribution of each component to each impact.
+
+        Notes
+        -----
+        The contribution of a component contains the impacts of its complete
+        supply chain. `Direct impacts` are caused by the elementary flows of the
+        foreground process itself. If the system consumes its own product, they
+        also contain the impacts of producing that amount.
+
+        ``h_basis @ A0_values`` is zero: the basis columns weighted with the
+        original technosphere column give the foreground process alone, whose
+        elementary flows are subtracted in column 0 of ``h_basis``. The impacts
+        from :meth:`perform_lca` are therefore
+        ``h = h_base - (h_basis @ component_values) * factor``, which is a sum
+        over the components. ``h_base`` belongs to the product, as it cancels
+        against the product's own term.
+
+        Stores the results on ``self.lca_contributions``, keyed by impact name.
+        '''
+
+        cache = LCA_Plugin._cache
+
+        component_impacts = -cache['h_basis'] * self.component_values * self.factor
+        component_impacts[:, 0] += cache['h_base']
+
+        self.lca_contributions = {}
+
         for index in cache['impact_index']:
-            impact_unit, impact_reference = openLCA_to_pyH2A_unit(index['impact_unit'], return_reference = True)
+            impact_name = index['impact_name']
+            data = {
+                component_name: self.create_impact_quantity(impact, index['impact_unit'])
+                for component_name, impact in zip(self.component_names, component_impacts[index['index']])
+            }
 
-            # Two different units: OpenLCA internal product flow unit and pyH2A functional unit 
-            # and full reference based on functional unit reference
-            product_flow_impact_unit = f"{impact_unit} / {product_flow_unit}"
-            functional_unit_impact_unit = f"{impact_unit} / {self.functional_unit.unit_no_reference}"
-            full_reference = [impact_reference, *self.functional_unit.reference]
+            self.lca_contributions[impact_name] = {
+                'Data': data,
+                'Total': self.lca_results[impact_name],
+                'Table Group': impact_name,
+            }
 
-            # Creating quantity initially in OpenLCA internal product flow unit 
-            # (as this is the unit in which the LCIA results are computed)
-            impact_quantity = Quantity(h[index['index']],
-                                       product_flow_impact_unit,
-                                       reference = full_reference)
-            
-            # Then converting it to pyH2A functional unit (with full reference) for output
-            # (this only so that the printed results are in the same units as the functional unit, for easier comparison)
-            impact_quantity_functional_unit = Quantity(impact_quantity.unit[functional_unit_impact_unit],
-                                                       functional_unit_impact_unit,
-                                                       reference = full_reference)
+    def calculate_input_contributions(self,
+                                      impact_name: str,
+                                      component_name: str) -> dict:
+        '''Calculate the contribution of each input of a component to an impact.
 
-            # Storing the impact quantity in the output dictionary, keyed by impact name
-            self.lca_results[index['impact_name']] = impact_quantity_functional_unit
+        Parameters
+        ----------
+        impact_name : str
+            Name of the impact.
+        component_name : str
+            Name of the component, consisting of its table and row, e.g.
+            'LCA - Electrolysis - Electrolysis stacks (lifetime)'.
+
+        Returns
+        -------
+        contributions : dict
+            Contributions in the same structure as `lca_contributions`. The
+            largest inputs are listed individually, all others are summed.
+
+        Raises
+        ------
+        ValueError
+            If the impact or the component does not exist.
+
+        Notes
+        -----
+        The contribution of an input contains the impacts of its complete
+        supply chain. `Direct impacts` are caused by the elementary flows of the
+        production of the component itself.
+
+        In ecoinvent, the production of a component is often preceded by
+        "market" processes, whose main input is the same product. All processes
+        supplying the product of the component are therefore treated as one,
+        so that the inputs of the actual production are obtained.
+
+        The matrices are not part of the cached artifacts and are loaded for each
+        call. This method is therefore only called on demand and not for every
+        run of the model.
+
+        Examples
+        --------
+        For a battery made of cobalt and lithium, whose assembly causes no impacts:
+
+        >>> lca_plugin.calculate_input_contributions(
+        ...     'Global warming potential',
+        ...     'LCA - Smartphone Components - Battery',
+        ... )
+        {'Data': {'Cobalt': Quantity(3.0, 'kg[$CO_{2}$-Eq] / kg[smartphones]'),
+                  'Lithium': Quantity(3.0, 'kg[$CO_{2}$-Eq] / kg[smartphones]'),
+                  'Direct impacts': Quantity(0.0, 'kg[$CO_{2}$-Eq] / kg[smartphones]')},
+         'Total': Quantity(6.0, 'kg[$CO_{2}$-Eq] / kg[smartphones]'),
+         'Table Group': 'LCA - Smartphone Components - Battery'}
+        '''
+
+        # The product itself is listed first and has no entry in an LCA table.
+        available_components = self.component_names[1:]
+
+        if impact_name not in self.lca_contributions:
+            raise ValueError(f"'{impact_name}' is not an impact of the LCA, "
+                             f"available impacts: {list(self.lca_contributions)}.")
+
+        if component_name not in available_components:
+            raise ValueError(f"'{component_name}' is not an LCA component, "
+                             f"available components: {available_components}.")
+
+        impact_index, components, A, B, C = load_matrices_from_folder(self.matrix_folder)
+        product_uuids, product_names = load_products(self.matrix_folder)
+        impact = next(index for index in impact_index if index['impact_name'] == impact_name)
+
+        # Impacts per unit of process activity: only from the process itself, and
+        # including its supply chain.
+        direct_impacts = dense_column((C @ B).T, impact['index'])
+        total_impacts = np.asarray(factorize(A.T)(direct_impacts)).reshape(-1)
+
+        component_position = self.component_names.index(component_name)
+        component_process = components[component_position][0]
+        is_producer = product_uuids == product_uuids[component_process]
+        producers = np.flatnonzero(is_producer)
+        suppliers = np.flatnonzero(~is_producer)
+
+        # Activity of the producers which supplies the required amount of the component.
+        demand = np.zeros(len(producers))
+        demand[producers == component_process] = (-self.component_values[component_position]
+                                                  * self.factor)
+        activity = np.asarray(factorize(A[producers][:, producers])(demand)).reshape(-1)
+
+        input_impacts = -(A[suppliers][:, producers] @ activity) * total_impacts[suppliers]
+        impacts = {DIRECT_IMPACTS_NAME: direct_impacts[producers] @ activity}
+
+        # The same product can be supplied from several locations.
+        for position in np.flatnonzero(input_impacts):
+            name = product_names[suppliers[position]]
+            impacts[name] = impacts.get(name, 0.) + input_impacts[position]
+
+        data = {
+            name: self.create_impact_quantity(value, impact['impact_unit'])
+            for name, value in sum_smallest_inputs(impacts).items()
+        }
+
+        return {
+            'Data': data,
+            'Total': self.lca_contributions[impact_name]['Data'][component_name],
+            'Table Group': component_name,
+        }
 
     @property
     def scaling_vector(self):
