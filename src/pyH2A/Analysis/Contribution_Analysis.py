@@ -10,8 +10,13 @@ from matplotlib.figure import Figure
 
 from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
 from pyH2A.Utilities.constants import NEGLIGIBLE_CONTRIBUTION
+from pyH2A.Utilities.input_modification import (
+    convert_input_to_dictionary,
+    get_by_path,
+    parse_parameter,
+    Inp_Wrapper,
+)
 from pyH2A.Utilities.IO import input_resolver_function
-from pyH2A.Utilities.IO.input_processing import parse_path_with_unit
 from pyH2A.Utilities.output_utilities import (
     bottom_offset,
     make_bold,
@@ -28,12 +33,13 @@ class Contribution_Analysis:
 
     Parameters
     ----------
-    Contribution_Analysis > [...] > Path to contributions : dict
-        Path to the contributions in the model and the unit in which they
-        are reported, in the format {top key > middle key > bottom key,
-        unit}, e.g. {Dependent Variables > Levelized cost contributions >
-        Value, USD/kg[H2]}. The row name is the display name of the
+    Contribution_Analysis > [...] > Path to contributions : str
+        Path to the contributions in the model (top key > middle key >
+        bottom key format, e.g. Dependent Variables > Levelized cost
+        contributions > Value). The row name is the display name of the
         result. The table has to contain exactly one row.
+    Contribution_Analysis > [...] > Contributions unit : str
+        Unit in which the contributions are reported (e.g. USD/kg[H2]).
 
     Attributes
     ----------
@@ -71,12 +77,14 @@ class Contribution_Analysis:
             'Contribution_Analysis': {
                 '<...>': {
                     'Path to contributions': {
-                        'type': {dict},
+                        'type': {str},
+                    },
+                    'Contributions unit': {
+                        'type': {str},
                     },
                     'description': (
-                        'Path to the contributions in the model and the unit in which they are '
-                        'reported, in the format "{Table > Row > Column, unit}". Exactly one row '
-                        'is permitted.'
+                        'The contributions to be analyzed, including their path in the model '
+                        'and the unit in which they are reported. Exactly one row is permitted.'
                     ),
                 },
             },
@@ -97,8 +105,13 @@ class Contribution_Analysis:
             one row.
         '''
 
-        self.base_case = Discounted_Cash_Flow(input_file, print_info = False)
-        table = self.base_case.inp['Contribution_Analysis']
+        inp_resolved = input_resolver_function(
+            self.input_dict,
+            Inp_Wrapper(convert_input_to_dictionary(input_file)),
+            'Contribution_Analysis',
+        )
+
+        table = inp_resolved['Contribution_Analysis']
 
         if len(table) != 1:
             raise ValueError(
@@ -106,72 +119,69 @@ class Contribution_Analysis:
                 f"but contains {list(table)}."
             )
 
-        # The path is read first, since resolving it replaces it with the contributions.
-        name = list(table)[0]
-        path = table[name]['Path to contributions']
+        self.base_case = Discounted_Cash_Flow(input_file, print_info = False)
 
-        inp_resolved = input_resolver_function(
-            self.input_dict,
-            self.base_case,
-            'Contribution_Analysis',
+        name, row = next(iter(table.items()))
+        self.contributions = self.read_contributions(
+            name,
+            row['Path to contributions'],
+            row['Contributions unit'],
         )
-        contributions = inp_resolved['Contribution_Analysis'][name]['Path to contributions']
-        _, unit = parse_path_with_unit(path)
 
-        self.contributions = self.prepare_contributions(contributions, f'{name} / {unit}')
-
-    def prepare_contributions(self,
-                              contributions: dict,
-                              label: str) -> dict:
-        '''Sum the contributions over all years and sort them.
+    def read_contributions(self,
+                           name: str,
+                           path: str,
+                           unit: str) -> dict:
+        '''Read contributions from the model and convert them to one unit.
 
         Parameters
         ----------
-        contributions : dict
-            Contributions of the model, as numbers in the requested unit.
-        label : str
-            Axis label of the result.
+        name : str
+            Display name of the result.
+        path : str
+            Path to the contributions in the model.
+        unit : str
+            Unit of the returned values.
 
         Returns
         -------
-        prepared_contributions : dict
+        contributions : dict
             Values of the contributions ('Data'), sorted from lowest to
             highest, their total ('Total') and the axis label ('Label').
 
         Notes
         -----
-        Only contributions given as arrays (e.g. yearly costs) have to be
-        summed.
+        Contributions given as arrays (e.g. yearly costs) are summed over
+        all years.
 
         Examples
         --------
-        >>> analysis.prepare_contributions(
-        ...     {
-        ...         'Data': {'Electricity': np.array([20.0, 30.0]), 'Cleaning': 5.0},
-        ...         'Total': np.array([25.0, 35.0]),
-        ...         'Table Group': 'Other Variable Operating Cost',
-        ...     },
-        ...     'Yearly costs / USD',
+        >>> analysis.read_contributions(
+        ...     'Replacement costs',
+        ...     'Replacement > Contributions > Value',
+        ...     'USD',
         ... )
-        {'Data': {'Cleaning': 10.0, 'Electricity': 50.0},
-         'Total': 60.0,
-         'Label': 'Yearly costs / USD'}
+        {'Data': {'Unplanned Replacement': 0.0,
+                  'Electrolyzer stack replacement': 172480000.0},
+         'Total': 172480000.0,
+         'Label': 'Replacement costs / USD'}
         '''
 
-        total = contributions['Total']
+        contributions = get_by_path(self.base_case.inp, parse_parameter(path))
+        total_values = contributions['Total'].unit[unit]
 
         # A yearly cost which is the same in every year is a single number,
         # while the total is an array if any other cost is one.
         data = {
-            name: float(np.sum(np.broadcast_to(value, np.shape(total))))
-            for name, value in contributions['Data'].items()
+            contribution: float(np.sum(np.broadcast_to(value.unit[unit], np.shape(total_values))))
+            for contribution, value in contributions['Data'].items()
         }
         sorted_names = sorted(data, key = data.get)
 
         return {
-            'Data': {name: data[name] for name in sorted_names},
-            'Total': float(np.sum(total)),
-            'Label': label,
+            'Data': {contribution: data[contribution] for contribution in sorted_names},
+            'Total': float(np.sum(total_values)),
+            'Label': f'{name} / {unit}',
         }
 
     def contribution_plot(self,

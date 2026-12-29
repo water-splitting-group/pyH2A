@@ -7,9 +7,9 @@ Default TEA + LCA | pyH2A.Config~Defaults_TEA_LCA.md
 
 # Contribution_Analysis
 
-Name | Path to contributions
---- | ---
-Global warming potential (GWP100) | {Dependent Variables > Climate change: fossil - Global warming potential (GWP100) > Contributions, kg[$CO_{2}$-Eq]/kg[H2]}
+Name | Path to contributions | Contributions unit
+--- | --- | ---
+Global warming potential (GWP100) | Dependent Variables > Climate change: fossil - Global warming potential (GWP100) > Contributions | kg[$CO_{2}$-Eq]/kg[H2]
 
 # Methods - Contribution_Analysis
 

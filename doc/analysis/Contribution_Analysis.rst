@@ -8,9 +8,9 @@ The same plot is used for cost and LCA breakdowns:
 
 	# Contribution_Analysis
 
-	Name | Path to contributions
-	--- | ---
-	Levelized cost | {Dependent Variables > Levelized cost contributions > Value, USD/kg[H2]}
+	Name | Path to contributions | Contributions unit
+	--- | --- | ---
+	Levelized cost | Dependent Variables > Levelized cost contributions > Value | USD/kg[H2]
 
 	# Methods - Contribution_Analysis
 
@@ -18,8 +18,8 @@ The same plot is used for cost and LCA breakdowns:
 	--- | --- | ---
 	Contribution plot | contribution_plot | {'save': True}
 
-The ``Contribution_Analysis`` table contains exactly one row. ``Path to contributions`` is a path in curly
-braces with the unit in which the contributions are shown (see :doc:`../utilities/input_resolver_guide`). The row name is used as the axis label. Breakdowns of different results
+The ``Contribution_Analysis`` table contains exactly one row, with the path to the contributions and the
+unit in which they are shown. The row name is used as the axis label. Breakdowns of different results
 require separate input files, which can merge the same base file (``Input files to merge``).
 
 .. list-table::
@@ -40,7 +40,7 @@ For a life cycle impact, the row is for example:
 
 .. code-block:: markdown
 
-	Global warming potential (GWP100) | {Dependent Variables > Climate change: fossil - Global warming potential (GWP100) > Contributions, kg[$CO_{2}$-Eq]/kg[H2]}
+	Global warming potential (GWP100) | Dependent Variables > Climate change: fossil - Global warming potential (GWP100) > Contributions | kg[$CO_{2}$-Eq]/kg[H2]
 
 Yearly costs are summed over all years.
 

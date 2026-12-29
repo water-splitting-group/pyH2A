@@ -26,9 +26,9 @@ Cost | 0 | USD/kWh
 
 # Contribution_Analysis
 
-Name | Path to contributions
---- | ---
-Other variable operating costs | {Other Variable Operating Cost > Contributions > Value, USD}
+Name | Path to contributions | Contributions unit
+--- | --- | ---
+Other variable operating costs | Other Variable Operating Cost > Contributions > Value | USD
 
 # Methods - Contribution_Analysis
 

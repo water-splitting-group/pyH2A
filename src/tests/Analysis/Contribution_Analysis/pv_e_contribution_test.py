@@ -156,12 +156,14 @@ def test_contributions(file_name: str,
 def test_several_contributions_are_rejected(tmp_path: Path) -> None:
     '''The `Contribution_Analysis` table is limited to one row.'''
 
-    base_file = Path('src/tests/Analysis/Contribution_Analysis/Replacement_Costs_Test.md')
-    first_row = 'Replacement costs | {Replacement > Contributions > Value, USD}\n'
-    second_row = 'Capital costs | {Direct Capital Cost > Contributions > Value, USD}\n'
-
     input_file = tmp_path / 'input.md'
-    input_file.write_text(base_file.read_text().replace(first_row, first_row + second_row))
+    input_file.write_text(
+        '# Contribution_Analysis\n\n'
+        'Name | Path to contributions | Contributions unit\n'
+        '--- | --- | ---\n'
+        'Capital | Direct Capital Cost > Contributions > Value | USD\n'
+        'Replacement | Replacement > Contributions > Value | USD\n'
+    )
 
     with pytest.raises(ValueError, match = 'exactly one row'):
         Contribution_Analysis(str(input_file))
