@@ -9,7 +9,6 @@ import scipy.sparse
 import scipy.sparse.linalg
 from pathlib import Path
 
-from pyH2A.Utilities.constants import LISTED_INPUTS_NUMBER, OTHER_INPUTS_NAME
 
 # Try to import pypardiso (Windows and Linux)
 try:
@@ -446,15 +445,18 @@ def factorize(matrix):
         return lambda rhs: scipy.linalg.lu_solve((lu, piv), numpy.asarray(rhs))
 
 def sum_smallest_inputs(impacts: dict[str, float],
-                        listed_number: int = LISTED_INPUTS_NUMBER) -> dict[str, float]:
+                        listed_number: int,
+                        other_inputs_name: str) -> dict[str, float]:
     '''Keep the inputs with the largest impacts and sum all others.
 
     Parameters
     ----------
     impacts : dict of str to float
         Impact of each input.
-    listed_number : int, optional
+    listed_number : int
         Number of inputs which are kept.
+    other_inputs_name : str
+        Name of the sum of all other inputs.
 
     Returns
     -------
@@ -463,7 +465,7 @@ def sum_smallest_inputs(impacts: dict[str, float],
 
     Examples
     --------
-    >>> sum_smallest_inputs({'Glass': 1.0, 'Cells': 5.0, 'Foil': 0.5}, listed_number = 1)
+    >>> sum_smallest_inputs({'Glass': 1.0, 'Cells': 5.0, 'Foil': 0.5}, 1, 'Other inputs')
     {'Cells': 5.0, 'Other inputs': 1.5}
     '''
 
@@ -473,6 +475,6 @@ def sum_smallest_inputs(impacts: dict[str, float],
     summed_impacts = {name: impacts[name] for name in listed_names}
 
     if other_names:
-        summed_impacts[OTHER_INPUTS_NAME] = sum(impacts[name] for name in other_names)
+        summed_impacts[other_inputs_name] = sum(impacts[name] for name in other_names)
 
     return summed_impacts

@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from pyH2A.Config.OpenLCA_config import openLCA_to_pyH2A_unit
-from pyH2A.Utilities.constants import DIRECT_IMPACTS_NAME
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.lca_utilities import (
     dense_column,
@@ -21,6 +20,13 @@ from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 
 if TYPE_CHECKING:
     from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
+
+# Name of the contribution of the foreground process itself to the life cycle impacts
+DIRECT_IMPACTS_NAME = 'Direct impacts'
+
+# Number of inputs of an LCA component which are listed individually, all others are summed
+LISTED_INPUTS_NUMBER = 10
+OTHER_INPUTS_NAME = 'Other inputs'
 
 
 class LCA_Plugin:
@@ -797,9 +803,10 @@ class LCA_Plugin:
             name = product_names[suppliers[position]]
             impacts[name] = impacts.get(name, 0.) + input_impacts[position]
 
+        summed_impacts = sum_smallest_inputs(impacts, LISTED_INPUTS_NUMBER, OTHER_INPUTS_NAME)
         data = {
             name: self.create_impact_quantity(value, impact['impact_unit'])
-            for name, value in sum_smallest_inputs(impacts).items()
+            for name, value in summed_impacts.items()
         }
 
         return {

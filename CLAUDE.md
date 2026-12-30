@@ -78,7 +78,7 @@ return True
 
 ### Constants
 
-Constants are uppercase and always live in `src/pyH2A/Utilities/constants.py`, with a comment where the name is not self-explanatory. Import them from there, and do not repeat literal keys or define constants in other modules. Units and conversion factors belong in the tables in `Utilities/Unit_Handler/config.py`.
+Constants are uppercase, with a comment where the name is not self-explanatory. Constants which are only used by one plugin are defined at the top of this plugin, after the imports. All others live in `src/pyH2A/Utilities/constants.py`: import them from there, and do not repeat literal keys or define constants in other modules. Units and conversion factors belong in the tables in `Utilities/Unit_Handler/config.py`.
 
 ### Type hints
 
