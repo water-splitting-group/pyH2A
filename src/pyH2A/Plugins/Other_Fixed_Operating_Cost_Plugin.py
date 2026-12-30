@@ -10,7 +10,7 @@ class Other_Fixed_Operating_Cost_Plugin:
 	Time > Years > Value : dict
 		Dictionary containing all time-related quantities.
 	Inflation > Combined inflator > Value: float
-		sum of CEPCI and CI inflation factors
+		Product of CEPCI and CI inflation factors, applied to all other fixed operating costs.
 	Inflation > Inflation correction > Value : float
 		Inflation correction accounting for startup year offset.
 	Inflation > Inflation factor full > Value : ndarray

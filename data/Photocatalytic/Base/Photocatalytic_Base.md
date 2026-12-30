@@ -170,7 +170,7 @@ hourly labor cost | Burdened labor cost, including overhead ($ per man-hr) | 50.
 Name | Full Name | Path | Value | Comment
 --- | --- | --- | --- | ---
 g&a | G&A rate (% of labor cost) | Fixed Operating Costs > Labor Cost > Value | 20.0% | Other fixed operating costs based on Pinaud 2013.
-property tax | Property tax and insurance rate (% of total capital investment per year) | Total Capital Costs > Inflated > Value | 2.0%
+property tax | Property tax and insurance rate (% of total capital investment per year) | Total Capital Costs > Total > Value | 2.0%
 repairs | Production Maintenance and Repairs (% of direct capital costs) | Direct Capital Costs > Total > Value | 0.5%
 fees | Licensing, Permits and Fees ($ per year) | None | 1000.0
 

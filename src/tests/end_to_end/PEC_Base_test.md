@@ -164,7 +164,7 @@ Hourly labor cost | 50.0 | USD/h | Burdened labor cost, including overhead
 Name | Value | Path | Unit | Comment 
 --- | --- | --- | --- | --- 
 G&A | 20% | {Fixed Operating Costs > Labor cost > Value, USD} | USD | Based on Pinaud 2013. 
-Property tax | 2% | {Total Capital Costs > Inflated > Value, USD} | USD | Property tax and insurance rate
+Property tax | 2% | {Total Capital Costs > Total > Value, USD} | USD | Property tax and insurance rate
 Repairs | 0.5% | {Direct Capital Cost > Summed group total > Value, USD} | USD | Production maintenance and repairs
 Fees | 1000.0 | None | USD | Licensing, permits and fees
 

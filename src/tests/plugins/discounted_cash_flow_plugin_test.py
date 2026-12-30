@@ -26,6 +26,7 @@ class DummyDCF:
         inflation_correction,
         financial_input_values,
         annual_equity_depreciable_capital,
+        annual_debt_depreciable_capital,
         initial_equity_depreciable_capital,
         depreciable_capital_inflation_corrected,
         annual_non_depreciable_capital,
@@ -75,6 +76,11 @@ class DummyDCF:
             "Depreciable Capital Costs": {
                 "Annual equity": {
                     "Value": annual_equity_depreciable_capital,
+                    "Unit": "USD",
+                    "Processed": "Yes",
+                },
+                "Annual debt": {
+                    "Value": annual_debt_depreciable_capital,
                     "Unit": "USD",
                     "Processed": "Yes",
                 },
@@ -139,9 +145,6 @@ class DummyDCF:
                 "inflation_factor_full": (1 + 0.02) ** np.arange(-2, 5),
                 "inflation_correction": 1.01,
                 "financial_input_values": {
-                    "Fraction equity financing": {
-                        "Value": 0.6, 
-                        "Unit": "-"},
                     "Interest rate on debt": {
                         "Value": 0.05, 
                         "Unit": "-"},
@@ -178,6 +181,9 @@ class DummyDCF:
                 },
                 "annual_equity_depreciable_capital": np.array(
                     [400_000.0, 300_000.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+                ),
+                "annual_debt_depreciable_capital": np.array(
+                    [300_000.0 * 1.02 ** -2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
                 ),
                 "initial_equity_depreciable_capital": 700_000.0,
                 "depreciable_capital_inflation_corrected": 750_000.0,

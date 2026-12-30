@@ -75,6 +75,9 @@ class Capital_Cost_Plugin:
 	Depreciable Capital Costs > Annual equity > Value : ndarray
 		Equity-financed depreciable capital spent in each year of the analysis, non-zero only
 		during the construction years. Used by the discounted cash flow analysis.
+	Depreciable Capital Costs > Annual debt > Value : ndarray
+		Debt-financed depreciable capital spent in each year of the analysis, non-zero only
+		during the construction years. Used by the discounted cash flow analysis.
 	Total Capital Costs > Total > Value : float
 		Sum of depreciable and non-depreciable capital costs.
 	Total Capital Costs > Inflated > Value : float
@@ -373,6 +376,15 @@ class Capital_Cost_Plugin:
 					"description": "Equity-financed depreciable capital spent in each year of the analysis, "
 								   "non-zero only during the construction years.",
 				},
+				"Annual debt": {
+					"Value": {
+						"inserted_value": "annual_initial_debt_depreciable_capital",
+						"type": {np.ndarray,},
+						"dimension": "currency",
+					},
+					"description": "Debt-financed depreciable capital spent in each year of the analysis, "
+								   "non-zero only during the construction years.",
+				},
 			},
 			"Total Capital Costs": {
 				"Total": {
@@ -549,8 +561,13 @@ class Capital_Cost_Plugin:
 	def calculate_depreciable_capital_dcf_inputs(self):
 		'''Calculation of depreciable capital cost quantities required by the discounted cash flow
 		analysis: depreciable capital cost inflated and corrected for the startup year offset,
-		equity-financed depreciable capital spent during each construction year, and the total
-		equity-financed depreciable capital spent during construction.
+		equity- and debt-financed depreciable capital spent during each construction year, and the
+		total equity-financed depreciable capital spent during construction.
+
+		Raises
+		------
+		ValueError
+			If the fractions in the `Construction` table do not sum to 100%.
 		'''
 
 		self.analysis_years_ones = self.input_dict_resolved['Time']['Years']['Value']['Analysis years ones']
@@ -562,19 +579,37 @@ class Capital_Cost_Plugin:
 														            * self.inflation_correction.unit['-'],
 														   'USD')
 
-		construction_years = []
+		equity_by_year = []
+		debt_by_year = []
+		sum_of_fractions = 0.
 		for counter, key in enumerate(self.input_dict_resolved['Construction']):
-			cost = (self.input_dict_resolved['Construction'][key]['Value'].unit['-']
-	   				* fraction_equity_financing.unit['-']
+			fraction_spent = self.input_dict_resolved['Construction'][key]['Value'].unit['-']
+			equity = (fraction_spent
+					  * fraction_equity_financing.unit['-']
+					  * self.depreciable_capital_dcf_inflation_corrected.unit['USD']
+					  * self.inflation_factor_full.unit['-'][counter])
+			debt = (fraction_spent
+					* (1 - fraction_equity_financing.unit['-'])
 					* self.depreciable_capital_dcf_inflation_corrected.unit['USD']
 					* self.inflation_factor_full.unit['-'][counter])
-			construction_years.append(cost)
 
-		self.initial_equity_depreciable_capital = Quantity(np.sum(construction_years), 'USD')
+			sum_of_fractions += fraction_spent
+			equity_by_year.append(equity)
+			debt_by_year.append(debt)
+
+		if not np.isclose(sum_of_fractions, 1.):
+			raise ValueError("Fractions of capital spent in 'Construction > [...] > Value' must sum to "
+							 f"100%, but sum to {sum_of_fractions:.2%}.")
+
+		self.initial_equity_depreciable_capital = Quantity(np.sum(equity_by_year), 'USD')
 
 		annual_initial_equity_depreciable_capital = np.zeros_like(self.analysis_years_ones.unit['-'])
-		annual_initial_equity_depreciable_capital[:len(construction_years)] = construction_years
+		annual_initial_equity_depreciable_capital[:len(equity_by_year)] = equity_by_year
 		self.annual_initial_equity_depreciable_capital = Quantity(annual_initial_equity_depreciable_capital, 'USD')
+
+		annual_initial_debt_depreciable_capital = np.zeros_like(self.analysis_years_ones.unit['-'])
+		annual_initial_debt_depreciable_capital[:len(debt_by_year)] = debt_by_year
+		self.annual_initial_debt_depreciable_capital = Quantity(annual_initial_debt_depreciable_capital, 'USD')
 
 	def calculate_non_depreciable_capital_dcf_inputs(self):
 		'''Calculation of non-depreciable capital cost quantities required by the discounted cash

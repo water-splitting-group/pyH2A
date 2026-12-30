@@ -29,7 +29,7 @@ from pyH2A.Utilities.Unit_Handler import Quantity
                 "output_directory": "src/tests/end_to_end/",
             },
             "expected": {
-                "lcoh": Quantity(6.859428387742992, "USD/kg")
+                "lcoh": Quantity(6.628874639236776, "USD/kg")
             },
         },
         {
@@ -38,7 +38,7 @@ from pyH2A.Utilities.Unit_Handler import Quantity
                 "output_directory": "src/tests/end_to_end/",
             },
             "expected": {
-                "lcoh": Quantity(19.8641278811002, "USD/kg")
+                "lcoh": Quantity(19.20362205727293, "USD/kg")
             },
         },
         {
@@ -83,7 +83,7 @@ from pyH2A.Utilities.Unit_Handler import Quantity
                 "output_directory": "src/tests/end_to_end/",
             },
             "expected": {
-                "lcoh": Quantity(7.397009679328874, "USD/kg")
+                "lcoh": Quantity(7.146654387177101, "USD/kg")
             },
         },
     ],

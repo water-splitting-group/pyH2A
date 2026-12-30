@@ -144,6 +144,7 @@ class DummyDCF:
                 "depreciable_capital_dcf_inflation_corrected": Quantity(12790800.0, "USD"),
                 "initial_equity_depreciable_capital": Quantity(7827969.6, "USD"),
                 "annual_initial_equity_depreciable_capital": np.array([4604688.0, 3223281.6, 0.0, 0.0, 0.0]),
+                "annual_initial_debt_depreciable_capital": np.array([3069792.0, 2148854.4, 0.0, 0.0, 0.0]),
                 "non_depreciable_capital_dcf_inflation_corrected": Quantity(268821.0, "USD"),
                 "annual_non_depreciable_capital": np.array([268821.0, 0.0, 0.0, 0.0, 0.0]),
             },
@@ -220,6 +221,12 @@ def test_capital_cost_plugin(case):
     np.testing.assert_allclose(
         plugin.annual_initial_equity_depreciable_capital.unit["USD"],
         expected["annual_initial_equity_depreciable_capital"],
+        atol=tolerance
+    )
+
+    np.testing.assert_allclose(
+        plugin.annual_initial_debt_depreciable_capital.unit["USD"],
+        expected["annual_initial_debt_depreciable_capital"],
         atol=tolerance
     )
 

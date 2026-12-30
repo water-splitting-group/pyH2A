@@ -31,7 +31,7 @@ class Inflation_Plugin:
     Inflation > CI inflator > Value : float
        CI inflation factor.
     Inflation > Combined inflator > Value : float
-       Sum of CEPCI and CI inflation factors.
+       Product of CEPCI and CI inflation factors.
     Inflation > Labor inflator > Value : float
        Cost of labor inflation factor.
     Inflation > Chemical inflator > Value : float
@@ -153,7 +153,7 @@ class Inflation_Plugin:
         				"dimension": "dimensionless",               
                     },
                     "optional": False,
-                    "description": "Sum of CEPCI and CI inflation factors"                  
+                    "description": "Product of CEPCI and CI inflation factors"                  
                 }, 
                 "Labor inflator": {
                     "Value": {
