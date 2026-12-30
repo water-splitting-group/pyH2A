@@ -237,14 +237,17 @@ class Replacement_Plugin:
 			self.contributions['Data'][key] = planned_replacement.total_cost
 
 	def calculate_unplanned_replacement(self):
-		'''Calculating unplanned replacement costs 
+		'''Calculating unplanned replacement costs, which occur in every year of operation.
 		'''
 
 		self.unplanned = self.input_dict_resolved['Unplanned Replacement']['Summed group total']['Value'] # Calculated by sum_tables
-		self.yearly += self.unplanned.unit['USD']
-		self.contributions['Data']['Unplanned Replacement'] = Quantity(np.sum(np.ones_like(self.yearly) 
-																	   * self.unplanned.unit['USD']), 
-															  'USD')
+		start_idx = int(round(self.input_dict_resolved['Time']['Years']['Value']['Start index'].unit['-']))
+
+		yearly_unplanned = np.zeros_like(self.yearly, dtype = float)
+		yearly_unplanned[start_idx:] = self.unplanned.unit['USD']
+
+		self.yearly += yearly_unplanned
+		self.contributions['Data']['Unplanned Replacement'] = Quantity(np.sum(yearly_unplanned), 'USD')
 	
 	def calculate_total(self):
 		'''Calculating total replacement costs. Replacement costs occurring before the start of

@@ -95,11 +95,11 @@ class DummyDCF:
                 "contributions": {
                     'Data': {
                         'Electrolyzer Stack': Quantity(10000.0, 'USD'),
-                        'Unplanned Replacement': Quantity(10000.0, 'USD'),
+                        'Unplanned Replacement': Quantity(8000.0, 'USD'),
                         'Valve': Quantity(6000.0, 'USD')
                     },
                     'Table Group': 'Replacement Costs',
-                    'Total': Quantity(26000.0, 'USD')
+                    'Total': Quantity(24000.0, 'USD')
                 }
             },
         }

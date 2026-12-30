@@ -167,6 +167,17 @@ def read_contribution_plot(figure: Figure) -> dict:
                 'Shown values': ['0', '4.00K', '30.00K', '34.00K'],
             },
         ),
+        (
+            'Fixed_Costs_Test',
+            {
+                'Label': 'Other fixed operating costs / USD',
+                'Bars': {
+                    'Other Fixed Operating Costs': 4424200.0,
+                    '$\\bf{Total}$ ': 4424200.0,
+                },
+                'Shown values': ['4.42M', '4.42M'],
+            },
+        ),
     ],
     ids = [
         'Levelized cost',
@@ -176,6 +187,7 @@ def read_contribution_plot(figure: Figure) -> dict:
         'Inputs of an LCA component',
         'Inputs of an LCA component supplied by a market process',
         'Yearly costs without LCA',
+        'Yearly costs which are the same in every year',
     ],
 )
 def test_contributions(file_name: str,

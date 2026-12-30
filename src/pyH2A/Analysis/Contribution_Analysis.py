@@ -9,7 +9,7 @@ from matplotlib.colors import to_rgba
 from matplotlib.figure import Figure
 
 from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
-from pyH2A.Utilities.constants import NEGLIGIBLE_CONTRIBUTION
+from pyH2A.Utilities.constants import NEGLIGIBLE_CONTRIBUTION, YEARLY_COST_TABLE_GROUPS
 from pyH2A.Utilities.input_modification import (
     convert_input_to_dictionary,
     get_by_path,
@@ -164,16 +164,21 @@ class Contribution_Analysis:
         '''
 
         parsed_path = parse_parameter(path)
+        plugins = self.base_case.plugs
 
         if lca_component is None:
+            # Not part of the model run, since other analyses do not need
+            # the contributions.
+            if 'LCA_Plugin' in plugins:
+                plugins['LCA_Plugin'].insert_contributions(self.base_case)
+
             return get_by_path(self.base_case.inp, parsed_path)
 
         # Impacts are stored under their name as the middle key.
         impact_name = parsed_path[1]
         component_name = ' - '.join(parse_parameter(lca_component))
-        lca_plugin = self.base_case.plugs['LCA_Plugin']
 
-        return lca_plugin.calculate_input_contributions(impact_name, component_name)
+        return plugins['LCA_Plugin'].calculate_input_contributions(impact_name, component_name)
 
     def convert_contributions(self,
                               name: str,
@@ -198,9 +203,10 @@ class Contribution_Analysis:
 
         Notes
         -----
-        Contributions given as arrays (e.g. yearly costs) are summed over
-        all years. If all of them are single numbers, they are not
-        multiplied with the number of years.
+        Costs are always sums over the plant lifetime. Yearly costs (table
+        groups in `YEARLY_COST_TABLE_GROUPS`) are summed over all years of
+        operation. A yearly cost which is the same in every year is a
+        single number in the model.
 
         Examples
         --------
@@ -215,19 +221,22 @@ class Contribution_Analysis:
          'Label': 'Replacement costs / USD'}
         '''
 
-        total_values = contributions['Total'].unit[unit]
+        yearly_shape = ()
 
-        # A yearly cost which is the same in every year is a single number,
-        # while the total is an array if any other cost is one.
+        if contributions['Table Group'] in YEARLY_COST_TABLE_GROUPS:
+            time = self.base_case.inp['Time']['Years']['Value']
+            yearly_shape = np.shape(time['Operation years'].unit['-'])
+
         data = {
-            contribution: float(np.sum(np.broadcast_to(value.unit[unit], np.shape(total_values))))
+            contribution: float(np.sum(np.broadcast_to(value.unit[unit], yearly_shape)))
             for contribution, value in contributions['Data'].items()
         }
+        total = float(np.sum(np.broadcast_to(contributions['Total'].unit[unit], yearly_shape)))
         sorted_names = sorted(data, key = data.get)
 
         return {
             'Data': {contribution: data[contribution] for contribution in sorted_names},
-            'Total': float(np.sum(total_values)),
+            'Total': total,
             'Label': f'{name} / {unit}',
         }
 

@@ -143,8 +143,8 @@ def process_parameters(parameters_inp : dict,
         If one of `keys` is missing in the rows.
     ValueError
         If an entry of a value range is neither a number nor a permitted
-        reference to the base value, or if a value range does not consist
-        of two different values.
+        reference to the base value, if a value range does not consist of
+        two different values, or if two rows have the same `Parameter path`.
 
     Notes
     -----
@@ -188,6 +188,14 @@ def process_parameters(parameters_inp : dict,
 
     for counter, key in enumerate(parameters_inp):
         path = parse_parameter(parameters_inp[key]['Parameter path'], delimiter = '>')
+
+        for name, parameter in parameters.items():
+            if parameter['Parameter'] == path:
+                raise ValueError(
+                    f"'{name}' and '{key}' are the same parameter "
+                    f"('{parameters_inp[key]['Parameter path']}'), which can only be listed once."
+                )
+
         base_inp = copy.deepcopy(whole_inp)
 
         # Factors are multiplied with the base value, so that a factor

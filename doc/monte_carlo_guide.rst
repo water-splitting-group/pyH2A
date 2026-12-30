@@ -69,7 +69,8 @@ Parameters - Monte_Carlo_Analysis
 ---------------------------------
 
 Each row of the ``Parameters - Monte_Carlo_Analysis`` table is a parameter which is varied. The row
-name is the display name of the parameter (used for plot labels and tables).
+name is the display name of the parameter (used for plot labels and tables). Each parameter can only be
+listed once, otherwise an error is raised.
 
 .. code-block:: markdown
 

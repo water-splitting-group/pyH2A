@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 
 from pyH2A.Config.OpenLCA_config import openLCA_to_pyH2A_unit
@@ -16,6 +18,9 @@ from pyH2A.Utilities.lca_utilities import (
     sum_smallest_inputs,
 )
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
+
+if TYPE_CHECKING:
+    from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
 
 
 class LCA_Plugin:
@@ -63,13 +68,14 @@ class LCA_Plugin:
     Dependent Variables > <impact name> > Contributions : dict
         Contribution of each LCA component to the impact, in the structure used
         by :class:`~pyH2A.Analysis.Contribution_Analysis.Contribution_Analysis`.
-        Computed by :meth:`calculate_contributions`.
+        Only inserted by :meth:`insert_contributions`, not during a model run.
     ['LCA_Plugin'].lca_results : dict
         The same results as a single dictionary keyed by impact name, accessible
         directly off the plugin instance via
         ``dcf.plugs['LCA_Plugin']``.
     ['LCA_Plugin'].lca_contributions : dict
-        The contributions as a single dictionary keyed by impact name.
+        The contributions as a single dictionary keyed by impact name. Only
+        available after :meth:`calculate_contributions` was called.
     self.matrix_folder : str
         Path to the openLCA matrix export folder.
     self.component_values : numpy.ndarray
@@ -192,14 +198,24 @@ class LCA_Plugin:
                         'type': {int, float,},
                         'dimension': "flexible",
                     },
+                    'optional': False,
+                    'description': "Life-cycle impact assessment results, with the middle key being the impact name"
+                }
+            }
+        }
+
+        # Inserted separately on request, see `insert_contributions()`.
+        self.contributions_output_dict = {
+            'Dependent Variables': {
+                '<...>': {
                     'Contributions': {
                         'inserted_value': 'lca_contributions',
                         'type': {dict,},
                         'dimension': "flexible",
                     },
                     'optional': False,
-                    'description': "Life-cycle impact assessment results and the contribution of each "
-                                   "component to them, with the middle key being the impact name"
+                    'description': "Contribution of each component to the life-cycle impact assessment "
+                                   "results, with the middle key being the impact name"
                 }
             }
         }
@@ -219,7 +235,6 @@ class LCA_Plugin:
         self.initialize_all_artifacts()
         self.apply_component_updates()
         self.perform_lca()
-        self.calculate_contributions()
 
         output_inserter_function(self.output_dict, self, dcf, 'LCA_Plugin')
 
@@ -627,6 +642,24 @@ class LCA_Plugin:
             reference = full_reference,
         )
 
+    def insert_contributions(self, dcf: Discounted_Cash_Flow) -> None:
+        '''Calculate the contributions and insert them into the model.
+
+        Parameters
+        ----------
+        dcf : Discounted_Cash_Flow
+            Model in which this plugin was executed.
+
+        Notes
+        -----
+        Called by `Contribution_Analysis`. The contributions are not calculated
+        during the model run, since e.g. a Monte Carlo analysis does not need
+        them and evaluates the model many times.
+        '''
+
+        self.calculate_contributions()
+        output_inserter_function(self.contributions_output_dict, self, dcf, 'LCA_Plugin')
+
     def calculate_contributions(self) -> None:
         '''Calculate the contribution of each component to each impact.
 
@@ -721,6 +754,8 @@ class LCA_Plugin:
          'Total': Quantity(6.0, 'kg[$CO_{2}$-Eq] / kg[smartphones]'),
          'Table Group': 'LCA - Smartphone Components - Battery'}
         '''
+
+        self.calculate_contributions()
 
         # The product itself is listed first and has no entry in an LCA table.
         available_components = self.component_names[1:]

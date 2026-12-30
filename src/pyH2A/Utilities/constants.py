@@ -93,6 +93,17 @@ MAXIMUM_RANDOM_SEED = 2**63
 # Entries of a value range which contain this sign are shown as percentages in plots
 PERCENT_SIGN = '%'
 
+# Table groups whose costs occur in every year of operation. All other
+# costs are given as totals over the plant lifetime.
+YEARLY_COST_TABLE_GROUPS = [
+    'Other Fixed Operating Cost',
+    'Other Variable Operating Cost',
+    'Unplanned Replacement',
+]
+
+# Start of the names of tables which contain the parameters of an analysis module
+PARAMETERS_TABLE_PREFIX = 'Parameters - '
+
 # Contributions below this fraction of the largest one are rounding errors and shown as 0
 NEGLIGIBLE_CONTRIBUTION = 1e-10
 

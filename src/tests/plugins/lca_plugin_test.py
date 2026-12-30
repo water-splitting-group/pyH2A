@@ -400,7 +400,8 @@ def test_contributions_of_a_rescaled_scenario(tmp_path: Path) -> None:
     """Direct impacts and the supply chain of each component add up to the total.
 
     Per unit, the components of the export cause 2.0 (display), 2.0 (circuit board) and
-    6.0 (battery) kg CO2-eq. The scenario uses 3, 0.5 and 2 units of them per product."""
+    6.0 (battery) kg CO2-eq. The scenario uses 3, 0.5 and 2 units of them per product.
+    The contributions are only calculated on request."""
 
     unit = 'kg[$CO_{2}$-Eq] / kg[smartphones]'
     ground_truth = {
@@ -420,8 +421,16 @@ def test_contributions_of_a_rescaled_scenario(tmp_path: Path) -> None:
     components = {'display': 3.0e6, 'circuit': 5.0e5, 'battery': 2.0e6}
     dcf = TwoLayerDCF(work, total_output = 1.0e6, components = components)
     lca = LCA_Plugin(dcf, print_info = False)
+    impact = dcf.inp['Dependent Variables']['Global warming potential']
+    is_calculated_during_run = 'Contributions' in impact
 
-    check_dicts(lca.lca_contributions, ground_truth)
+    lca.insert_contributions(dcf)
+
+    assert not is_calculated_during_run
+    check_dicts(
+        {'Global warming potential': impact['Contributions']},
+        ground_truth,
+    )
 
 
 def _three_layer_dcf(matrix_folder: Path) -> TwoLayerDCF:

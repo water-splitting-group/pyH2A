@@ -13,7 +13,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - `Sensitivity_Analysis`: the dependent variable is read from the `Dependent variable` table, and an optional `Output File` saves the results.
 - `Optimization_Analysis`: minimizes or maximizes any dependent variable, saves its results in an optional `Output File`, and has the optional settings `Population size`, `Maximum iterations` and `Random seed`.
 - `Contribution_Analysis`: a single LCA component (optional column `LCA component`, e.g. `LCA - Electrolysis > Electrolysis stacks (lifetime)`) can be broken down into the inputs of its production.
-- `Contribution_Analysis`: life cycle impacts can be broken down into the contributions of the individual LCA components. `LCA_Plugin` stores them under `Dependent Variables > <impact name> > Contributions`.
+- `Contribution_Analysis`: life cycle impacts can be broken down into the contributions of the individual LCA components. `LCA_Plugin` only calculates them for this analysis (or on request, with `insert_contributions()`), and stores them under `Dependent Variables > <impact name> > Contributions`.
 - The input resolver supports optional columns (`'optional': True` in the specification of a column).
 - Analysis modules print a warning for entries in their tables which are not read, e.g. because of a misspelled column name.
 
@@ -40,10 +40,13 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - `Optimization_Analysis` prints a warning if the optimization did not complete successfully.
 - Parameter values which are specified in percent are shown as percentages in the sensitivity plot and the Monte Carlo parameter table. Factors are marked with an "x".
 - `LCA component`, `Image` and the `Display Parameters` table are checked by the input resolver, so that an entry which is not a text raises an error.
+- `Contribution_Analysis`: yearly costs are always summed over all years of operation, also if they are the same in every year.
+- `Monte_Carlo_Analysis`, `Sensitivity_Analysis` and `Optimization_Analysis` raise an error if the same parameter is listed twice.
 - Monte Carlo plots are labelled with the name and unit of the dependent variable.
 
 ### Fixed
 
+- `Replacement > Contributions` no longer includes unplanned replacement costs for the construction years. The levelized cost was not affected.
 - `Sensitivity_Analysis` and `Optimization_Analysis` work with the current model structure again.
 - `Contribution_Analysis` (previously `Cost_Contributions_Analysis`) works with the current model structure again.
 - `Monte_Carlo_Analysis` saves and reads results, evaluates the target range and creates its plots again.
