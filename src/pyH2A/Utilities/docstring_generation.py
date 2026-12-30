@@ -87,7 +87,8 @@ def _walk_input_dict(input_dict):
 					type_prose += ' {{{0}}}'.format(', '.join(repr(o) for o in sorted(options)))
 
 				path = _join_path(top_key, middle_key, value_key, table_is_group)
-				entries.append((path, type_prose, optional, description))
+				column_optional = optional or value_spec.get(OPTIONAL_KEY, False)
+				entries.append((path, type_prose, column_optional, description))
 
 	return entries
 

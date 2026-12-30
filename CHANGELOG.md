@@ -14,6 +14,8 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - `Optimization_Analysis`: minimizes or maximizes any dependent variable, saves its results in an optional `Output File`, and has the optional settings `Population size`, `Maximum iterations` and `Random seed`.
 - `Contribution_Analysis`: a single LCA component (optional column `LCA component`, e.g. `LCA - Electrolysis > Electrolysis stacks (lifetime)`) can be broken down into the inputs of its production.
 - `Contribution_Analysis`: life cycle impacts can be broken down into the contributions of the individual LCA components. `LCA_Plugin` stores them under `Dependent Variables > <impact name> > Contributions`.
+- The input resolver supports optional columns (`'optional': True` in the specification of a column).
+- Analysis modules print a warning for entries in their tables which are not read, e.g. because of a misspelled column name.
 
 ### Changed
 
@@ -37,6 +39,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - Analysis modules check that the folder of the `Output File` exists before the model is evaluated.
 - `Optimization_Analysis` prints a warning if the optimization did not complete successfully.
 - Parameter values which are specified in percent are shown as percentages in the sensitivity plot and the Monte Carlo parameter table. Factors are marked with an "x".
+- `LCA component`, `Image` and the `Display Parameters` table are checked by the input resolver, so that an entry which is not a text raises an error.
 - Monte Carlo plots are labelled with the name and unit of the dependent variable.
 
 ### Fixed

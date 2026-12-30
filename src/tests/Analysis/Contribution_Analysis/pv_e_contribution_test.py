@@ -224,6 +224,25 @@ def test_several_contributions_are_rejected(tmp_path: Path) -> None:
         Contribution_Analysis(str(input_file))
 
 
+def test_misspelled_column(tmp_path: Path,
+                           capsys: pytest.CaptureFixture[str]) -> None:
+    '''A misspelled optional column is reported.'''
+
+    warning = (
+        'Warning: "Contribution_Analysis > GWP100 of PV modules > LCA Component" '
+        'has not been processed'
+    )
+    original_text = Path(
+        'src/tests/Analysis/Contribution_Analysis/PV_Modules_Inputs_Test.md',
+    ).read_text()
+    input_file = tmp_path / 'input.md'
+    input_file.write_text(original_text.replace('| LCA component', '| LCA Component'))
+
+    Contribution_Analysis(str(input_file))
+
+    assert warning in capsys.readouterr().out
+
+
 if __name__ == '__main__':
     pyH2A(
         'src/tests/Analysis/Contribution_Analysis/Levelized_Cost_Test.md',

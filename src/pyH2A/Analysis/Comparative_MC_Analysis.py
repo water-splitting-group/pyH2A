@@ -6,10 +6,8 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from pyH2A.Analysis.Monte_Carlo_Analysis import Monte_Carlo_Analysis
-from pyH2A.Utilities.constants import EMPTY_CELL_PLACEHOLDER
 from pyH2A.Utilities.input_modification import (
     convert_input_to_dictionary,
-    deep_get,
     Inp_Wrapper,
 )
 from pyH2A.Utilities.IO import input_resolver_function
@@ -67,10 +65,13 @@ class Comparative_MC_Analysis:
                     'Value': {
                         'type': {str},
                     },
+                    'Image': {
+                        'type': {str},
+                        'optional': True,
+                    },
                     'description': (
                         'Path to the input file of a model, which has to contain a '
-                        '"Monte_Carlo_Analysis". An image of the model can be specified in an '
-                        'optional "Image" column.'
+                        '"Monte_Carlo_Analysis". "Image": path to an image of the model.'
                     ),
                 },
             },
@@ -118,10 +119,9 @@ class Comparative_MC_Analysis:
 
         for name, row in models_inp.items():
             models[name] = {'Model': Monte_Carlo_Analysis(row['Value'])}
-            image = deep_get(self.inp, 'Comparative_MC_Analysis', name, 'Image', default = '')
 
-            if image not in EMPTY_CELL_PLACEHOLDER:
-                models[name]['Image'] = image
+            if 'Image' in row:
+                models[name]['Image'] = row['Image']
 
         return models
 

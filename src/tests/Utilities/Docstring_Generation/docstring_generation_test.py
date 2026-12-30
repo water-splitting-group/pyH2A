@@ -171,6 +171,24 @@ def test_no_notes_section_when_absent():
 	assert 'Notes' not in doc
 
 
+def test_optional_column() -> None:
+	'''Only the optional column of a required row is marked as optional.'''
+
+	input_dict = {
+		'Table': {
+			'Row': {
+				'Value': {'type': {str}},
+				'Image': {'type': {str}, 'optional': True},
+			},
+		},
+	}
+
+	doc = generate_docstring('Summary.', input_dict, {})
+
+	assert 'Table > Row > Value : str\n' in doc
+	assert 'Table > Row > Image : str, optional\n' in doc
+
+
 def test_type_prose_canonical_order():
 	input_dict = {
 		'Table': {

@@ -9,10 +9,9 @@ from matplotlib.colors import to_rgba
 from matplotlib.figure import Figure
 
 from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
-from pyH2A.Utilities.constants import EMPTY_CELL_PLACEHOLDER, NEGLIGIBLE_CONTRIBUTION
+from pyH2A.Utilities.constants import NEGLIGIBLE_CONTRIBUTION
 from pyH2A.Utilities.input_modification import (
     convert_input_to_dictionary,
-    deep_get,
     get_by_path,
     parse_parameter,
     Inp_Wrapper,
@@ -89,11 +88,14 @@ class Contribution_Analysis:
                     'Contributions unit': {
                         'type': {str},
                     },
+                    'LCA component': {
+                        'type': {str},
+                        'optional': True,
+                    },
                     'description': (
                         'The contributions to be analyzed, including their path in the model '
                         'and the unit in which they are reported. Exactly one row is permitted. '
-                        'An LCA component, which is broken down into its inputs, can be '
-                        'specified in an optional "LCA component" column.'
+                        '"LCA component": LCA component which is broken down into its inputs.'
                     ),
                 },
             },
@@ -132,14 +134,10 @@ class Contribution_Analysis:
         self.base_case = Discounted_Cash_Flow(input_file, print_info = False)
 
         name, row = next(iter(table.items()))
-        lca_component = deep_get(
-            self.inp,
-            'Contribution_Analysis',
-            name,
-            'LCA component',
-            default = '',
+        contributions = self.get_contributions(
+            row['Path to contributions'],
+            row.get('LCA component'),
         )
-        contributions = self.get_contributions(row['Path to contributions'], lca_component)
         self.contributions = self.convert_contributions(
             name,
             contributions,
@@ -148,16 +146,16 @@ class Contribution_Analysis:
 
     def get_contributions(self,
                           path: str,
-                          lca_component: str) -> dict:
+                          lca_component: str | None) -> dict:
         '''Get the contributions from the model.
 
         Parameters
         ----------
         path : str
             Path to the contributions in the model.
-        lca_component : str
+        lca_component : str or None
             Entry of an LCA table which is broken down into its inputs. If
-            it is empty, the contributions at `path` are returned.
+            it is None, the contributions at `path` are returned.
 
         Returns
         -------
@@ -167,7 +165,7 @@ class Contribution_Analysis:
 
         parsed_path = parse_parameter(path)
 
-        if lca_component in EMPTY_CELL_PLACEHOLDER:
+        if lca_component is None:
             return get_by_path(self.base_case.inp, parsed_path)
 
         # Impacts are stored under their name as the middle key.

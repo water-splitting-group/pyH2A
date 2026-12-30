@@ -294,6 +294,10 @@ class Monte_Carlo_Analysis:
 
 	Parameters 
 	----------
+	Display Parameters > Name > Value : str, optional
+		Name of the model shown in plots. Default is `Model`.
+	Display Parameters > Color > Value : str, optional
+		Color of the model in plots. Default is `darkgreen`.
 	Dependent variable > [...] > Path to variable : str
 		Path to the dependent variable in the model (top key > middle
 		key > bottom key format, e.g. Dependent Variables > Levelized
@@ -409,6 +413,22 @@ class Monte_Carlo_Analysis:
 	def _set_up(self):
 
 		self.input_dict = {
+			'Display Parameters': {
+				'Name': {
+					'Value': {
+						'type': {str},
+					},
+					'optional': True,
+					'description': 'Name of the model shown in plots.',
+				},
+				'Color': {
+					'Value': {
+						'type': {str},
+					},
+					'optional': True,
+					'description': 'Color of the model in plots.',
+				},
+			},
 			'Dependent variable': {
 				'<...>': {
 					'Path to variable': {
@@ -551,8 +571,8 @@ class Monte_Carlo_Analysis:
 		self.input_file = input_file
 
 		# Set color and display name for plotting (based on 'Display Parameters' table in input file, if specified)
-		self.color = deep_get(inp, 'Display Parameters', 'Color', 'Value', default = 'darkgreen')
-		self.display_name = deep_get(inp, 'Display Parameters', 'Name', 'Value', default = 'Model')
+		self.color = deep_get(self.inp_resolved, 'Display Parameters', 'Color', 'Value', default = 'darkgreen')
+		self.display_name = deep_get(self.inp_resolved, 'Display Parameters', 'Name', 'Value', default = 'Model')
 
 		self.dependent_variable = read_dependent_variable(
 			self.inp_resolved['Dependent variable'],

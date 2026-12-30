@@ -8,11 +8,14 @@ from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 from pyH2A.Utilities.input_modification import (sum_table_quantity, 
                                                 sum_all_tables_quantity, 
                                                 retrieve_base_unit,
-                                                insert)
+                                                insert,
+                                                Inp_Wrapper)
 
 from pyH2A.Utilities.IO.input_processing import (process_input, 
                                                  identify_bottom_keys,
-                                                 is_numerical)
+                                                 is_empty_cell,
+                                                 is_numerical,
+                                                 report_unused_inputs)
 
 from pyH2A.Utilities.constants import (WILDCARD_MARKER,
                                        SPECIAL_MIDDLE_KEYS,
@@ -393,7 +396,8 @@ def row_resolver_function(top_key, middle_key, row_dict, dcf_class):
 
     This function handles optional rows and resolves each bottom-level entry
     (resolved bottom keys are marked as processed in `dcf_class.inp` by `process_input()`).
-    Decision between resolving values with units or simply values
+    Decision between resolving values with units or simply values.
+    Optional columns which are missing or empty are left out of the resolved row.
 
     Parameters
     ----------
@@ -432,6 +436,12 @@ def row_resolver_function(top_key, middle_key, row_dict, dcf_class):
                                        return_as_lists=True)
 
     for bottom_key_group in bottom_keys.values():
+
+        column_is_optional = row_dict[bottom_key_group[0]].get(OPTIONAL_KEY, False)
+        entry = dcf_class.inp[top_key][middle_key].get(bottom_key_group[0], '')
+
+        if column_is_optional and is_empty_cell(entry):
+            continue
 
         # Length == 2 indicates value-unit pair, so resolve value and unit together
         if len(bottom_key_group) == 2:
@@ -681,7 +691,14 @@ def input_resolver_function(input_dict, dcf_class, plugin_name):
 
                 if resolved_table is not None:
                     input_dict_resolved[top_key] = resolved_table
-        
+
+        # Each analysis module resolves its own copy of the input, so that
+        # unused inputs have to be reported here. For plugins, this is done
+        # by `check_processing()` after all of them were executed.
+        if isinstance(dcf_class, Inp_Wrapper):
+            for top_key in input_dict_resolved:
+                report_unused_inputs(dcf_class.inp, top_key)
+
         return input_dict_resolved
     
     # Catch exception and prepend plugin name to error message 
