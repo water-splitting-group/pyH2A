@@ -42,9 +42,12 @@ For a life cycle impact, the row is for example:
 
 	Global warming potential (GWP100) | Dependent Variables > Climate change: fossil - Global warming potential (GWP100) > Contributions | kg[$CO_{2}$-Eq]/kg[H2]
 
-Costs are always sums over the whole plant lifetime. Yearly costs (``Other Fixed Operating Cost``,
-``Other Variable Operating Cost`` and ``Unplanned Replacement``) are summed over all years of operation by
-the respective plugin, without inflation.
+Costs are always sums over the whole plant lifetime, as they enter the discounted cash flow analysis. They
+include price level corrections, the inflation of the year in which they occur and the fraction of
+operating costs during start-up, but are not discounted. Direct and indirect capital costs are the sum of
+the equity-financed capital and the principal payment, interest is not included. Costs which are not part
+of a table group (land, labor and ``Utilities``) are not shown in these breakdowns, but are included in the
+levelized cost breakdown.
 
 The contributions to a life cycle impact are the rows of the ``LCA - ...`` tables, each including its
 complete supply chain. ``Direct impacts`` are caused by the elementary flows of the foreground process

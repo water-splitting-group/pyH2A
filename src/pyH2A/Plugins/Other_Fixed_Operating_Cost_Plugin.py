@@ -1,4 +1,3 @@
-from pyH2A.Utilities.input_modification import sum_contributions_over_years
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 import numpy as np
@@ -32,8 +31,8 @@ class Other_Fixed_Operating_Cost_Plugin:
 	Other Fixed Operating Cost > Summed group total > Value : float
 		Summed total for all the tables in "Other Fixed Operating Cost" group.
 	Other Fixed Operating Cost > Contributions > Value : dict
-		Contribution of each table to the total other fixed operating costs
-		over all years of operation, without inflation.
+		Contribution of each table to the total other fixed operating costs,
+		summed over the plant lifetime as they enter the cash flow.
 	Fixed Operating Costs > Total > Value : float
 		Sum of total yearly labor costs and yearly other fixed operating costs.
 	Fixed Operating Costs > Annual > Value : ndarray
@@ -193,7 +192,7 @@ class Other_Fixed_Operating_Cost_Plugin:
 						"dimension": "currency",
 					},
 					"optional": False,
-					"description": "Contribution of each table to the total other fixed operating costs over all years of operation, without inflation."
+					"description": "Contribution of each table to the total other fixed operating costs, summed over the plant lifetime as they enter the cash flow (including inflation and the start-up fraction)."
 				},
 			},
 			"special_insertions":
@@ -242,33 +241,43 @@ class Other_Fixed_Operating_Cost_Plugin:
 		labor = self.input_dict_resolved['Fixed Operating Costs']['Labor cost - inflated']['Value']
 		other = self.input_dict_resolved['Other Fixed Operating Cost']['Summed group total']['Value']
 
-		other_inflated = Quantity(other.unit['USD']
-								  * self.input_dict_resolved['Inflation']['Combined inflator']['Value'].unit['-'],
-						 'USD')
+		self.other_inflated = Quantity(other.unit['USD']
+									   * self.input_dict_resolved['Inflation']['Combined inflator']['Value'].unit['-'],
+							  'USD')
 
-		total = Quantity(labor.unit['USD'] + other_inflated.unit['USD'], 'USD')
+		total = Quantity(labor.unit['USD'] + self.other_inflated.unit['USD'], 'USD')
 
 		return total
 
 	def calculate_contributions(self) -> None:
-		'''Sum the yearly contributions of `Other Fixed Operating Cost` over all years of operation.'''
+		'''Calculate the contribution of each `Other Fixed Operating Cost` table to the cash flow,
+		summed over all years.
+		'''
 
-		operation_years = self.input_dict_resolved['Time']['Years']['Value']['Operation years ones'].unit['-']
+		other = self.input_dict_resolved['Other Fixed Operating Cost']['Contributions']['Value']
+		combined_inflator = self.input_dict_resolved['Inflation']['Combined inflator']['Value'].unit['-']
+		lifetime_multiplier = np.sum(self.yearly_multiplier)
 
-		self.contributions = sum_contributions_over_years(
-			self.input_dict_resolved['Other Fixed Operating Cost']['Contributions']['Value'],
-			operation_years,
-		)
+		data = {}
+		for table, yearly_cost in other['Data'].items():
+			yearly_cost_inflated = yearly_cost.unit['USD'] * combined_inflator
+			data[table] = Quantity(yearly_cost_inflated * lifetime_multiplier, 'USD')
+
+		self.contributions = {
+			'Data': data,
+			'Total': Quantity(self.other_inflated.unit['USD'] * lifetime_multiplier, 'USD'),
+			'Table Group': 'Other Fixed Operating Cost',
+		}
 
 	def calculate_annual_fixed_operating_cost(self):
 		'''Calculation of total fixed operating cost for each year of the analysis, required by the
 		discounted cash flow analysis. The (constant, per-operating-year) total fixed operating cost
-		is expanded to the full analysis period (non-zero only from the start of operation onward),
-		corrected for inflation, and reduced by the applicable fraction during the start-up years.
+		is multiplied by `yearly_multiplier`, which covers the full analysis period. It corrects for
+		inflation, applies the fraction during the start-up years and is zero before the start of
+		operation.
 		'''
 
 		time_dict = self.input_dict_resolved['Time']['Years']['Value']
-		analysis_years_ones = time_dict['Analysis years ones']
 		start_idx = int(round(time_dict['Start index'].unit['-']))
 
 		inflation_correction = self.input_dict_resolved['Inflation']['Inflation correction']['Value']
@@ -276,15 +285,11 @@ class Other_Fixed_Operating_Cost_Plugin:
 		start_up_time = self.input_dict_resolved['Financial Input Values']['Start-up time']['Value']
 		fraction_during_start_up = self.input_dict_resolved['Financial Input Values']['Fraction of fixed operating costs during start-up']['Value']
 
-		annual_fixed_operating_cost = np.zeros_like(analysis_years_ones.unit['-'])
-		annual_fixed_operating_cost[start_idx:] = self.total_fixed_operating_cost.unit['USD']
-		annual_fixed_operating_cost = annual_fixed_operating_cost * inflation_correction.unit['-']
+		self.yearly_multiplier = inflation_correction.unit['-'] * inflation_factor_full.unit['-']
 
 		start_up_time_idx = start_idx + int(round(start_up_time.unit['year']))
 
-		annual_fixed_operating_cost = annual_fixed_operating_cost * inflation_factor_full.unit['-']
-		annual_fixed_operating_cost[:start_up_time_idx] = (annual_fixed_operating_cost[:start_up_time_idx]
-															* fraction_during_start_up.unit['-'])
-		annual_fixed_operating_cost[:start_idx] = 0
+		self.yearly_multiplier[:start_up_time_idx] *= fraction_during_start_up.unit['-']
+		self.yearly_multiplier[:start_idx] = 0
 
-		return Quantity(annual_fixed_operating_cost, 'USD')
+		return Quantity(self.total_fixed_operating_cost.unit['USD'] * self.yearly_multiplier, 'USD')

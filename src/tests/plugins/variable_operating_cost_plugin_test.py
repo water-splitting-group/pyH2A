@@ -3,7 +3,6 @@ import numpy as np
 from pyH2A.Plugins.Variable_Operating_Cost_Plugin import Variable_Operating_Cost_Plugin
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 from pyH2A.Utilities.functional_unit import resolve_functional_unit
-from pyH2A.Utilities.input_modification import sum_contributions_over_years
 from tests.Utilities.check_dicts_for_testing import check_dicts
 
 
@@ -140,9 +139,9 @@ class DummyDCF:
             "expected": {
                 "contributions": {
                     "Data": {
-                        "Dummy Left Other Variable Operating Cost Dummy Right": Quantity(15000.0, "USD"),
+                        "Dummy Left Other Variable Operating Cost Dummy Right": Quantity(15363.0, "USD"),
                     },
-                    "Total": Quantity(15000.0, "USD"),
+                    "Total": Quantity(15363.0, "USD"),
                     "Table Group": "Other Variable Operating Cost",
                 },
                 "utilities": Quantity(np.array([612000.0, 
@@ -201,30 +200,3 @@ def test_variable_operating_cost_plugin(case):
         expected["contributions"],
         tolerance,
     )
-
-
-def test_sum_contributions_over_years() -> None:
-    '''Constant yearly costs and costs which differ between years are summed.'''
-
-    ground_truth = {
-        'Data': {
-            'Cleaning': Quantity(10.0, 'USD'),
-            'Electricity': Quantity(3.0, 'USD'),
-        },
-        'Total': Quantity(13.0, 'USD'),
-        'Table Group': 'Costs',
-    }
-
-    total_contributions = sum_contributions_over_years(
-        {
-            'Data': {
-                'Cleaning': Quantity(5.0, 'USD'),
-                'Electricity': Quantity(np.array([1.0, 2.0]), 'USD'),
-            },
-            'Total': Quantity(np.array([6.0, 7.0]), 'USD'),
-            'Table Group': 'Costs',
-        },
-        np.array([2030, 2031]),
-    )
-
-    check_dicts(total_contributions, ground_truth)

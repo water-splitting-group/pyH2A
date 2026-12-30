@@ -3,6 +3,7 @@ import numpy as np
 from pyH2A.Plugins.Capital_Cost_Plugin import Capital_Cost_Plugin
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 from pyH2A.Utilities.functional_unit import resolve_functional_unit
+from tests.Utilities.check_dicts_for_testing import check_dicts
 
 
 class DummyDCF:
@@ -146,6 +147,28 @@ class DummyDCF:
                 "annual_initial_equity_depreciable_capital": np.array([4604688.0, 3223281.6, 0.0, 0.0, 0.0]),
                 "non_depreciable_capital_dcf_inflation_corrected": Quantity(268821.0, "USD"),
                 "annual_non_depreciable_capital": np.array([268821.0, 0.0, 0.0, 0.0, 0.0]),
+                "contributions": {
+                    "Direct Capital Cost": {
+                        "Data": {"<...> Direct Capital Cost <...>": Quantity(10673361.6, "USD")},
+                        "Total": Quantity(10673361.6, "USD"),
+                        "Table Group": "Direct Capital Cost",
+                    },
+                    "Indirect Capital Cost": {
+                        "Data": {"<...> Indirect Capital Cost <...>": Quantity(2270928.0, "USD")},
+                        "Total": Quantity(2270928.0, "USD"),
+                        "Table Group": "Indirect Capital Cost",
+                    },
+                    "Other Non-Depreciable Capital Cost": {
+                        "Data": {
+                            "Dummy Left Other Non-Depreciable Capital Cost Dummy Right": Quantity(
+                                267750.0,
+                                "USD",
+                            ),
+                        },
+                        "Total": Quantity(267750.0, "USD"),
+                        "Table Group": "Other Non-Depreciable Capital Cost",
+                    },
+                },
             },
         }
     ],
@@ -233,3 +256,9 @@ def test_capital_cost_plugin(case):
         expected["annual_non_depreciable_capital"],
         atol=tolerance
     )
+
+    contributions = {
+        table_group: dcf.inp[table_group]["Contributions"]["Value"]
+        for table_group in expected["contributions"]
+    }
+    check_dicts(contributions, expected["contributions"], tolerance)

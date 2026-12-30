@@ -70,12 +70,12 @@ def read_contribution_plot(figure: Figure) -> dict:
                 'Label': 'Direct capital costs / USD',
                 'Bars': {
                     'Battery': 0.0,
-                    'Reverse Osmosis': 3932316.4212535196,
-                    'Electrolyzer': 431200000.0,
-                    'PV': 826180000.0,
-                    '$\\bf{Total}$ ': 1261312316.4212537,
+                    'Reverse Osmosis': 4160744.1277075205,
+                    'Electrolyzer': 456248347.20079994,
+                    'PV': 874172679.7086198,
+                    '$\\bf{Total}$ ': 1334581771.0371275,
                 },
-                'Shown values': ['0', '3.93M', '431.20M', '826.18M', '1.26B'],
+                'Shown values': ['0', '4.16M', '456.25M', '874.17M', '1.33B'],
             },
         ),
         (
@@ -84,10 +84,10 @@ def read_contribution_plot(figure: Figure) -> dict:
                 'Label': 'Replacement costs / USD',
                 'Bars': {
                     'Unplanned Replacement': 0.0,
-                    'Electrolyzer stack replacement': 172480000.0,
-                    '$\\bf{Total}$ ': 172480000.0,
+                    'Electrolyzer stack replacement': 224479827.31539387,
+                    '$\\bf{Total}$ ': 224479827.31539387,
                 },
-                'Shown values': ['0', '172.48M', '172.48M'],
+                'Shown values': ['0', '224.48M', '224.48M'],
             },
         ),
         (
@@ -160,11 +160,11 @@ def read_contribution_plot(figure: Figure) -> dict:
                 'Label': 'Other variable operating costs / USD',
                 'Bars': {
                     'Grid Electricity': 0.0,
-                    'Monitoring': 4000.0,
-                    'Cleaning': 30000.0,
-                    '$\\bf{Total}$ ': 34000.0,
+                    'Monitoring': 4761.378417578432,
+                    'Cleaning': 35710.33813183824,
+                    '$\\bf{Total}$ ': 40471.71654941668,
                 },
-                'Shown values': ['0', '4.00K', '30.00K', '34.00K'],
+                'Shown values': ['0', '4.76K', '35.71K', '40.47K'],
             },
         ),
         (
@@ -172,10 +172,10 @@ def read_contribution_plot(figure: Figure) -> dict:
             {
                 'Label': 'Other fixed operating costs / USD',
                 'Bars': {
-                    'Other Fixed Operating Costs': 4424200.0,
-                    '$\\bf{Total}$ ': 4424200.0,
+                    'Other Fixed Operating Costs': 5737741.943858215,
+                    '$\\bf{Total}$ ': 5737741.943858215,
                 },
-                'Shown values': ['4.42M', '4.42M'],
+                'Shown values': ['5.74M', '5.74M'],
             },
         ),
     ],
@@ -196,10 +196,15 @@ def test_contributions(file_name: str,
     '''End-to-end test of the cost and LCA breakdowns of the PV+E model.
 
     Capital, replacement and yearly costs follow from the specific costs
-    and capacities in the input file. Yearly costs are summed over the 20
-    years of operation. The contributions to the global warming potential
-    were calculated without `Contribution_Analysis`: each one is the
-    decrease of the impact if the amount of the component is set to 0.
+    and capacities in the input file, and from the yearly inflation of
+    1.9 %. Prices are from 2016 and operation starts in 2020. Capital is
+    spent in the year before (1.019**3), the stacks are replaced 10 years
+    after the start (1.019**14). Yearly costs are summed over 20 years of
+    operation. Fixed costs are 1.019**(4 + year) of the input, variable
+    costs 1.019**year and 75 % of it in the first year. The contributions
+    to the global warming potential were calculated without
+    `Contribution_Analysis`: each one is the decrease of the impact if the
+    amount of the component is set to 0.
     The contributions of the inputs of the electrolysis stacks are the
     decrease of the impact if the input is removed from their production.
     For the PV modules, the two production processes behind the market

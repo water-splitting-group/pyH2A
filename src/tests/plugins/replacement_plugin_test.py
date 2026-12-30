@@ -63,8 +63,7 @@ class DummyDCF:
             "input": {
                 "plant_years_relative":{
                     "Plant years relative": np.arange(1, 11), 
-                    "Start index": 2,
-                    "Operation years ones": np.ones(8)},
+                    "Start index": 2},
                 "combined_inflator": 1.0,
                 "inflation_correction": 1.0,
                 "inflation_factor": np.ones(10),

@@ -27,7 +27,6 @@ class DummyDCF:
                 "Years": {
                     "Value": {
                         "Analysis years ones": analysis_years_ones,
-                        "Operation years ones": analysis_years_ones[start_index:],
                         "Start index": start_index,
                     },
                     "Unit": "-",
@@ -97,9 +96,9 @@ class DummyDCF:
                 "total_fixed_operating_cost": Quantity(109200.44, "USD"),
                 "contributions": {
                     "Data": {
-                        "<...> Other Fixed Operating Cost <...>": Quantity(1.2, "USD"),
+                        "<...> Other Fixed Operating Cost <...>": Quantity(1.3015200000000002, "USD"),
                     },
-                    "Total": Quantity(1.2, "USD"),
+                    "Total": Quantity(1.3015200000000002, "USD"),
                     "Table Group": "Other Fixed Operating Cost",
                 },
                 "annual_fixed_operating_cost": np.array(
