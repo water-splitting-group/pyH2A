@@ -14,6 +14,7 @@ from pyH2A.Utilities.constants import (VALUE_KEY,
 									   UNIT_SUFFIX, 
 									   PATH_SUFFIX,
 									   SPECIAL_BOTTOM_KEYS,
+                                       NO_PROCESSING_BOTTOM_KEYS,
                                        PROCESSED_KEY,
                                        CELL_DELIMITER_OUTSIDE_BRACES,
                                        EMPTY_CELL_PLACEHOLDER)
@@ -26,6 +27,22 @@ def is_numerical(value):
          return True
     else:
          return False
+
+def is_empty_cell(entry: object) -> bool:
+    '''Check if a table entry is empty (see `EMPTY_CELL_PLACEHOLDER`).
+
+    Parameters
+    ----------
+    entry : object
+        Entry of the input file.
+
+    Returns
+    -------
+    bool
+        Whether the entry is empty.
+    '''
+
+    return isinstance(entry, str) and entry in EMPTY_CELL_PLACEHOLDER
 
 def is_processed(dictionary, top_key, middle_key, bottom_key):
     '''Check if a bottom_key has been processed or not (i.e. if it is in the set of processed bottom keys
@@ -126,6 +143,37 @@ def find_unused_path_columns(row: dict) -> list[str]:
             unused_path_columns.append(key)
 
     return unused_path_columns
+
+def report_unused_inputs(dictionary: dict,
+                         top_key: str) -> None:
+    '''Print a warning for each entry of a table which was not used.
+
+    Bottom keys containing any of the strings in
+    `NO_PROCESSING_BOTTOM_KEYS` (e.g. 'Unit' or 'Comment') and empty cells
+    are not reported. Path columns are only reported if no value column
+    belongs to them.
+
+    Parameters
+    ----------
+    dictionary : dict
+        Input of the model, after it has been resolved.
+    top_key : str
+        Name of the table.
+    '''
+
+    for middle_key, row in dictionary[top_key].items():
+        for path_key in find_unused_path_columns(row):
+            print(f'Warning: "{top_key} > {middle_key} > {path_key}" is not used, '
+                  'since there is no value column with the matching name')
+
+        for bottom_key, entry in row.items():
+            no_processing = any(key in bottom_key for key in NO_PROCESSING_BOTTOM_KEYS)
+
+            if no_processing or is_empty_cell(entry):
+                continue
+
+            if not is_processed(dictionary, top_key, middle_key, bottom_key):
+                print(f'Warning: "{top_key} > {middle_key} > {bottom_key}" has not been processed')
 
 def identify_bottom_keys(row_dict,
                          return_paths=False,

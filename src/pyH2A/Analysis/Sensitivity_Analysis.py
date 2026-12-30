@@ -96,6 +96,11 @@ class Sensitivity_Analysis:
                     'Variable unit': {
                         'type': {str},
                     },
+                    # Only used by `Monte_Carlo_Analysis`, which reads the same table.
+                    'Target range': {
+                        'type': {str},
+                        'optional': True,
+                    },
                     'description': (
                         'The dependent variable to be analyzed, including its path and unit. '
                         'If several rows are given, the first one is used.'

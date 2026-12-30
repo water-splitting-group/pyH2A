@@ -1,3 +1,5 @@
+import pytest
+
 from pyH2A.Utilities.IO import input_resolver_function
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 from pyH2A.Utilities.input_modification import Inp_Wrapper
@@ -51,6 +53,30 @@ def test_no_double_processing():
 
     check_dicts(reader, {'Reader': {'Row': {'Value': Quantity(20, '-')}}})
     check_dicts(target, {'Target': {'Row': {'Value': Quantity(20, '-')}}})
+
+def test_optional_and_unknown_columns(capsys: pytest.CaptureFixture[str]) -> None:
+    '''Missing and empty optional columns are left out, and unknown entries are reported.'''
+
+    ground_truth = {
+        'Complete': {'Value': 'a', 'Image': 'b'},
+        'Empty': {'Value': 'a'},
+        'Misspelled': {'Value': 'a'},
+    }
+    ground_truth_output = 'Warning: "Table > Misspelled > Images" has not been processed\n'
+
+    row_dict = {'Value': {'type': {str}}, 'Image': {'type': {str}, 'optional': True}}
+    dcf = Inp_Wrapper({
+        'Table': {
+            'Complete': {'Value': 'a', 'Image': 'b', 'Comment': 'c'},
+            'Empty': {'Value': 'a', 'Image': '', 'Images': ''},
+            'Misspelled': {'Value': 'a', 'Images': 'b'},
+        },
+    })
+
+    resolved = input_resolver_function({'Table': {'<...>': row_dict}}, dcf, 'Analysis')
+
+    check_dicts(resolved['Table'], ground_truth)
+    assert capsys.readouterr().out == ground_truth_output
 
 if __name__ == "__main__":
     test_input_resolver()

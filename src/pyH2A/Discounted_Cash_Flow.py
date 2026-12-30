@@ -2,8 +2,7 @@ from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
 												execute_plugin)
 
 from pyH2A.Utilities.functional_unit import resolve_functional_unit
-from pyH2A.Utilities.IO.input_processing import find_unused_path_columns, is_processed
-from pyH2A.Utilities.constants import NO_PROCESSING_BOTTOM_KEYS
+from pyH2A.Utilities.IO.input_processing import report_unused_inputs
 
 class Discounted_Cash_Flow:
 	'''Class to perform discounted cash flow analysis.
@@ -118,10 +117,8 @@ class Discounted_Cash_Flow:
 		'Workflow', 'Display Parameters', 'Functional Unit', 'Input files to merge' and
 		'Dependent variable' (read by analysis modules) tables are exempted.
 		Furthermore, all tables that have the term 'Analysis' in their name
-		are also exempted. Within each table, bottom keys which need no processing
-		(containing any of the strings in `NO_PROCESSING_BOTTOM_KEYS`, e.g. 'Unit' or 'Comment')
-		are exempted. Path columns are only reported if they contain an entry which is not used,
-		since no value column belongs to them.
+		are also exempted. The tables read by analysis modules are checked when the modules
+		resolve them.
 
 		'''
 
@@ -135,13 +132,5 @@ class Discounted_Cash_Flow:
 
 		for top_key in self.inp:
 			if top_key not in exceptions and exception_group not in top_key:
-				for middle_key in self.inp[top_key]:
-					for path_key in find_unused_path_columns(self.inp[top_key][middle_key]):
-						print(f'Warning: "{top_key} > {middle_key} > {path_key}" is not used, '
-							  'since there is no value column with the matching name')
-
-					for bottom_key in self.inp[top_key][middle_key]:
-						no_processing = any(key in bottom_key for key in NO_PROCESSING_BOTTOM_KEYS)
-						if not no_processing and not is_processed(self.inp, top_key, middle_key, bottom_key):
-							print('Warning: "{0} > {1} > {2}" has not been processed'.format(top_key, middle_key, bottom_key))
+				report_unused_inputs(self.inp, top_key)
 

@@ -124,5 +124,23 @@ def test_inconsistent_models(attribute: str,
         comparison.check_consistency()
 
 
+def test_display_parameters(tmp_path: Path,
+                            capsys: pytest.CaptureFixture[str]) -> None:
+    '''Misspelled display parameters are reported, and numbers are rejected.'''
+
+    warning = 'Warning: "Display Parameters > Colour > Value" has not been processed'
+    original_text = Path(f'{INPUT_DIRECTORY}/PV_E_Battery_Monte_Carlo.md').read_text()
+    misspelled_file = tmp_path / 'misspelled.md'
+    misspelled_file.write_text(original_text.replace('Color | darkred', 'Colour | darkred'))
+    number_file = tmp_path / 'number.md'
+    number_file.write_text(original_text.replace('Color | darkred', 'Color | 5'))
+
+    Monte_Carlo_Analysis(str(misspelled_file))
+
+    assert warning in capsys.readouterr().out
+    with pytest.raises(TypeError, match = 'Display Parameters > Color > Value'):
+        Monte_Carlo_Analysis(str(number_file))
+
+
 if __name__ == '__main__':
     pyH2A('src/tests/Analysis/Comparative_MC/Comparative_MC_Test.md', '.')
