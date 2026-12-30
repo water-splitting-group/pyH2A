@@ -63,7 +63,8 @@ class DummyDCF:
             "input": {
                 "plant_years_relative":{
                     "Plant years relative": np.arange(1, 11), 
-                    "Start index": 2},
+                    "Start index": 2,
+                    "Operation years ones": np.ones(8)},
                 "combined_inflator": 1.0,
                 "inflation_correction": 1.0,
                 "inflation_factor": np.ones(10),
@@ -92,6 +93,13 @@ class DummyDCF:
                                               1000., 
                                               3000., 
                                               6000.]), "USD"),
+                "unplanned_contributions": {
+                    'Data': {
+                        'Dummy Left Unplanned Replacement Dummy Right': Quantity(8000.0, 'USD'),
+                    },
+                    'Table Group': 'Unplanned Replacement',
+                    'Total': Quantity(8000.0, 'USD'),
+                },
                 "contributions": {
                     'Data': {
                         'Electrolyzer Stack': Quantity(10000.0, 'USD'),
@@ -125,3 +133,8 @@ def test_replacement_plugin(case):
     )
 
     check_dicts(plugin.contributions, expected["contributions"], tolerance)
+    check_dicts(
+        dcf.inp['Unplanned Replacement']['Contributions']['Value'],
+        expected["unplanned_contributions"],
+        tolerance,
+    )

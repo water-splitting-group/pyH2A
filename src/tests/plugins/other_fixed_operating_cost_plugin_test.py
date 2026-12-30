@@ -3,6 +3,7 @@ import numpy as np
 from pyH2A.Plugins.Other_Fixed_Operating_Cost_Plugin import Other_Fixed_Operating_Cost_Plugin
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 from pyH2A.Utilities.functional_unit import resolve_functional_unit
+from tests.Utilities.check_dicts_for_testing import check_dicts
 
 
 class DummyDCF:
@@ -26,6 +27,7 @@ class DummyDCF:
                 "Years": {
                     "Value": {
                         "Analysis years ones": analysis_years_ones,
+                        "Operation years ones": analysis_years_ones[start_index:],
                         "Start index": start_index,
                     },
                     "Unit": "-",
@@ -93,6 +95,13 @@ class DummyDCF:
             },
             "expected": {
                 "total_fixed_operating_cost": Quantity(109200.44, "USD"),
+                "contributions": {
+                    "Data": {
+                        "<...> Other Fixed Operating Cost <...>": Quantity(1.2, "USD"),
+                    },
+                    "Total": Quantity(1.2, "USD"),
+                    "Table Group": "Other Fixed Operating Cost",
+                },
                 "annual_fixed_operating_cost": np.array(
                     [0.0, 0.0, 61261.44684, 128092.11612, 133661.33856]
                 ),
@@ -123,4 +132,10 @@ def test_fixed_operating_cost_plugin(case):
         plugin.annual_fixed_operating_cost.unit['USD'],
         expected["annual_fixed_operating_cost"],
         atol=tolerance
+    )
+
+    check_dicts(
+        dcf.inp["Other Fixed Operating Cost"]["Contributions"]["Value"],
+        expected["contributions"],
+        tolerance,
     )

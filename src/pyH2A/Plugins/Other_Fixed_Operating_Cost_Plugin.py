@@ -1,3 +1,4 @@
+from pyH2A.Utilities.input_modification import sum_contributions_over_years
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 import numpy as np
@@ -30,6 +31,9 @@ class Other_Fixed_Operating_Cost_Plugin:
 		Summed total for each individual table in "Other Fixed Operating Cost" group.
 	Other Fixed Operating Cost > Summed group total > Value : float
 		Summed total for all the tables in "Other Fixed Operating Cost" group.
+	Other Fixed Operating Cost > Contributions > Value : dict
+		Contribution of each table to the total other fixed operating costs
+		over all years of operation, without inflation.
 	Fixed Operating Costs > Total > Value : float
 		Sum of total yearly labor costs and yearly other fixed operating costs.
 	Fixed Operating Costs > Annual > Value : ndarray
@@ -181,6 +185,17 @@ class Other_Fixed_Operating_Cost_Plugin:
 								   "Used by the discounted cash flow analysis."
 				},
 			},
+			"Other Fixed Operating Cost": {
+				"Contributions": {
+					"Value": {
+						"inserted_value": "contributions",
+						"type": {dict,},
+						"dimension": "currency",
+					},
+					"optional": False,
+					"description": "Contribution of each table to the total other fixed operating costs over all years of operation, without inflation."
+				},
+			},
 			"special_insertions":
 				{"sum_all_tables": {
 					"<...> Other Fixed Operating Cost <...>": {
@@ -207,13 +222,6 @@ class Other_Fixed_Operating_Cost_Plugin:
 							},
 							"description": "Summed total of other fixed operating costs for all the tables"
 						},
-						"Contributions": {
-							"Value": {
-								"type": {int, float},
-								"dimension": "currency"
-							},
-							"description": "Contribution of each table to total other fixed operating costs."
-						},
 					},			
 				},
 			},
@@ -224,6 +232,7 @@ class Other_Fixed_Operating_Cost_Plugin:
 
 		self.total_fixed_operating_cost = self.calculate_total_fixed_operating_cost()
 		self.annual_fixed_operating_cost = self.calculate_annual_fixed_operating_cost()
+		self.calculate_contributions()
 
 		output_inserter_function(self.output_dict, self, dcf, 'Other_Fixed_Operating_Cost_Plugin')
 
@@ -240,6 +249,16 @@ class Other_Fixed_Operating_Cost_Plugin:
 		total = Quantity(labor.unit['USD'] + other_inflated.unit['USD'], 'USD')
 
 		return total
+
+	def calculate_contributions(self) -> None:
+		'''Sum the yearly contributions of `Other Fixed Operating Cost` over all years of operation.'''
+
+		operation_years = self.input_dict_resolved['Time']['Years']['Value']['Operation years ones'].unit['-']
+
+		self.contributions = sum_contributions_over_years(
+			self.input_dict_resolved['Other Fixed Operating Cost']['Contributions']['Value'],
+			operation_years,
+		)
 
 	def calculate_annual_fixed_operating_cost(self):
 		'''Calculation of total fixed operating cost for each year of the analysis, required by the

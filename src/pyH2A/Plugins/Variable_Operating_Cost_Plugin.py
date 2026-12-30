@@ -1,4 +1,4 @@
-from pyH2A.Utilities.input_modification import read_textfile
+from pyH2A.Utilities.input_modification import read_textfile, sum_contributions_over_years
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 import pyH2A.Utilities.find_nearest as fn
@@ -43,6 +43,9 @@ class Variable_Operating_Cost_Plugin:
 	Other Variable Operating Cost > Summed group total > Value : float
 		Summed total for all the tables in "Other Variable Operating Cost"
 		group.		
+	Other Variable Operating Cost > Contributions > Value : dict
+		Contribution of each table to the total other variable operating costs
+		over all years of operation, without inflation.
 	Variable Operating Costs > Total > Value : ndarray
 		Sum of inflation corrected utilities costs and other variable operating costs.
 	Variable Operating Costs > Utilities > Value : ndarray
@@ -266,6 +269,17 @@ class Variable_Operating_Cost_Plugin:
 								   "(i.e. during construction). Used by the discounted cash flow analysis."
 				},
 			},
+			"Other Variable Operating Cost": {
+				"Contributions": {
+					"Value": {
+						"inserted_value": "contributions",
+						"type": {dict,},
+						"dimension": "currency",
+					},
+					"optional": False,
+					"description": "Contribution of each table to the total other variable operating costs over all years of operation, without inflation."
+				},
+			},
 		    "special_insertions":
 		        {"sum_all_tables": {
 		            "<...> Other Variable Operating Cost <...>": {
@@ -292,13 +306,6 @@ class Variable_Operating_Cost_Plugin:
 		                    },
 		                    "description": "Summed total of other variable operating costs across all tables"
 		                },
-						'Contributions': {
-		                    'Value': {
-		                        'type': {dict},
-		                        'dimension': 'currency',
-		                    },
-		                    'description': 'Contributions to the sum'
-		                },
 		            },
 				},
 			}
@@ -313,6 +320,7 @@ class Variable_Operating_Cost_Plugin:
 		self.total_variable_costs = Quantity(self.utilities.unit['USD'] + self.other.unit['USD'], 'USD')
 
 		self.annual_variable_operating_cost = self.calculate_annual_variable_operating_cost()
+		self.calculate_contributions()
 
 		output_inserter_function(self.output_dict, self, dcf, 'Variable_Operating_Cost_Plugin')
 
@@ -339,6 +347,16 @@ class Variable_Operating_Cost_Plugin:
 						self.input_dict_resolved['Inflation']['Chemical inflator']['Value'].unit['-']
 						* self.input_dict_resolved['Other Variable Operating Cost']['Summed group total']['Value'].unit['USD'],
 					 'USD')
+
+	def calculate_contributions(self) -> None:
+		'''Sum the yearly contributions of `Other Variable Operating Cost` over all years of operation.'''
+
+		operation_years = self.input_dict_resolved['Time']['Years']['Value']['Operation years ones'].unit['-']
+
+		self.contributions = sum_contributions_over_years(
+			self.input_dict_resolved['Other Variable Operating Cost']['Contributions']['Value'],
+			operation_years,
+		)
 
 	def calculate_annual_variable_operating_cost(self):
 		'''Calculation of total variable operating cost for each year of the analysis, required by

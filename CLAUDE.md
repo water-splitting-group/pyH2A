@@ -191,6 +191,8 @@ pyH2A deliberately differs from PEP 8 in these points. Do not "correct" them:
 - `_run` calls `input_resolver_function`, then the calculation methods, then `output_inserter_function`. Validation belongs in the dictionaries, not in the calculations.
 - Calculation methods store results as attributes, which `output_dict` refers to by name through `inserted_value`.
 
+**Plugins are not coupled into the core.** Code outside `Plugins/` works with any plugin: it does not contain names of plugins, or tables, rows and special cases which belong to individual plugins (for example, a list of the cost tables of some plugins in `constants.py`). A plugin therefore has to insert complete and final results, such as contributions which are totals over the plant lifetime. Analysis modules only read them. The only exception is `Contribution_Analysis`, which calls methods of `LCA_Plugin` to calculate the breakdown of life cycle impacts.
+
 The execution order comes from `Position` in the `Workflow` table. The defaults use multiples of 100, so new plugins fit in between.
 
 A new plugin also needs a unit test, an end-to-end test, a page in `doc/plugins/` and an entry in `doc/plugins/plugins.rst`.

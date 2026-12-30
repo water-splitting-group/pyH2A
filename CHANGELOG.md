@@ -40,7 +40,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - `Optimization_Analysis` prints a warning if the optimization did not complete successfully.
 - Parameter values which are specified in percent are shown as percentages in the sensitivity plot and the Monte Carlo parameter table. Factors are marked with an "x".
 - `LCA component`, `Image` and the `Display Parameters` table are checked by the input resolver, so that an entry which is not a text raises an error.
-- `Contribution_Analysis`: yearly costs are always summed over all years of operation, also if they are the same in every year.
+- **Breaking:** the `Contributions` of `Other Fixed Operating Cost`, `Other Variable Operating Cost` and `Unplanned Replacement` are totals over all years of operation instead of yearly costs.
 - `Monte_Carlo_Analysis`, `Sensitivity_Analysis` and `Optimization_Analysis` raise an error if the same parameter is listed twice.
 - Monte Carlo plots are labelled with the name and unit of the dependent variable.
 

@@ -1,3 +1,4 @@
+from pyH2A.Utilities.input_modification import sum_contributions_over_years
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 import pyH2A.Utilities.find_nearest as fn
@@ -31,6 +32,9 @@ class Replacement_Plugin:
 		Summed total for each individual table in "Unplanned Replacement" group.
 	Unplanned Replacement > Summed group total > Value : float
 		Summed group total for all the tables in "Unplanned Replacement" group.		
+	Unplanned Replacement > Contributions > Value : dict
+		Contribution of each table to the total unplanned replacement costs
+		over all years of operation, without inflation.
 	Replacement > Total > Value : ndarray
 		Total inflated replacement costs (sum of `Planned Replacement` entries and
 		unplanned replacement costs), set to zero for the years before the start of operation
@@ -165,6 +169,17 @@ class Replacement_Plugin:
 								   " to the total replacement costs."
 				},
 			},
+			"Unplanned Replacement": {
+				"Contributions": {
+					"Value": {
+						"inserted_value": "unplanned_contributions",
+						"type": {dict,},
+						"dimension": "currency",
+					},
+					"optional": False,
+					"description": "Contribution of each table to the total unplanned replacement costs over all years of operation, without inflation."
+				},
+			},
 			"special_insertions":
 		        {"sum_all_tables": {
 		            "<...> Unplanned Replacement <...>": {
@@ -194,13 +209,6 @@ class Replacement_Plugin:
 		                    "optional": False,
 		                    "description": "Summed total of unplanned replacement across all tables"
 		                },
-						"Contributions": {
-							"Value": {
-								"type": {dict,},
-								"dimension": "currency",
-							},
-							"description": "Contributions of each table to the summed total of unplanned replacement costs."
-						},
 		            },
 				},
 			},
@@ -218,6 +226,7 @@ class Replacement_Plugin:
 		self.contributions['Table Group'] = 'Replacement Costs'
 
 		self.calculate_planned_replacement()
+		self.calculate_unplanned_contributions()
 		self.calculate_unplanned_replacement()
 		self.calculate_total()
 
@@ -236,6 +245,16 @@ class Replacement_Plugin:
 			self.yearly[planned_replacement.years_idx] += planned_replacement.cost.unit['USD']
 			self.contributions['Data'][key] = planned_replacement.total_cost
 
+	def calculate_unplanned_contributions(self) -> None:
+		'''Sum the yearly contributions of `Unplanned Replacement` over all years of operation.'''
+
+		operation_years = self.input_dict_resolved['Time']['Years']['Value']['Operation years ones'].unit['-']
+
+		self.unplanned_contributions = sum_contributions_over_years(
+			self.input_dict_resolved['Unplanned Replacement']['Contributions']['Value'],
+			operation_years,
+		)
+
 	def calculate_unplanned_replacement(self):
 		'''Calculating unplanned replacement costs, which occur in every year of operation.
 		'''
@@ -243,11 +262,8 @@ class Replacement_Plugin:
 		self.unplanned = self.input_dict_resolved['Unplanned Replacement']['Summed group total']['Value'] # Calculated by sum_tables
 		start_idx = int(round(self.input_dict_resolved['Time']['Years']['Value']['Start index'].unit['-']))
 
-		yearly_unplanned = np.zeros_like(self.yearly, dtype = float)
-		yearly_unplanned[start_idx:] = self.unplanned.unit['USD']
-
-		self.yearly += yearly_unplanned
-		self.contributions['Data']['Unplanned Replacement'] = Quantity(np.sum(yearly_unplanned), 'USD')
+		self.yearly[start_idx:] += self.unplanned.unit['USD']
+		self.contributions['Data']['Unplanned Replacement'] = self.unplanned_contributions['Total']
 	
 	def calculate_total(self):
 		'''Calculating total replacement costs. Replacement costs occurring before the start of
