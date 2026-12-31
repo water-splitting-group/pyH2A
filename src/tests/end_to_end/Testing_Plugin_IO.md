@@ -25,21 +25,21 @@ Power | 10 | {Plugin A - Photovoltaic Input > Nominal Power > Value, kW} | kW
 
 # Input X - Sum Testing
 
-Name | Value | Sum Path | Unit
+Name | Value | Path | Unit
 --- | --- | --- | ---
 Compressor | 100 | None | USD
 Adsorber | 500 | None | EUR
 
 # Input Y - Sum Testing
 
-Name | Value | Sum Path | Unit
+Name | Value | Path | Unit
 --- | --- | --- | ---
 Reactor | 20% | {Input X - Sum Testing > Summed Total > Value, USD} | USD
 Pumps | 30% | {Input X - Sum Testing > Compressor > Value, USD} | USD
 
 # Sum Testing
 
-Name | Value | Sum Path | Unit
+Name | Value | Path | Unit
 --- | --- | --- | ---
 Other | 100 | None | USD
 
@@ -74,11 +74,17 @@ Name | Usage_Value | Usage_Path | Usage_Unit
 --- | --- | --- | ---
 Layer 2 Test | 2 | {Layer 1 Unprocessed Input > Layer 1 Test > Value, kg/J} | kg/J
 
+# Unused Input - not read by any plugin
+
+Name | Value | Unit | Comment
+--- | --- | --- | ---
+Unused entry | 1 | USD | Only "Value" should be reported by check_processing, "Unit" and "Comment" need no processing
+
 # Plugin B Input
 
 Name | Value | Path | Unit | Comment
 --- | --- | --- | --- | ---
-Mass | 2 | {Plugin A Output > Energy > Value, J}; {Individual Table Sum > Entry A > Value, USD} | kg | Value "2" is in unit kg/J, multiplying by "Plugin A Output > Energy > Value" (which is dimension energy, used in unit "J") gives kg, second path just for testing
+Mass | 2 | {Plugin A Output > Energy > Value, J} * {Individual Table Sum > Entry A > Value, USD} | kg | Value "2" is in unit kg/J, multiplying by "Plugin A Output > Energy > Value" (which is dimension energy, used in unit "J") gives kg, second path just for testing
 Mass per energy | {Simple Unprocessed Input - read by Plugin B > Energy density > Value, kg/J} | {Layer 2 Unprocessed Input > Layer 2 Test > Usage_Value, kg/J} | kg/J | Retrieving two different paths, one nested, one not
 
 # Plugin B - Value/Unit pairs

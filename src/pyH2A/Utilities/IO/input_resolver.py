@@ -1,17 +1,22 @@
 import pprint as pp
-import numpy as np
 
 from pyH2A.Utilities.check_functions import (check_type, 
                                              check_if_in_options, 
                                              check_dimension, 
                                              check_bounds)
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
-from pyH2A.Utilities.input_modification import (process_input,
-                                                sum_table_quantity, 
+from pyH2A.Utilities.input_modification import (sum_table_quantity, 
                                                 sum_all_tables_quantity, 
                                                 retrieve_base_unit,
                                                 insert,
-                                                identify_bottom_keys)
+                                                Inp_Wrapper)
+
+from pyH2A.Utilities.IO.input_processing import (process_input, 
+                                                 identify_bottom_keys,
+                                                 is_empty_cell,
+                                                 is_numerical,
+                                                 report_unused_inputs)
+
 from pyH2A.Utilities.constants import (WILDCARD_MARKER,
                                        SPECIAL_MIDDLE_KEYS,
                                        SUM_TABLES_KEY,
@@ -19,8 +24,7 @@ from pyH2A.Utilities.constants import (WILDCARD_MARKER,
                                        TYPE_KEY,
                                        BOUNDS_KEY,
                                        DIMENSION_KEY,
-                                       OPTIONS_KEY,
-                                       PATH_KEY)
+                                       OPTIONS_KEY)
 
 def _get_specification_and_retrieved_value(top_key, 
                                            middle_key, 
@@ -187,7 +191,7 @@ def _create_quantity_and_validate(value_retrieved,
         return value_retrieved
     
     # Upon finding numerical values, run our processing
-    elif isinstance(value_retrieved, (float, int, np.ndarray)):
+    elif is_numerical(value_retrieved):
         # 1. Create Quantity object
         quantity = Quantity(value_retrieved, unit_retrieved)
         
@@ -244,16 +248,11 @@ def value_resolver_function(top_key,
         True, otherwise just the retrieved value.
     '''
 
-    # Get specific_path_key from value specifications (if not present, default to 'Path')
-    specific_path_key = row_dict[bottom_key].get(PATH_KEY, 'Path')
-
-    # Process input (resolving paths etc.)
+    # Process input (resolving paths, applying multiplier from path column etc.)
     process_input(dcf_class.inp, 
                   top_key, 
                   middle_key,
-                  bottom_key,
-                  path_key = specific_path_key,
-                  add_processed = False)
+                  bottom_key,)
 
     value_specification, value_retrieved = _get_specification_and_retrieved_value(top_key, 
                                                                                  middle_key, 
@@ -344,7 +343,7 @@ def value_with_unit_resolver_function(top_key,
     
     # If retrieved value is numerical, quantity object is created, 
     # checks are performed and newly created quantity object is returned
-    elif isinstance(value_retrieved, (int, float, np.ndarray, dict)):
+    elif is_numerical(value_retrieved) or isinstance(value_retrieved, dict):
 
         unit_specification = row_dict[bottom_key_group[1]]
 
@@ -395,9 +394,10 @@ def row_resolver_function(top_key, middle_key, row_dict, dcf_class):
     '''
     Resolve a single row in a table using its specification.
 
-    This function handles optional rows, resolves each bottom-level entry,
-    and marks the row as processed in `dcf_class.inp`. 
-    Decision between resolving values with units or simply values
+    This function handles optional rows and resolves each bottom-level entry
+    (resolved bottom keys are marked as processed in `dcf_class.inp` by `process_input()`).
+    Decision between resolving values with units or simply values.
+    Optional columns which are missing or empty are left out of the resolved row.
 
     Parameters
     ----------
@@ -437,6 +437,12 @@ def row_resolver_function(top_key, middle_key, row_dict, dcf_class):
 
     for bottom_key_group in bottom_keys.values():
 
+        column_is_optional = row_dict[bottom_key_group[0]].get(OPTIONAL_KEY, False)
+        entry = dcf_class.inp[top_key][middle_key].get(bottom_key_group[0], '')
+
+        if column_is_optional and is_empty_cell(entry):
+            continue
+
         # Length == 2 indicates value-unit pair, so resolve value and unit together
         if len(bottom_key_group) == 2:
             resolved_quantity = value_with_unit_resolver_function(top_key, 
@@ -459,9 +465,6 @@ def row_resolver_function(top_key, middle_key, row_dict, dcf_class):
         else:
             raise ValueError(f"Unexpected number of keys in bottom_key_group: {bottom_key_group}")
         
-    # Explicitly mark the middle key as Processed now that all bottom keys are handled
-    dcf_class.inp[top_key][middle_key]['Processed'] = 'Yes'    
-
     return resolved_row
 
 def wildcard_row_resolver_function(top_key, row_dict, dcf_class):
@@ -688,7 +691,14 @@ def input_resolver_function(input_dict, dcf_class, plugin_name):
 
                 if resolved_table is not None:
                     input_dict_resolved[top_key] = resolved_table
-        
+
+        # Each analysis module resolves its own copy of the input, so that
+        # unused inputs have to be reported here. For plugins, this is done
+        # by `check_processing()` after all of them were executed.
+        if isinstance(dcf_class, Inp_Wrapper):
+            for top_key in input_dict_resolved:
+                report_unused_inputs(dcf_class.inp, top_key)
+
         return input_dict_resolved
     
     # Catch exception and prepend plugin name to error message 

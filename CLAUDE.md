@@ -78,11 +78,11 @@ return True
 
 ### Constants
 
-Constants are uppercase and always live in `src/pyH2A/Utilities/constants.py`, with a comment where the name is not self-explanatory. Import them from there, and do not repeat literal keys or define constants in other modules. Units and conversion factors belong in the tables in `Utilities/Unit_Handler/config.py`.
+Constants are uppercase, with a comment where the name is not self-explanatory. Constants which are only used by one plugin are defined at the top of this plugin, after the imports. All others live in `src/pyH2A/Utilities/constants.py`: import them from there, and do not repeat literal keys or define constants in other modules. Units and conversion factors belong in the tables in `Utilities/Unit_Handler/config.py`.
 
 ### Type hints
 
-**Function and class definitions always use type hints**, for every parameter and for the return value. This includes methods and the fields of dataclasses. `__init__`, tests and other functions without a return value are marked `-> None`. `self` needs no hint.
+**Function and class definitions always use type hints**, for every parameter and for the return value. This includes methods and the fields of dataclasses. `__init__`, tests and other functions without a return value are marked `-> None`. `self` needs no hint, and neither does `dcf` in plugins, so that they do not import the core class.
 
 - Be specific: `list[str]` rather than `list`, `Quantity` rather than `object`. Physical values are `Quantity`, arrays are `np.ndarray`.
 - Write alternatives as `float | np.ndarray` and optional values as `str | None`. Start the module with `from __future__ import annotations`, because pyH2A supports Python 3.9, where this syntax otherwise fails.
@@ -176,6 +176,10 @@ pyH2A deliberately differs from PEP 8 in these points. Do not "correct" them:
 - `dcf.inp` is how plugins exchange information. It is addressed as `inp[top_key][middle_key][bottom_key]`, meaning table, row and column of the input file.
 - Physical values are `Quantity` objects. Create them with a unit, `Quantity(5, 'kg/day')`, and read them in the unit the calculation needs, `value.unit['kg/s']`. Never convert units by hand.
 - `Quantity` has no `__eq__` or `__hash__`. Compare values in an explicit unit, and pass plain numbers to `@lru_cache` functions.
+- **The notation of a path in an input file depends on who reads it:**
+  - **Workflow (plugins): curly braces with a unit**, `{Table > Row > Column, unit}`. The input resolver replaces the path with the value at this location, converted to the unit.
+  - **Analysis modules (meta workflow): plain text**, `Table > Row > Column`, with the unit in a separate column where one is needed (`Path to variable` and `Variable unit`). The input resolver passes the path on as text, and the module looks up the location itself, because results do not exist before the model has run.
+- **`input_resolver_function` is always called first**, in plugins and in analysis modules, before any calculation or model run. Only use the resolved input afterwards.
 - The functional unit is configurable. Use `dcf.functional_unit` instead of assuming kg of hydrogen in general-purpose code.
 
 ### Plugins
@@ -186,6 +190,8 @@ pyH2A deliberately differs from PEP 8 in these points. Do not "correct" them:
 - `_set_up` defines `input_dict` and `output_dict`: type, bounds, dimension, `optional` and `description` for every value. Bounds are in base units.
 - `_run` calls `input_resolver_function`, then the calculation methods, then `output_inserter_function`. Validation belongs in the dictionaries, not in the calculations.
 - Calculation methods store results as attributes, which `output_dict` refers to by name through `inserted_value`.
+
+**Plugins are not coupled into the core.** Code outside `Plugins/` works with any plugin: it does not contain names of plugins, or tables, rows and special cases which belong to individual plugins (for example, a list of the cost tables of some plugins in `constants.py`). A plugin therefore has to insert complete and final results, such as contributions which are totals over the plant lifetime. Analysis modules only read them. The only exception is `Contribution_Analysis`, which calls methods of `LCA_Plugin` to calculate the breakdown of life cycle impacts.
 
 The execution order comes from `Position` in the `Workflow` table. The defaults use multiples of 100, so new plugins fit in between.
 
@@ -210,7 +216,7 @@ def test_pec_base() -> None:
 
     ground_truth = {
         'Value': Quantity(139.41887561917213, 'USD/kg[H2]'),
-        'Processed': 'Yes',
+        'Processed': {'Value'},
     }
 
     result = pyH2A(

@@ -31,7 +31,6 @@ Example
                     'dimension': 'energy'
                 },
                 'optional': False,
-                'add_processed': True,
                 'insert_path': True,
                 'path_key': 'Path',
                 'description': 'Electricity stored in battery daily'
@@ -46,10 +45,11 @@ Special Keys
 On the bottom level, alongside the actual values to be inserted, you can provide "special keys" that dictate the behavior of the row upon insertion:
 
 * ``optional`` (bool): Whether the insertion of this row is optional. If ``True`` and the mapped attribute is missing, it will not raise an error. Defaults to ``False``.
-* ``add_processed`` (bool): If ``True``, successfully inserted rows will have a ``'Processed': 'Yes'`` flag added alongside the value. Defaults to ``True``.
 * ``insert_path`` (bool): If ``True``, adds a path key containing information about the origin of the inserted value. Defaults to ``True``.
 * ``path_key`` (str): Customizes the key used for the path insertion. Defaults to ``'Path'``.
 * ``description`` (str): Used to provide a description for the documentation or clarification within the dictionary.
+
+Each inserted bottom key is added to the set of processed bottom keys of its row (e.g. ``'Processed': {'Value'}``), so that it is not processed again.
 
 Value Level Properties 
 -----------------------

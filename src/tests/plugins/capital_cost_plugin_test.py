@@ -3,6 +3,7 @@ import numpy as np
 from pyH2A.Plugins.Capital_Cost_Plugin import Capital_Cost_Plugin
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 from pyH2A.Utilities.functional_unit import resolve_functional_unit
+from tests.Utilities.check_dicts_for_testing import check_dicts
 
 
 class DummyDCF:
@@ -30,7 +31,7 @@ class DummyDCF:
                 "Years": {
                     "Value": {"Analysis years ones": analysis_years_ones},
                     "Unit": "-",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
             "Inflation": {
@@ -49,7 +50,7 @@ class DummyDCF:
                 "Inflation factor full": {
                     "Value": inflation_factor_full,
                     "Unit": "-",
-                    "Processed": "Yes",
+                    "Processed": {"Value"},
                 },
             },
             "Construction": {
@@ -147,6 +148,28 @@ class DummyDCF:
                 "annual_initial_debt_depreciable_capital": np.array([3069792.0, 2148854.4, 0.0, 0.0, 0.0]),
                 "non_depreciable_capital_dcf_inflation_corrected": Quantity(268821.0, "USD"),
                 "annual_non_depreciable_capital": np.array([268821.0, 0.0, 0.0, 0.0, 0.0]),
+                "contributions": {
+                    "Direct Capital Cost": {
+                        "Data": {"<...> Direct Capital Cost <...>": Quantity(10757736.0, "USD")},
+                        "Total": Quantity(10757736.0, "USD"),
+                        "Table Group": "Direct Capital Cost",
+                    },
+                    "Indirect Capital Cost": {
+                        "Data": {"<...> Indirect Capital Cost <...>": Quantity(2288880.0, "USD")},
+                        "Total": Quantity(2288880.0, "USD"),
+                        "Table Group": "Indirect Capital Cost",
+                    },
+                    "Other Non-Depreciable Capital Cost": {
+                        "Data": {
+                            "Dummy Left Other Non-Depreciable Capital Cost Dummy Right": Quantity(
+                                267750.0,
+                                "USD",
+                            ),
+                        },
+                        "Total": Quantity(267750.0, "USD"),
+                        "Table Group": "Other Non-Depreciable Capital Cost",
+                    },
+                },
             },
         }
     ],
@@ -240,3 +263,9 @@ def test_capital_cost_plugin(case):
         expected["annual_non_depreciable_capital"],
         atol=tolerance
     )
+
+    contributions = {
+        table_group: dcf.inp[table_group]["Contributions"]["Value"]
+        for table_group in expected["contributions"]
+    }
+    check_dicts(contributions, expected["contributions"], tolerance)

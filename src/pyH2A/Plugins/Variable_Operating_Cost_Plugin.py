@@ -43,6 +43,9 @@ class Variable_Operating_Cost_Plugin:
 	Other Variable Operating Cost > Summed group total > Value : float
 		Summed total for all the tables in "Other Variable Operating Cost"
 		group.		
+	Other Variable Operating Cost > Contributions > Value : dict
+		Contribution of each table to the total other variable operating costs,
+		summed over the plant lifetime as they enter the cash flow.
 	Variable Operating Costs > Total > Value : ndarray
 		Sum of inflation corrected utilities costs and other variable operating costs.
 	Variable Operating Costs > Utilities > Value : ndarray
@@ -168,16 +171,14 @@ class Variable_Operating_Cost_Plugin:
 				"<...>": {
 					"Cost_Value": {
 						"type": {int, float, str, np.ndarray},
-						"bounds": (0, None),
-						"path": "Cost_Path"
+						"bounds": (0, None)
 					},
 					"Cost_Unit": {
 						"dimension": "currency" # we omit the basis on purpose, at it is transparent, and will simplify with the basis per functional unit; the ratio is precisely what the conversion factor is there for
 					},			
 					"Usage_Value": {
 						"type": {int, float},
-						"bounds": (0, None), 
-						"path": "Usage_Path"
+						"bounds": (0, None)
 					},
 					"Usage_Unit": {
 						"dimension": f"1/{self.functional_unit.dimension}" # basis per functional unit of product
@@ -270,6 +271,17 @@ class Variable_Operating_Cost_Plugin:
 								   "(i.e. during construction). Used by the discounted cash flow analysis."
 				},
 			},
+			"Other Variable Operating Cost": {
+				"Contributions": {
+					"Value": {
+						"inserted_value": "contributions",
+						"type": {dict,},
+						"dimension": "currency",
+					},
+					"optional": False,
+					"description": "Contribution of each table to the total other variable operating costs, summed over the plant lifetime as they enter the cash flow (including inflation and the start-up fraction)."
+				},
+			},
 		    "special_insertions":
 		        {"sum_all_tables": {
 		            "<...> Other Variable Operating Cost <...>": {
@@ -296,13 +308,6 @@ class Variable_Operating_Cost_Plugin:
 		                    },
 		                    "description": "Summed total of other variable operating costs across all tables"
 		                },
-						'Contributions': {
-		                    'Value': {
-		                        'type': {dict},
-		                        'dimension': 'currency',
-		                    },
-		                    'description': 'Contributions to the sum'
-		                },
 		            },
 				},
 			}
@@ -317,6 +322,7 @@ class Variable_Operating_Cost_Plugin:
 		self.total_variable_costs = Quantity(self.utilities.unit['USD'] + self.other.unit['USD'], 'USD')
 
 		self.annual_variable_operating_cost = self.calculate_annual_variable_operating_cost()
+		self.calculate_contributions()
 
 		output_inserter_function(self.output_dict, self, dcf, 'Variable_Operating_Cost_Plugin')
 
@@ -345,11 +351,31 @@ class Variable_Operating_Cost_Plugin:
 						* self.input_dict_resolved['Other Variable Operating Cost']['Summed group total']['Value'].unit['USD'],
 					 'USD')
 
+	def calculate_contributions(self) -> None:
+		'''Calculate the contribution of each `Other Variable Operating Cost` table to the cash flow,
+		summed over all years of operation.
+		'''
+
+		other = self.input_dict_resolved['Other Variable Operating Cost']['Contributions']['Value']
+		chemical_inflator = self.input_dict_resolved['Inflation']['Chemical inflator']['Value'].unit['-']
+		inflation_correction = self.input_dict_resolved['Inflation']['Inflation correction']['Value'].unit['-']
+
+		data = {}
+		for table, yearly_cost in other['Data'].items():
+			yearly_cost_inflated = yearly_cost.unit['USD'] * chemical_inflator * inflation_correction
+			data[table] = Quantity(np.sum(yearly_cost_inflated * self.yearly_multiplier), 'USD')
+
+		self.contributions = {
+			'Data': data,
+			'Total': Quantity(np.sum(self.other.unit['USD'] * self.yearly_multiplier), 'USD'),
+			'Table Group': 'Other Variable Operating Cost',
+		}
+
 	def calculate_annual_variable_operating_cost(self):
 		'''Calculation of total variable operating cost for each year of the analysis, required by
 		the discounted cash flow analysis. `Variable Operating Costs > Total` (covering only the
-		operation years) is expanded to the full analysis period, corrected for inflation, and
-		reduced by the applicable fraction during the start-up years.
+		operation years) is multiplied by `yearly_multiplier`, which corrects for inflation and applies
+		the fraction during the start-up years, and expanded to the full analysis period.
 		'''
 
 		# Reading time and inflation information from input dictionary
@@ -361,17 +387,15 @@ class Variable_Operating_Cost_Plugin:
 		start_up_time = self.input_dict_resolved['Financial Input Values']['Start-up time']['Value']
 		fraction_during_start_up = self.input_dict_resolved['Financial Input Values']['Fraction of variable operating costs during start-up']['Value']
 
+		start_up_years = int(round(start_up_time.unit['year']))
+
+		self.yearly_multiplier = np.copy(inflation_factor_full.unit['-'][start_idx:])
+		self.yearly_multiplier[:start_up_years] *= fraction_during_start_up.unit['-']
+
 		# Expanding total variable operating costs to the full analysis period 
-		expanded_total = np.zeros_like(analysis_years_ones.unit['-'])
-		expanded_total[start_idx:] = self.total_variable_costs.unit['USD']
-
-		annual_variable_operating_cost = expanded_total * inflation_factor_full.unit['-']
-
-		start_up_time_idx = start_idx + int(round(start_up_time.unit['year']))
-
-		annual_variable_operating_cost[:start_up_time_idx] = (annual_variable_operating_cost[:start_up_time_idx]
-															  * fraction_during_start_up.unit['-'])
-		annual_variable_operating_cost[:start_idx] = 0
+		annual_variable_operating_cost = np.zeros_like(analysis_years_ones.unit['-'])
+		annual_variable_operating_cost[start_idx:] = (self.total_variable_costs.unit['USD']
+													  * self.yearly_multiplier)
 
 		return Quantity(annual_variable_operating_cost, 'USD')
 

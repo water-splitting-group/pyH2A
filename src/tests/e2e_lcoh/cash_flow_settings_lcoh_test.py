@@ -26,7 +26,7 @@ def test_cash_flow_settings(input_file: str,
 
     ground_truth = {
         'Value': Quantity(levelized_cost, 'USD/kg[H2]'),
-        'Processed': 'Yes',
+        'Processed': {'Value'},
     }
 
     result = pyH2A(

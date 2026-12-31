@@ -1,113 +1,8 @@
-import copy
-import numbers
 from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
-												set_by_path,
 												execute_plugin)
 
 from pyH2A.Utilities.functional_unit import resolve_functional_unit
-
-def discounted_cash_flow_function(inp, 
-								  values, 
-								  parameters, 
-								  dependent_variable = '{Dependent Variables > Levelized Cost > Value, USD/kg}',
-								  attribute = 'h2_cost',
-								  plugin = None, 
-								  plugin_attr = None):
-	'''Wrapper function for ``Discounted_Cash_Flow``, substituting provided values 
-	at specified parameter positions and returning desired attribute of 
-	``Discounted_Cash_Flow`` object.
-
-	Parameters
-	----------
-	inp : dict or str
-		Dictionary containing input information. If `inp` is a file path, the provided 
-		file is converted to a dictionary using ``convert_input_to_dictionary``.
-	values : ndarray
-		1D (in case of one parameter) or 2D array (in case of multiple parameters)
-		containing the values which are to be used.
-	parameters : ndarray
-		1D or 2D array containing the parameter specifications (location within inp);
-		Format: [top_key, middle_key, bottom_key].
-	attribute : str, optional
-		Desired attribute of ``Discounted_Cash_Flow`` object, which should be returned.
-		If the attribute is `plugs`, the `.plugs` dictionary attribute is accessed, which 
-		contains information of all used plugins (see `plugin` and `plugin_attr`).
-		Defaults to `h2_cost`.
-	plugin : str, optional
-		If `attribute` is set to `plugs`, a `plugin` has to be specified, which should be 
-		accessed. Furthermore, a corresponding attribute of the plugin needs to be provided,
-		see `plugin_attr`.
-	plugin_attr : str, optional
-		If `attribute` is set to `plugs`, `plugin_attr` controls which attribute of the 
-		specified `plugin` is accessed.
-
-	Returns
-	-------
-	results : ndarray
-		For each value (1D array) or set of values (2D array), the values are 
-		substituted in inp, Discounted_Cash_Flow (dcf) is executed and the dcf 
-		object is generated. Then, the requested attribute is stored in results, 
-		which is finally returned.
-	'''
-
-	if isinstance(inp, str):
-		inp = convert_input_to_dictionary(inp)
-
-	results = []
-
-	for value_set in values:
-		input_dict = copy.deepcopy(inp)
-
-		if isinstance(value_set, numbers.Number):
-			set_by_path(input_dict, parameters, value_set)
-
-		else:
-			for value, parameter in zip(value_set, parameters):
-				set_by_path(input_dict, parameter, value)
-
-		dcf = Discounted_Cash_Flow(input_dict, print_info = False)
-
-		result = getattr(dcf, attribute)
-
-		if attribute == 'plugs':
-			result = result[plugin]
-			result = getattr(result, plugin_attr)
-
-		results.append(result)
-
-	return results
-
-def discounted_cash_flow_function_1D(values, 
-									 parameters, 
-									 inp, 
-									 attribute = 'h2_cost', 
-									 plugin = None, 
-									 plugin_attr = None):
-	'''
-	Wrapper function for ``Discounted_Cash_Flow``, substituting provided values
-	at specified parameter positions and returning desired attribute of
-	``Discounted_Cash_Flow`` object.
-	
-
-	'''
-
-	if isinstance(inp, str):
-		inp = convert_input_to_dictionary(inp)
-
-	input_dict = copy.deepcopy(inp)
-
-	for value, parameter in zip(values, parameters):
-		set_by_path(input_dict, parameter, value)
-		
-	dcf = Discounted_Cash_Flow(input_dict, print_info = False)
-
-	result = getattr(dcf, attribute)
-
-	if attribute == 'plugs':
-		result = result[plugin]
-		result = getattr(result, plugin_attr)
-
-	return result
+from pyH2A.Utilities.IO.input_processing import report_unused_inputs
 
 class Discounted_Cash_Flow:
 	'''Class to perform discounted cash flow analysis.
@@ -169,8 +64,8 @@ class Discounted_Cash_Flow:
 	**Input**
 
 	Processed input cells can contain either a number or path(s) (if multiple paths are used, they have to
-	be seperated by ";") to other cells. The use of process_input() (and hence, process_table(), sum_table() and 
-	sum_all_tables()) also allows for the value of an input cell to be multiplied by another cell by including
+	be separated by "*") to other cells. The use of process_input() also allows for the
+	value of an input cell to be multiplied by another cell by including
 	path(s) in an additiona column (column name typically "Path").
 
 	**Workflow**
@@ -219,22 +114,23 @@ class Discounted_Cash_Flow:
 
 		Notes
 		-----
-		'Workflow' and 'Display Parameters' tables are exempted.
+		'Workflow', 'Display Parameters', 'Functional Unit', 'Input files to merge' and
+		'Dependent variable' (read by analysis modules) tables are exempted.
 		Furthermore, all tables that have the term 'Analysis' in their name
-		are also exempted.
+		are also exempted. The tables read by analysis modules are checked when the modules
+		resolve them.
 
 		'''
 
 		exceptions = ['Workflow', 
 					  'Display Parameters', 
 					  'Functional Unit',
-					  'Input files to merge']
+					  'Input files to merge',
+					  'Dependent variable']
 		
 		exception_group = 'Analysis'  # tables with this term in their name are also exempted
 
 		for top_key in self.inp:
 			if top_key not in exceptions and exception_group not in top_key:
-				for middle_key in self.inp[top_key]:
-					if 'Processed' not in self.inp[top_key][middle_key]:
-						print('Warning: "{0} > {1}" has not been processed'.format(top_key, middle_key))
+				report_unused_inputs(self.inp, top_key)
 

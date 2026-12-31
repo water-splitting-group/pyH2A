@@ -30,7 +30,6 @@ output_dict = {
                 'dimension': 'energy'
             },
             'optional': False,
-            'add_processed': True,
             'insert_path': True,
             'path_key': 'Path',
             'description': 'Electricity stored in battery daily (dictionary of years)',
@@ -42,7 +41,6 @@ output_dict = {
                 'dimension': 'energy'
             },
             'optional': False,
-            'add_processed': True,
             'insert_path': True,
             'path_key': 'Path',
             'description': 'Setting available Energy (daily) to 0',
@@ -70,7 +68,6 @@ output_dict = {
                 'dimension': 'currency'
             },
             'optional': False,
-            'add_processed': False,
             'insert_path': False,
             'description': 'Water usage and cost for the water utility, calculated from water demand and water cost per unit volume.'
         }
@@ -83,7 +80,6 @@ output_dict = {
                 'dimension': 'dimensionless'
             },
             'optional': True,
-            'add_processed': True,
             'insert_path': True,
             'path_key': 'Path',
             'description': 'An optional parameter that may or may not be inseter into dcf.inp.'
@@ -130,17 +126,17 @@ class DummyDCF_after_insertion:
             'Power Generation': {
                 'Stored Energy (daily)': {
                     'Value': {2026: {'second_level': Quantity(500, 'kWh')}},
-                    'Processed': 'Yes',
+                    'Processed': {'Value'},
                     'Path': 'None',
                 },
                 'Available Energy (daily)': {
                     'Value': Quantity(0, 'kWh'),
-                    'Processed': 'Yes',
+                    'Processed': {'Value'},
                     'Path': 'None',
                 },
                 'Insertion of a string': {
                     'Value': 'This is a string value',
-                    'Processed': 'Yes',
+                    'Processed': {'Value'},
                 },
             },
             'Untouched Parameter': {
@@ -152,12 +148,13 @@ class DummyDCF_after_insertion:
                 'Water Utility Costs': {
                     'Usage_Value': Quantity(np.array([100, 200, 300]), 'm3'),
                     'Cost_Value': Quantity(np.array([10, 20, 30]), 'USD'),
+                    'Processed': {'Usage_Value', 'Cost_Value'},
                 },
             },
             'Optional Group': {
                 'Optional Parameter': {
                     'Value': Quantity(42, '-'),
-                    'Processed': 'Yes'
+                    'Processed': {'Value'}
                 }, 
             }    
         }

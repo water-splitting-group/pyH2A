@@ -47,6 +47,15 @@ class Capital_Cost_Plugin:
 		Summed total for all the tables in "Indirect Capital Cost" group.
 	Other Non-Depreciable Capital Cost > Summed group total > Value : float
 		Summed total for all the tables in "Other Non-Depreciable Capital Cost" group.
+	Direct Capital Cost > Contributions > Value : dict
+		Contribution of each table to the total direct capital costs, summed over the
+		plant lifetime as they enter the cash flow.
+	Indirect Capital Cost > Contributions > Value : dict
+		Contribution of each table to the total indirect capital costs, summed over the
+		plant lifetime as they enter the cash flow.
+	Other Non-Depreciable Capital Cost > Contributions > Value : dict
+		Contribution of each table to the total other non-depreciable capital costs, summed over the
+		plant lifetime as they enter the cash flow.
 	Direct Capital Costs > Inflated > Value : float
 		Total direct capital costs multiplied by combined inflator.
 	Indirect Capital Costs > Inflated > Value : float
@@ -404,6 +413,42 @@ class Capital_Cost_Plugin:
 					"description": "Total capital costs (depreciable + non-depreciable capital costs) multiplied by combined inflator.",
 				},
 			},
+			"Direct Capital Cost": {
+				"Contributions": {
+					"Value": {
+						"inserted_value": "direct_contributions",
+						"type": {dict,},
+						"dimension": "currency",
+					},
+					"description": "Contribution of each table to the total direct capital costs, "
+								   "summed over the plant lifetime as they enter the cash flow "
+								   "(including inflation).",
+				},
+			},
+			"Indirect Capital Cost": {
+				"Contributions": {
+					"Value": {
+						"inserted_value": "indirect_contributions",
+						"type": {dict,},
+						"dimension": "currency",
+					},
+					"description": "Contribution of each table to the total indirect capital costs, "
+								   "summed over the plant lifetime as they enter the cash flow "
+								   "(including inflation).",
+				},
+			},
+			"Other Non-Depreciable Capital Cost": {
+				"Contributions": {
+					"Value": {
+						"inserted_value": "other_non_depreciable_contributions",
+						"type": {dict,},
+						"dimension": "currency",
+					},
+					"description": "Contribution of each table to the total other non-depreciable capital costs, "
+								   "summed over the plant lifetime as they enter the cash flow "
+								   "(including inflation).",
+				},
+			},
 			"special_insertions":
 		        {"sum_all_tables": {
 		            "<...> Direct Capital Cost <...>": {
@@ -448,13 +493,6 @@ class Capital_Cost_Plugin:
 		                    },
 		                    "description": "Summed total of direct capital costs across all tables"
 		                },
-						'Contributions': {
-		                    'Value': {
-		                        'type': {dict},
-		                        'dimension': 'currency',
-		                    },
-		                    'description': 'Contributions to the sum'
-		                },
 		            },
 		            "Indirect Capital Cost": {
 						"Summed total": {
@@ -473,13 +511,6 @@ class Capital_Cost_Plugin:
 		                    "optional": False,
 		                    "description": "Summed total of indirect capital costs across all tables"
 		                },
-						'Contributions': {
-		                    'Value': {
-		                        'type': {dict},
-		                        'dimension': 'currency',
-		                    },
-		                    'description': 'Contributions to the sum'
-		                },
 		            },
 		            "Other Non-Depreciable Capital Cost": {
 						"Summed total": {
@@ -496,13 +527,6 @@ class Capital_Cost_Plugin:
 		                        "dimension": "currency"
 		                    },
 		                    "description": "Summed total of other non-depreciable capital costs across all tables"
-		                },
-						'Contributions': {
-		                    'Value': {
-		                        'type': {dict},
-		                        'dimension': 'currency',
-		                    },
-		                    'description': 'Contributions to the sum'
 		                },
 		            },			
 		        },
@@ -543,6 +567,7 @@ class Capital_Cost_Plugin:
 
 		self.calculate_depreciable_capital_dcf_inputs()
 		self.calculate_non_depreciable_capital_dcf_inputs()
+		self.calculate_contributions()
 
 		output_inserter_function(self.output_dict, self, dcf, 'Capital_Cost_Plugin')
 
@@ -579,27 +604,24 @@ class Capital_Cost_Plugin:
 														            * self.inflation_correction.unit['-'],
 														   'USD')
 
-		equity_by_year = []
-		debt_by_year = []
+		price_multipliers = []
 		sum_of_fractions = 0.
 		for counter, key in enumerate(self.input_dict_resolved['Construction']):
 			fraction_spent = self.input_dict_resolved['Construction'][key]['Value'].unit['-']
-			equity = (fraction_spent
-					  * fraction_equity_financing.unit['-']
-					  * self.depreciable_capital_dcf_inflation_corrected.unit['USD']
-					  * self.inflation_factor_full.unit['-'][counter])
-			debt = (fraction_spent
-					* (1 - fraction_equity_financing.unit['-'])
-					* self.depreciable_capital_dcf_inflation_corrected.unit['USD']
-					* self.inflation_factor_full.unit['-'][counter])
-
+			price_multipliers.append(fraction_spent * self.inflation_factor_full.unit['-'][counter])
 			sum_of_fractions += fraction_spent
-			equity_by_year.append(equity)
-			debt_by_year.append(debt)
 
 		if not np.isclose(sum_of_fractions, 1.):
 			raise ValueError("Fractions of capital spent in 'Construction > [...] > Value' must sum to "
 							 f"100%, but sum to {sum_of_fractions:.2%}.")
+
+		# Equity and debt are both spent at the prices of each construction year.
+		self.financing_multiplier = np.sum(price_multipliers)
+
+		spending_by_year = (np.array(price_multipliers)
+							* self.depreciable_capital_dcf_inflation_corrected.unit['USD'])
+		equity_by_year = spending_by_year * fraction_equity_financing.unit['-']
+		debt_by_year = spending_by_year * (1 - fraction_equity_financing.unit['-'])
 
 		self.initial_equity_depreciable_capital = Quantity(np.sum(equity_by_year), 'USD')
 
@@ -628,3 +650,58 @@ class Capital_Cost_Plugin:
 		annual_non_depreciable_capital = np.zeros_like(self.analysis_years_ones.unit['-'])
 		annual_non_depreciable_capital[0] = non_depreciable_capital_initial
 		self.annual_non_depreciable_capital = Quantity(annual_non_depreciable_capital, 'USD')
+
+	def calculate_contributions(self) -> None:
+		'''Calculate the contributions of the direct, indirect and other non-depreciable capital cost
+		tables to the cash flow. Depreciable capital includes the equity-financed share, spent during
+		construction, and the principal payment of the debt-financed share.
+		'''
+
+		inflation = self.input_dict_resolved['Inflation']
+
+		depreciable_multiplier = (inflation['Combined inflator']['Value'].unit['-']
+								  * self.inflation_correction.unit['-']
+								  * self.financing_multiplier)
+		non_depreciable_multiplier = (inflation['CI inflator']['Value'].unit['-']
+									  * self.inflation_correction.unit['-']
+									  * self.inflation_factor_full.unit['-'][0])
+
+		self.direct_contributions = self.convert_contributions('Direct Capital Cost',
+															   depreciable_multiplier)
+		self.indirect_contributions = self.convert_contributions('Indirect Capital Cost',
+																 depreciable_multiplier)
+		self.other_non_depreciable_contributions = self.convert_contributions(
+			'Other Non-Depreciable Capital Cost',
+			non_depreciable_multiplier,
+		)
+
+	def convert_contributions(self,
+							  table_group: str,
+							  multiplier: float) -> dict:
+		'''Convert the costs of each table in a table group to their value in the cash flow.
+
+		Parameters
+		----------
+		table_group : str
+			Name of the table group.
+		multiplier : float
+			Ratio of the cost in the cash flow to the cost in the input file.
+
+		Returns
+		-------
+		contributions : dict
+			Contribution of each table (`Data`), their sum (`Total`) and the name of the table
+			group (`Table Group`).
+		'''
+
+		costs = self.input_dict_resolved[table_group]['Contributions']['Value']
+
+		data = {}
+		for table, cost in costs['Data'].items():
+			data[table] = Quantity(cost.unit['USD'] * multiplier, 'USD')
+
+		return {
+			'Data': data,
+			'Total': Quantity(costs['Total'].unit['USD'] * multiplier, 'USD'),
+			'Table Group': table_group,
+		}
