@@ -1,12 +1,28 @@
 name: CI
 
+# After a merge into master, the tests are run by release.yml.
 on:
-  push:
-    branches: [master]
   pull_request:
-    branches: [master]
+  workflow_call:
 
 jobs:
+  changelog:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      # The checked out commit merges the pull request into its target branch,
+      # which is the first parent.
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Check changelog file
+        run: python3 scripts/release.py check HEAD^1
+
   test:
     runs-on: ubuntu-latest
     permissions:

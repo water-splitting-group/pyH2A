@@ -33,6 +33,8 @@ Always include `--extra performance` on Linux and Windows: with the SciPy fallba
 | `src/pyH2A/Config/` | Default input files, `constants.py` and the openLCA unit mapping |
 | `tests/` | Tests and their input files |
 | `doc/` | Sphinx documentation (reStructuredText) |
+| `changelog.d/` | One changelog file per change |
+| `scripts/` | Scripts for development and releases |
 | `Graphics/` | Logo and artwork, not part of the installed package |
 
 ## Code style
@@ -246,8 +248,8 @@ if __name__ == '__main__':
 ## Documentation, changelog and versions
 
 - **Update documentation in the same change as the code**: docstrings, the pages in `doc/`, and `README.md` where affected.
-- **Record every user-visible change in `CHANGELOG.md`** at the repository root, under `Unreleased`, grouped into Added, Changed, Fixed and Removed. Mark breaking changes. If the file does not exist yet, create it with your change.
-- **Keep versions consistent.** The version is set in both `pyproject.toml` and `src/pyH2A/__init__.py`; run `uv lock` after changing it. Versions follow PEP 440 (currently alpha releases, `0.0aN`). Change the version when preparing a release, and move the `Unreleased` entries under the new version with its date.
+- **Every pull request that changes `src/pyH2A/` adds a file `changelog.d/<topic>.<type>.md`**, with one of the types `breaking`, `added`, `changed`, `fixed`, `removed` or `internal`. The files are the release notes. `changelog.d/README.md` describes the types.
+- **Never set a version by hand.** It comes from the git tag, which is created automatically when a pull request is merged. The type of the changelog file determines the next version: use `breaking` whenever existing input files, plugins or scripts have to be changed. Versions have two numbers, such as `0.4`.
 
 ## Pull requests
 

@@ -1,10 +1,10 @@
 [build-system]
-requires = ["uv_build>=0.12,<0.13"]
-build-backend = "uv_build"
+requires = ["hatchling>=1.27", "hatch-vcs>=0.5"]
+build-backend = "hatchling.build"
 
 [project]
 name = "pyH2A"
-version = "0.0a8"
+dynamic = ["version"]
 description = "Extensible Python framework for techno-economic and life-cycle assessment of chemical production processes and renewable energy technologies, in part based on the H2A Hydrogen Analysis model developed by the U.S. Department of Energy."
 keywords = ["hydrogen", "techno-economic-analysis", "life-cycle-assessment", "discounted-cash-flow", "water-splitting"]
 authors = [
@@ -66,8 +66,19 @@ Documentation = "https://pyh2a.readthedocs.io"
 Source = "https://github.com/water-splitting-group/pyH2A"
 "Bug Tracker" = "https://github.com/water-splitting-group/pyH2A/issues"
 
-[tool.uv.build-backend]
-module-name = "pyH2A"
+[tool.uv]
+# The version comes from the git tag, so the installed package has to be updated
+# after every commit and tag.
+cache-keys = [{file = "pyproject.toml"}, {git = {commit = true, tags = true}}]
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pyH2A"]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src/pyH2A"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

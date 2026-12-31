@@ -1,0 +1,2 @@
+- Versions have two numbers, starting with 0.1. Every merged pull request with a user-visible change is released on PyPI automatically.
+- `pyH2A.__version__` is the version of the installed package, which comes from the git tag. Development installs have a version such as `0.2.dev1+g81bbfa3`.

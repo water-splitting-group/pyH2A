@@ -1,0 +1,13 @@
+- Every run writes an output file (`<input file>_output.json`) with the results, the complete `dcf.inp`, the results of the analysis modules and a description of the run. Large arrays are stored in `<input file>_output_arrays.npz`. A run which fails after reading the input file also writes it. `load_output()` reads both files, and `pyH2A(..., save_output = False)` switches the output off.
+- The output file contains the log of the run and its warnings, including the location of the input they refer to.
+- Analysis modules have a `get_output()` method, which returns their results for the output file.
+- `Monte_Carlo_Analysis`: optional `Random seed` for reproducible samples.
+- `Monte_Carlo_Analysis`: `grid_points` sets the resolution of the target region in `plot_colored_scatter`.
+- `Monte_Carlo_Analysis`: with `Optimize at every point`, the parameters of `Optimization_Analysis` are optimized for every sample. A text file reports the number of successful optimizations and model evaluations.
+- Monte Carlo analysis guide in the documentation.
+- `Sensitivity_Analysis`: the dependent variable is read from the `Dependent variable` table, and an optional `Output File` saves the results.
+- `Optimization_Analysis`: minimizes or maximizes any dependent variable, saves its results in an optional `Output File`, and has the optional settings `Population size`, `Maximum iterations`, `Convergence tolerance` and `Random seed`.
+- `Contribution_Analysis`: a single LCA component (optional column `LCA component`, e.g. `LCA - Electrolysis > Electrolysis stacks (lifetime)`) can be broken down into the inputs of its production.
+- `Contribution_Analysis`: life cycle impacts can be broken down into the contributions of the individual LCA components. `LCA_Plugin` only calculates them for this analysis (or on request, with `insert_contributions()`), and stores them under `Dependent Variables > <impact name> > Contributions`.
+- The input resolver supports optional columns (`'optional': True` in the specification of a column).
+- Analysis modules print a warning for entries in their tables which are not read, e.g. because of a misspelled column name.
