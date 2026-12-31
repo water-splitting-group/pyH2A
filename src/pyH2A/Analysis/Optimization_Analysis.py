@@ -74,6 +74,11 @@ class Optimization_Analysis:
     Optimization_Analysis > Maximum iterations > Value : int, optional
         Number of iterations after which the optimizer stops, even if it
         has not converged.
+    Optimization_Analysis > Convergence tolerance > Value : float, optional
+        The optimizer stops when the standard deviation of the results
+        of all candidates is below this fraction of their mean. A
+        smaller tolerance gives a more precise optimum, but takes more
+        iterations.
     Optimization_Analysis > Random seed > Value : int, optional
         Seed for the random number generator of the optimizer. With a
         seed, the results are reproducible.
@@ -168,6 +173,16 @@ class Optimization_Analysis:
                     'description': (
                         'Number of iterations after which the optimizer stops, even if it has '
                         'not converged.'
+                    ),
+                },
+                'Convergence tolerance': {
+                    'Value': {
+                        'type': {float},
+                    },
+                    'optional': True,
+                    'description': (
+                        'The optimizer stops when the standard deviation of the results of all '
+                        'candidates is below this fraction of their mean.'
                     ),
                 },
                 'Random seed': {

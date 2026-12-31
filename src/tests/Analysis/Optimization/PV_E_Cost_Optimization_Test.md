@@ -23,6 +23,7 @@ Name | Value | Comment
 --- | --- | ---
 Direction | minimize | Minimizing the dependent variable
 Population size | 10 | Kept small to limit the run time of the test
+Convergence tolerance | 1e-6 | The default (0.01) stops too early for the precision checked by the test
 Random seed | 2026 | Seed for reproducible results
 Output File | src/tests/Analysis/Optimization/Cost_Optimization_Output.txt | Text file with optimization result
 
