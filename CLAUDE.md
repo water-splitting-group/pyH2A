@@ -32,6 +32,7 @@ Always include `--extra performance` on Linux and Windows: with the SciPy fallba
 | `src/pyH2A/Config/` | Default input files, `constants.py` and the openLCA unit mapping |
 | `tests/` | Tests and their input files |
 | `doc/` | Sphinx documentation (reStructuredText) |
+| `Graphics/` | Logo and artwork, not part of the installed package |
 
 ## Code style
 

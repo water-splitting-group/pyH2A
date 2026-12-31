@@ -9,7 +9,7 @@ Default TEA | pyH2A.Config~Defaults_TEA.md
 
 Name | Value | Image
 --- | --- | ---
-PV + E | tests/Analysis/Comparative_MC/PV_E_Monte_Carlo.md | pyH2A.Other~PV_E_Clipart.png
+PV + E | tests/Analysis/Comparative_MC/PV_E_Monte_Carlo.md | Graphics/PV_E_Clipart.png
 PV + E + Battery | tests/Analysis/Comparative_MC/PV_E_Battery_Monte_Carlo.md |
 
 # Methods - Comparative_MC_Analysis

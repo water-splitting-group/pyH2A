@@ -11,7 +11,7 @@ plots. Each model has its own input file with a Monte Carlo analysis (see
 
 	Name | Value | Image
 	--- | --- | ---
-	PV + E | ./PV_E_Monte_Carlo.md | pyH2A.Other~PV_E_Clipart.png
+	PV + E | ./PV_E_Monte_Carlo.md | Graphics/PV_E_Clipart.png
 	PV + E + Battery | ./PV_E_Battery_Monte_Carlo.md |
 
 	# Methods - Comparative_MC_Analysis
