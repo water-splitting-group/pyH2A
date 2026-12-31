@@ -14,6 +14,7 @@ from pyH2A.Utilities.input_modification import (
     reverse_parameter_to_string,
     Inp_Wrapper,
 )
+from pyH2A.Utilities.logger import summarize_warnings
 from pyH2A.Utilities.output_utilities import (
     make_bold,
     Figure_Lean,
@@ -165,7 +166,8 @@ class Sensitivity_Analysis:
         settings = inp_resolved['Sensitivity_Analysis']
         check_output_file('Sensitivity_Analysis', settings)
 
-        self.perform_sensitivity_analysis()
+        with summarize_warnings():
+            self.perform_sensitivity_analysis()
 
         if 'Output File' in settings:
             self.save_results(settings['Output File']['Value'])

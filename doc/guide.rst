@@ -155,7 +155,9 @@ Every run writes a JSON file to the output directory, named after the input file
 
 - ``run``: status, start time and duration, input files and plugins with their checksums, and the versions of pyH2A, Python and NumPy.
 - ``results``: the ``Dependent Variables`` table with the levelized cost, its contributions and any life cycle impacts.
+- ``warnings``: all warnings, with the location of the input they refer to.
 - ``analysis``: results of the analysis modules, such as the samples of a Monte Carlo analysis.
+- ``log``: all messages of the run in their order, including the warnings and the run time of each plugin.
 - ``inp``: all values of the model after the run, structured by table, row and column.
 
 Values are stored with their unit:
@@ -167,6 +169,8 @@ Values are stored with their unit:
 Arrays with more than 100 values, such as hourly data, are stored in a second file (``input_full_output_arrays.npz``). The JSON file contains their shape, minimum, maximum and sum. Keep both files together.
 
 The output file is also written if a run fails after the input file was read. Its status is then ``failed``, and it contains the error and all values which were calculated before. Results of an analysis module are only included if the module completed.
+
+Warnings of the repeated evaluations in an analysis (such as a Monte Carlo analysis) are logged once, with their number as ``count``. To also log and print each value which a plugin inserts, use ``pyH2A(input_file, output_directory, print_info = True)``.
 
 In Python, ``load_output`` reads both files and restores the values as ``Quantity`` objects and arrays:
 

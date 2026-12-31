@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Sequence
 
 import matplotlib.pyplot as plt
@@ -19,6 +20,8 @@ from pyH2A.Utilities.input_modification import (
 )
 from pyH2A.Utilities.IO import input_resolver_function
 from pyH2A.Utilities.output_utilities import Figure_Lean, insert_image
+
+logger = logging.getLogger(__name__)
 
 
 def calculate_linear_model(coefficients: np.ndarray,
@@ -301,7 +304,11 @@ class Development_Distance_Time_Analysis:
 
         for name in parameters:
             if name not in column_names:
-                print(f"'{name}' is not contained in '{file_name}', using its reference value.")
+                logger.info(
+                    "'%s' is not contained in '%s', using its reference value.",
+                    name,
+                    file_name,
+                )
 
     def calculate_development_distances(self) -> None:
         '''Calculate historical and Monte Carlo development distances.
