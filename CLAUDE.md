@@ -82,7 +82,7 @@ Constants are uppercase, with a comment where the name is not self-explanatory. 
 
 ### Type hints
 
-**Function and class definitions always use type hints**, for every parameter and for the return value. This includes methods and the fields of dataclasses. `__init__`, tests and other functions without a return value are marked `-> None`. `self` needs no hint.
+**Function and class definitions always use type hints**, for every parameter and for the return value. This includes methods and the fields of dataclasses. `__init__`, tests and other functions without a return value are marked `-> None`. `self` needs no hint, and neither does `dcf` in plugins, so that they do not import the core class.
 
 - Be specific: `list[str]` rather than `list`, `Quantity` rather than `object`. Physical values are `Quantity`, arrays are `np.ndarray`.
 - Write alternatives as `float | np.ndarray` and optional values as `str | None`. Start the module with `from __future__ import annotations`, because pyH2A supports Python 3.9, where this syntax otherwise fails.

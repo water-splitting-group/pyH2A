@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 import numpy as np
 
 from pyH2A.Config.OpenLCA_config import openLCA_to_pyH2A_unit
@@ -17,9 +15,6 @@ from pyH2A.Utilities.lca_utilities import (
     sum_smallest_inputs,
 )
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
-
-if TYPE_CHECKING:
-    from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
 
 # Name of the contribution of the foreground process itself to the life cycle impacts
 DIRECT_IMPACTS_NAME = 'Direct impacts'
@@ -648,7 +643,7 @@ class LCA_Plugin:
             reference = full_reference,
         )
 
-    def insert_contributions(self, dcf: Discounted_Cash_Flow) -> None:
+    def insert_contributions(self, dcf) -> None:
         '''Calculate the contributions and insert them into the model.
 
         Parameters
