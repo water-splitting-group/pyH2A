@@ -32,7 +32,9 @@ require separate input files, which can merge the same base file (``Input files 
    * - Summed table group
      - ``<table group> > Contributions > Value``, e.g. ``Direct Capital Cost > Contributions > Value``
    * - Replacement costs
-     - ``Replacement > Contributions > Value``
+     - ``Replacement > Contributions > Value`` (without consumables)
+   * - Consumables, such as catalyst refills
+     - ``Other Variable Operating Cost > Contributions > Value``
    * - Life cycle impact
      - ``Dependent Variables > <impact name> > Contributions``
 

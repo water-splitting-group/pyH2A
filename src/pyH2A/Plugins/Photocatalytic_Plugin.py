@@ -1,4 +1,5 @@
 import numpy as np
+from pyH2A.Plugins.Replacement_Plugin import calculate_yearly_refills
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 
@@ -7,6 +8,8 @@ class Photocatalytic_Plugin:
 
 	Parameters
 	----------
+	Time > Years > Value : dict
+		Dictionary containing all time-related quantities.
 	Technical Operating Parameters and Specifications > Plant design capacity > Value : float
 		Plant design capacity, in mass of hydrogen/time.
 	Reactor Baggies > Cost material top > Value : float
@@ -59,10 +62,6 @@ class Photocatalytic_Plugin:
 		Total land area required in acres.
 	Non-Depreciable Capital Costs > Solar collection area > Value : float
 		Solar colelction area in m2.
-	Planned Replacement > Planned replacement catalyst > Cost : float
-		Total cost of completely replacing the catalyst once.
-	Planned Replacement > Planned replacement catalyst > Frequency : float
-		Replacement frequency of catalyst in years, identical to catalyst lifetime.
 	Planned Replacement > Planned replacement baggie > Cost : float
 		Total cost of replacing all  baggies.
 	Planned Replacement > Planned replacement baggie > Frequency : float
@@ -70,7 +69,9 @@ class Photocatalytic_Plugin:
 	Direct Capital Costs - Reactor Baggies > Baggie cost > Value : float
 		Total baggie cost.
 	Direct Capital Costs - Photocatalyst > Catalyst cost > Value : float
-		Total catalyst cost.
+		Cost of the first catalyst fill.
+	Other Variable Operating Cost - Catalyst Refills > Catalyst refills (yearly cost) > Value : ndarray
+		Yearly cost of catalyst refills, which are used up like a utility.
 	Reactor Baggies > Number > Value : int
 		Number of individual baggies required for design H2 production capacity.
 	Water Volume > Volume > Value : float
@@ -87,6 +88,19 @@ class Photocatalytic_Plugin:
 		self.functional_unit = dcf.functional_unit
 
 		self.input_dict = {
+			"Time": {
+				"Years": {
+					"Value": {
+						"type": {dict,},
+						"bounds": (None, None),
+					},
+					"Unit": {
+						"dimension": "dimensionless",
+					},
+					"optional": False,
+					"description": "Dictionary containing all time-related quantities."
+				},
+			},
 			"Technical Operating Parameters and Specifications": {
 				"Plant design capacity": {
 					"Value": {
@@ -341,20 +355,6 @@ class Photocatalytic_Plugin:
 				},
 			},
 			"Planned Replacement": {
-				"Planned replacement catalyst": {
-					"Cost_Value": {
-						"inserted_value": "catalyst_cost",
-						"type": {int, float,},
-						"dimension": "currency",
-					},
-					"Frequency_Value": {
-						"inserted_value": "catalyst_lifetime",
-						"type": {int,float,},
-						"dimension": "time",
-					},
-					"optional": False,
-					"description": "Total cost of completely replacing the catalyst once and replacement frequency in years, identical to catalyst lifetime."
-				},
 				"Planned Replacement Baggie": {
 					"Cost_Value": {
 						"inserted_value": "baggies_cost",
@@ -381,6 +381,17 @@ class Photocatalytic_Plugin:
 					"description": "Total baggie cost."
 				},
 			},
+			"Other Variable Operating Cost - Catalyst Refills": {
+				"Catalyst refills (yearly cost)": {
+					"Value": {
+						"inserted_value": "catalyst_refill_cost",
+						"type": {np.ndarray,},
+						"dimension": "currency",
+					},
+					"optional": False,
+					"description": "Yearly cost of catalyst refills. The first fill is not included, because it is a direct capital cost."
+				},
+			},
 		 	"Direct Capital Costs - Photocatalyst": {
 				"Catalyst cost": {
 					"Value": {
@@ -389,7 +400,7 @@ class Photocatalytic_Plugin:
 						"dimension": "currency",
 					},
 					"optional": False,
-					"description": "Total catalyst cost."
+					"description": "Cost of the first catalyst fill."
 				},
 			},
 			"Reactor Baggies": {
@@ -422,12 +433,12 @@ class Photocatalytic_Plugin:
 		self.H2_molecule_energy = Quantity(2*1.229, 'eV/entity')
 		self.H2_molecular_weight = Quantity(2, 'g/mol')
 		
-		self.catalyst_lifetime = self.input_dict_resolved['Catalyst']['Lifetime']['Value']
 		self.baggie_lifetime = self.input_dict_resolved['Reactor Baggies']['Lifetime']['Value']
 		
 		self.hydrogen_production()
 		self.baggie_cost()
 		self.catalyst_cost()
+		self.calculate_catalyst_refill_cost()
 		self.land_area()
 		self.catalyst_activity()
 		
@@ -566,6 +577,16 @@ class Photocatalytic_Plugin:
 		self.catalyst_cost = Quantity(self.catalyst_amount.unit['kg'] 
 									  * self.input_dict_resolved['Catalyst']['Cost per unit of mass']['Value'].unit['USD/kg'], 
 									  'USD')
+
+	def calculate_catalyst_refill_cost(self) -> None:
+		'''Calculate the yearly cost of catalyst refills.
+		'''
+
+		operation_years_relative = self.input_dict_resolved['Time']['Years']['Value']['Operation years relative'].unit['-']
+		yearly_refills = calculate_yearly_refills(self.input_dict_resolved['Catalyst']['Lifetime']['Value'].unit['year'],
+												  operation_years_relative)
+
+		self.catalyst_refill_cost = Quantity(yearly_refills * self.catalyst_cost.unit['USD'], 'USD')
 
 	def land_area(self):
 		'''Calculation of total required land area and solar collection area.

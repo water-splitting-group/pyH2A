@@ -61,14 +61,14 @@ def test_pv_e_cost_optimization(tmp_path):
 
     The ground truth was calculated without `Optimization_Analysis`: the
     model was run directly for PV to electrolyzer ratios between the
-    bounds, in steps of 0.002 around the lowest result. The optimum is the
-    ratio of the base case, which is based on Chang 2020.
+    bounds, in steps of 0.00025 around the lowest result. The optimum is
+    slightly below the ratio of the base case (1.5, based on Chang 2020).
     '''
 
     parameter_name = 'Photovoltaic nominal power ratio to electrolyzer / -'
     ground_truth_results = {
-        'Optimal result': 3.5848631086872644,
-        'Base case result': 3.5848631086872644,
+        'Optimal result': 3.5668110450772206,
+        'Base case result': 3.5668313921031967,
     }
 
     result = pyH2A(
@@ -83,7 +83,7 @@ def test_pv_e_cost_optimization(tmp_path):
 
     # The result hardly depends on the ratio around the optimum, so that
     # the ratio is less precise than the result.
-    check_dicts(results['Optimal parameters'], {parameter_name: 1.5}, tolerance = 0.005)
+    check_dicts(results['Optimal parameters'], {parameter_name: 1.49725}, tolerance = 0.005)
     check_dicts(
         {key: results[key] for key in ground_truth_results},
         ground_truth_results,

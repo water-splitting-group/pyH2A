@@ -30,10 +30,18 @@ class DummyDCF:
         sth,
         solar_input,
         hourly_solar,
+        operation_years_relative,
     ):
 
         self.functional_unit = resolve_functional_unit('kg[H2]')
         self.inp = {
+            "Time": {
+                "Years": {
+                    "Value": {"Operation years relative": operation_years_relative},
+                    "Unit": "-",
+                    "Processed": {"Value"},
+                },
+            },
             "Technical Operating Parameters and Specifications": {
                 "Plant design capacity": {
                     "Value": design_capacity, 
@@ -136,6 +144,7 @@ class DummyDCF:
                 "attenuation_coeff": 8000.0,
                 "sth": 0.2,
                 "solar_input": 5.5/24.,
+                "operation_years_relative": np.arange(3),
                 "hourly_solar": np.array(
                     [
                         0.22916667,
@@ -169,6 +178,7 @@ class DummyDCF:
                 "total_land_area": Quantity(46105.020000000004,"m2"),
                 "total_solar_collection_area": Quantity(35465.4,"m2"),
                 "catalyst_cost": Quantity(2835458.73,"USD"),
+                "catalyst_refill_cost": Quantity(np.array([2835458.73, 5670917.46, 5670917.46]), "USD"),
                 "baggies_cost": Quantity(66834.53099999999,"USD"),
                 "baggie_number": Quantity(9,"-"),
                 "total_volume": Quantity(1773270.0,"liter")
@@ -202,6 +212,12 @@ def test_photocatalytic_plugin_optional_catalyst(case):
     assert plugin.catalyst_cost.unit["USD"] == pytest.approx(
         expected["catalyst_cost"].unit["USD"], 
         abs=tolerance
+    )
+
+    np.testing.assert_allclose(
+        plugin.catalyst_refill_cost.unit["USD"],
+        expected["catalyst_refill_cost"].unit["USD"],
+        rtol=tolerance
     )
 
     assert plugin.baggies_cost.unit["USD"] == pytest.approx(
