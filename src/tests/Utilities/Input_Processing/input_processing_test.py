@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from pyH2A.Utilities.IO import input_resolver_function
-from pyH2A.Utilities.IO.input_processing import process_input, report_unused_inputs
+from pyH2A.Utilities.IO.input_processing import is_numerical, process_input, report_unused_inputs
 from pyH2A.Utilities.input_modification import Inp_Wrapper
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 
@@ -102,3 +102,28 @@ def test_unused_columns(capsys: pytest.CaptureFixture[str]) -> None:
     is_reported = {column: f'"Table > Row > {column}"' in output for column in ground_truth}
 
     check_dicts(is_reported, ground_truth)
+
+
+@pytest.mark.parametrize(
+    ('value', 'expected'),
+    [
+        (2, True),
+        (0.5, True),
+        (np.int64(2), True),
+        (np.float32(0.5), True),
+        (np.array([1, 2]), True),
+        (True, False),
+        (np.bool_(True), False),
+        (1j, False),
+        ('2', False),
+        (None, False),
+        ({'Value': 2}, False),
+        (Quantity(2, 'kg'), False),
+    ],
+    ids = lambda value: type(value).__name__,
+)
+def test_is_numerical(value: object,
+                      expected: bool) -> None:
+    '''Real numbers, NumPy scalars and arrays are numerical, booleans are not.'''
+
+    assert is_numerical(value) is expected
