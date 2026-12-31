@@ -61,6 +61,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - The target region in `plot_colored_scatter` includes negative values of the dependent variable.
 - The `Dependent variable` table no longer causes a warning about unprocessed values.
 - `Discounted_Cash_Flow_Plugin` no longer warns about a non-zero NPV because of rounding errors in large plants. The limit is now relative to the revenue.
+- `Contribution_Analysis` no longer causes warnings about an almost singular matrix on macOS if an LCA component is broken down into its inputs. The results were not affected.
 
 ### Removed
 

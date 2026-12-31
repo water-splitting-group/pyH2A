@@ -37,6 +37,7 @@ def read_contribution_plot(figure: Figure) -> dict:
     }
 
 
+@pytest.mark.filterwarnings('error:.*singular matrix')
 @pytest.mark.parametrize(
     'file_name, ground_truth',
     [

@@ -208,6 +208,28 @@ class TestFactorize:
         solver = factorize(scipy.sparse.csc_matrix(A_dense))
         np.testing.assert_allclose(solver(f), [1.0, 20.0, 5.2], rtol=1e-10)
 
+    @pytest.mark.filterwarnings('error')
+    def test_entries_of_different_magnitude_cause_no_warning(self) -> None:
+        '''A regular matrix is not reported as singular due to its units.'''
+
+        matrix = scipy.sparse.csc_matrix(np.array([[1., 0.], [-1e13, 1.]]))
+        solution = factorize(matrix)(np.array([1., 0.]))
+
+        np.testing.assert_allclose(solution, [1., 1e13], rtol = 1e-10)
+
+    # The solver also causes warnings about the division by zero.
+    @pytest.mark.filterwarnings('ignore')
+    def test_umfpack_warns_about_singular_matrix(self,
+                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+        '''Singular matrices are still reported by scikit-umfpack.'''
+
+        umfpack = pytest.importorskip('scikits.umfpack')
+        monkeypatch.setattr(lca_utilities, 'pypardiso', None)
+        matrix = scipy.sparse.csc_matrix(np.array([[1., 2.], [2., 4.]]))
+
+        with pytest.warns(umfpack.UmfpackWarning, match = 'singular matrix'):
+            factorize(matrix)(np.ones(2))
+
 
 # ── tech_process_indices ───────────────────────────────────────────────────
 

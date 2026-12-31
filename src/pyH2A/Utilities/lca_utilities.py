@@ -9,6 +9,8 @@ import scipy.sparse
 import scipy.sparse.linalg
 from pathlib import Path
 
+from pyH2A.Utilities.constants import MAXIMUM_CONDITION_NUMBER
+
 
 # Try to import pypardiso (Windows and Linux)
 try:
@@ -421,6 +423,12 @@ def factorize(matrix):
     -----
     Stores sparse LU factors (L and U), not the dense inverse. The explicit
     inverse of a sparse matrix is generally dense and should never be formed.
+
+    scikit-umfpack warns about a singular matrix above an estimated condition
+    number of 1e12. Technosphere matrices exceed this limit only because their
+    entries are in different units (e.g. kg and number of factories), which
+    does not reduce the accuracy of the solution. The limit is therefore
+    raised to `MAXIMUM_CONDITION_NUMBER`.
     '''
     if scipy.sparse.issparse(matrix):
         # If matrix is sparse and pypardiso is available, use it for fast solving
@@ -433,6 +441,7 @@ def factorize(matrix):
         # If scikit-umfpack is available, use it for solving
         if scikit_umfpack is not None:
             lu = scikit_umfpack.UmfpackLU(csc)
+            lu.umf.maxCond = MAXIMUM_CONDITION_NUMBER
             return lambda rhs: lu.solve(numpy.asarray(rhs))
 
         # Convert to CSC format to LU and solve with scipy.sparse.linalg.splu
