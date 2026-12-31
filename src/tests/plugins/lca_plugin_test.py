@@ -433,6 +433,39 @@ def test_contributions_of_a_rescaled_scenario(tmp_path: Path) -> None:
     )
 
 
+def test_contributions_after_run_of_another_model(tmp_path: Path) -> None:
+    """The contributions belong to the model, even if another one was run in the meantime."""
+
+    unit = 'kg[$CO_{2}$-Eq] / kg[smartphones]'
+    ground_truth = {
+        'Data': {
+            'Direct impacts': Quantity(0.0, unit),
+            'LCA - Smartphone Components - Display': Quantity(2.0, unit),
+            'LCA - Smartphone Components - Circuit Board': Quantity(2.0, unit),
+            'LCA - Smartphone Components - Battery': Quantity(6.0, unit),
+        },
+        'Total': Quantity(10.0, unit),
+        'Table Group': 'Global warming potential',
+    }
+
+    export = _export_copy(tmp_path, 'smartphone_2layer_gwp_base')
+    other_export = _export_copy(
+        tmp_path / 'other',
+        'smartphone_2layer_gwp_base',
+        direct_emission = 0.5,
+    )
+    other_components = {'display': 3.0, 'circuit': 3.0, 'battery': 3.0}
+    dcf = TwoLayerDCF(export, total_output = 1.0)
+    other_dcf = TwoLayerDCF(other_export, total_output = 1.0, components = other_components)
+
+    lca = LCA_Plugin(dcf, print_info = False)
+    LCA_Plugin(other_dcf, print_info = False)
+    lca.insert_contributions(dcf)
+    impact = dcf.inp['Dependent Variables']['Global warming potential']
+
+    check_dicts(impact['Contributions'], ground_truth)
+
+
 def _three_layer_dcf(matrix_folder: Path) -> TwoLayerDCF:
     """DCF for the 3-layer toy model, whose three components have two inputs each."""
 

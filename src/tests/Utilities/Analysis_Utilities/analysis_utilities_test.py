@@ -114,6 +114,24 @@ def test_process_parameters_invalid_values(values: str) -> None:
         process_parameters(parameters_inp, whole_inp)
 
 
+def test_process_parameters_percentage_equal_to_base_value() -> None:
+    '''A percentage is the base value despite rounding errors (12.3% is not exactly 0.123).'''
+
+    ground_truth = {'Values': np.array([0.123, 0.2]), 'Reference': 0.123, 'Limit': 0.2}
+    parameters_inp = {
+        'PV efficiency': {
+            'Parameter path': 'Photovoltaic > Efficiency > Value',
+            'Values': '12.3%; 20%',
+        },
+    }
+    whole_inp = {'Photovoltaic': {'Efficiency': {'Value': 0.123}}}
+
+    parameter = process_parameters(parameters_inp, whole_inp)['PV efficiency']
+
+    assert ground_truth['Reference'] in parameter['Values']
+    check_dicts({key: parameter[key] for key in ground_truth}, ground_truth)
+
+
 def test_process_parameters_listed_twice() -> None:
     '''The same parameter cannot be listed twice under different names.'''
 

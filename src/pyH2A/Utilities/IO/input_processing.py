@@ -15,6 +15,8 @@ from pyH2A.Utilities.constants import (VALUE_KEY,
 									   PATH_SUFFIX,
 									   SPECIAL_BOTTOM_KEYS,
                                        NO_PROCESSING_BOTTOM_KEYS,
+                                       NO_PROCESSING_SUFFIXES,
+                                       FORMER_PREFIX,
                                        PROCESSED_KEY,
                                        CELL_DELIMITER_OUTSIDE_BRACES,
                                        EMPTY_CELL_PLACEHOLDER)
@@ -144,14 +146,39 @@ def find_unused_path_columns(row: dict) -> list[str]:
 
     return unused_path_columns
 
+def needs_no_processing(bottom_key: str) -> bool:
+    '''Check if a column is not read by itself, e.g. a unit or a comment.
+
+    Parameters
+    ----------
+    bottom_key : str
+        Name of the column.
+
+    Returns
+    -------
+    bool
+        Whether the column is exempted from the check for unused inputs.
+
+    Examples
+    --------
+    >>> needs_no_processing('Cost_Path')
+    True
+    >>> needs_no_processing('Cost Path')
+    False
+    '''
+
+    if bottom_key in NO_PROCESSING_BOTTOM_KEYS:
+        return True
+
+    return bottom_key.startswith(FORMER_PREFIX) or bottom_key.endswith(NO_PROCESSING_SUFFIXES)
+
 def report_unused_inputs(dictionary: dict,
                          top_key: str) -> None:
     '''Print a warning for each entry of a table which was not used.
 
-    Bottom keys containing any of the strings in
-    `NO_PROCESSING_BOTTOM_KEYS` (e.g. 'Unit' or 'Comment') and empty cells
-    are not reported. Path columns are only reported if no value column
-    belongs to them.
+    Columns which need no processing (see `needs_no_processing()`) and
+    empty cells are not reported. Path columns are only reported if no
+    value column belongs to them.
 
     Parameters
     ----------
@@ -167,9 +194,7 @@ def report_unused_inputs(dictionary: dict,
                   'since there is no value column with the matching name')
 
         for bottom_key, entry in row.items():
-            no_processing = any(key in bottom_key for key in NO_PROCESSING_BOTTOM_KEYS)
-
-            if no_processing or is_empty_cell(entry):
+            if needs_no_processing(bottom_key) or is_empty_cell(entry):
                 continue
 
             if not is_processed(dictionary, top_key, middle_key, bottom_key):
@@ -506,7 +531,7 @@ def process_input(dictionary,
     # If the value has changed, store the former value under a new key 
     # and update the original key with the new value
     if np.array_equal(value, dictionary[top_key][middle_key][bottom_key]) is False:
-        former_bottom_key = 'Former ' + bottom_key 
+        former_bottom_key = FORMER_PREFIX + bottom_key
         dictionary[top_key][middle_key][former_bottom_key] = dictionary[top_key][middle_key][bottom_key]
         dictionary[top_key][middle_key][bottom_key] = value  # setting dictionary entry to obtained value
 

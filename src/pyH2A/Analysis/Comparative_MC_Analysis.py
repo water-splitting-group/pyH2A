@@ -6,6 +6,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from pyH2A.Analysis.Monte_Carlo_Analysis import Monte_Carlo_Analysis
+from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
 from pyH2A.Utilities.input_modification import (
     convert_input_to_dictionary,
     Inp_Wrapper,
@@ -118,6 +119,9 @@ class Comparative_MC_Analysis:
         models = {}
 
         for name, row in models_inp.items():
+            # The base case of each model is evaluated to report its unused
+            # inputs, which the Monte Carlo analysis does not do.
+            Discounted_Cash_Flow(row['Value'], print_info = False)
             models[name] = {'Model': Monte_Carlo_Analysis(row['Value'])}
 
             if 'Image' in row:

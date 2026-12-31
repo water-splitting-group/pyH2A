@@ -35,9 +35,13 @@ PATH_SUFFIX = "_Path"
 # Key (at middle level of dcf.inp) for the set of bottom keys which have been processed
 PROCESSED_KEY = "Processed"
 
-# Bottom keys which need no processing (exempted when checking if all inputs have been processed).
-# Bottom keys containing any of these strings are exempted, e.g. "Usage_Unit" or "Former Value"
-NO_PROCESSING_BOTTOM_KEYS = [UNIT_KEY, PATH_KEY_INPUT, PROCESSED_KEY, 'Comment', 'Full Name', 'Former']
+# Start of the bottom keys under which the original entries of processed bottom keys are stored
+FORMER_PREFIX = "Former "
+
+# Bottom keys which need no processing (exempted when checking if all inputs have been processed),
+# as complete names and as suffixes (e.g. "Usage_Unit")
+NO_PROCESSING_BOTTOM_KEYS = [UNIT_KEY, PATH_KEY_INPUT, PROCESSED_KEY, 'Comment', 'Full Name']
+NO_PROCESSING_SUFFIXES = (UNIT_SUFFIX, PATH_SUFFIX)
 
 # Specifications (checks) for values 
 TYPE_KEY = 'type'
@@ -68,6 +72,9 @@ CELL_DELIMITER_OUTSIDE_BRACES = re.compile(re.escape(CELL_DELIMITER) + r'(?![^{]
 
 # Entries of a value range which refer to the base value of a parameter
 BASE_VALUE_KEYWORDS = ['Base', 'Reference']
+
+# Relative difference up to which a value equals the base value (12.3% is not exactly 0.123)
+BASE_VALUE_TOLERANCE = 1e-12
 
 # Parameter type for values which are multiplied with the base value
 FACTOR_TYPE = 'factor'
