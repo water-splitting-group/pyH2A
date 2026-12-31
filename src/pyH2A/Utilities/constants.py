@@ -1,4 +1,5 @@
 import re
+import sys
 
 # Delimiter to separate multiple values in a cell, e.g. "{Top key > middle key > bottom key, unit} * 2"
 CELL_DELIMITER = "*"
@@ -101,3 +102,8 @@ OPTIMIZER_SETTINGS = {
     'Maximum iterations': 'maxiter',
     'Random seed': 'seed',
 }
+
+### Life cycle assessment ###
+
+# Matrices with a larger estimated condition number are singular in double precision (about 4.5e15)
+MAXIMUM_CONDITION_NUMBER = 1 / sys.float_info.epsilon
