@@ -260,6 +260,31 @@ def test_misspelled_column(tmp_path: Path,
     assert warning in capsys.readouterr().out
 
 
+def test_unused_inputs(tmp_path: Path,
+                       capsys: pytest.CaptureFixture[str]) -> None:
+    '''Unused inputs of the model are reported once.'''
+
+    ground_truth = {'Warning: "Unused table > Entry > Value" has not been processed': 1}
+
+    original_text = Path(
+        'src/tests/Analysis/Contribution_Analysis/Fixed_Costs_Test.md',
+    ).read_text()
+    input_file = tmp_path / 'input.md'
+    input_file.write_text(f'''{original_text}
+
+# Unused table
+
+Name | Value | Unit
+--- | --- | ---
+Entry | 2 | -
+''')
+
+    pyH2A(str(input_file), str(tmp_path))
+    output = capsys.readouterr().out
+
+    check_dicts({warning: output.count(warning) for warning in ground_truth}, ground_truth)
+
+
 if __name__ == '__main__':
     pyH2A(
         'src/tests/Analysis/Contribution_Analysis/Levelized_Cost_Test.md',

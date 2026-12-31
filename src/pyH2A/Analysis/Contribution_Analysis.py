@@ -131,7 +131,12 @@ class Contribution_Analysis:
                 f"but contains {list(table)}."
             )
 
-        self.base_case = Discounted_Cash_Flow(input_file, print_info = False)
+        # Unused inputs are already reported by the base case of pyH2A.
+        self.base_case = Discounted_Cash_Flow(
+            input_file,
+            print_info = False,
+            check_processing = False,
+        )
 
         name, row = next(iter(table.items()))
         contributions = self.get_contributions(

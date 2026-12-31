@@ -142,5 +142,33 @@ def test_display_parameters(tmp_path: Path,
         Monte_Carlo_Analysis(str(number_file))
 
 
+def test_unused_inputs(tmp_path: Path,
+                       capsys: pytest.CaptureFixture[str]) -> None:
+    '''Unused inputs in the file of a compared model are reported once.'''
+
+    ground_truth = {'Warning: "Unused table > Entry > Value" has not been processed': 1}
+
+    model_text = Path(f'{INPUT_DIRECTORY}/PV_E_Monte_Carlo.md').read_text()
+    model_file = tmp_path / 'model.md'
+    model_file.write_text(f'''{model_text}
+
+# Unused table
+
+Name | Value | Unit
+--- | --- | ---
+Entry | 2 | -
+''')
+    comparison_text = Path(f'{INPUT_DIRECTORY}/Comparative_MC_Test.md').read_text()
+    input_file = tmp_path / 'input.md'
+    input_file.write_text(
+        comparison_text.replace(f'{INPUT_DIRECTORY}/PV_E_Monte_Carlo.md', str(model_file))
+    )
+
+    pyH2A(str(input_file), str(tmp_path))
+    output = capsys.readouterr().out
+
+    check_dicts({warning: output.count(warning) for warning in ground_truth}, ground_truth)
+
+
 if __name__ == '__main__':
     pyH2A('src/tests/Analysis/Comparative_MC/Comparative_MC_Test.md', '.')

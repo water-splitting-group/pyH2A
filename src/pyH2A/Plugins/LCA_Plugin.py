@@ -682,6 +682,9 @@ class LCA_Plugin:
         Stores the results on ``self.lca_contributions``, keyed by impact name.
         '''
 
+        # The cache is shared by all models and can contain the matrices of
+        # another model which was run in the meantime.
+        self.initialize_all_artifacts()
         cache = LCA_Plugin._cache
 
         component_impacts = -cache['h_basis'] * self.component_values * self.factor

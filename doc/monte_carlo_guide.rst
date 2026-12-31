@@ -306,6 +306,9 @@ The analysis can also be run without the base case and the plots:
 	if __name__ == '__main__':
 	    monte_carlo = Monte_Carlo_Analysis('input.md')
 
+Unused inputs of the model (e.g. misspelled columns) are only reported by the base case, so this does not
+print warnings for them. The same applies to the other analysis modules.
+
 In a Python script, the ``if __name__ == '__main__':`` line is required for both examples. The model is
 evaluated in parallel processes, which import the script again on Windows, macOS and, from Python 3.14,
 Linux. Without this line, a ``RuntimeError`` is raised.

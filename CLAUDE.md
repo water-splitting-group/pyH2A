@@ -216,7 +216,7 @@ def test_pec_base() -> None:
 
     ground_truth = {
         'Value': Quantity(139.41887561917213, 'USD/kg[H2]'),
-        'Processed': 'Yes',
+        'Processed': {'Value'},
     }
 
     result = pyH2A(

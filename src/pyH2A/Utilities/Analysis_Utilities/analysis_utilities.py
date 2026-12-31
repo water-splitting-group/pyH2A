@@ -6,7 +6,12 @@ import copy
 
 from pyH2A import __version__
 from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
-from pyH2A.Utilities.constants import BASE_VALUE_KEYWORDS, FACTOR_TYPE, PERCENT_SIGN
+from pyH2A.Utilities.constants import (
+    BASE_VALUE_KEYWORDS,
+    BASE_VALUE_TOLERANCE,
+    FACTOR_TYPE,
+    PERCENT_SIGN,
+)
 from pyH2A.Utilities.IO.input_processing import parse_parameter_to_array, process_cell
 from pyH2A.Utilities.input_modification import (parse_parameter, 
 												get_by_path, 
@@ -212,6 +217,11 @@ def process_parameters(parameters_inp : dict,
                                                 path = path,
                                                 dictionary = base_inp,
                                                 special_values = special_values)
+
+        # A value can differ from the base value by a rounding error, e.g.
+        # if only one of them is specified in percent.
+        is_reference = np.isclose(values_range, reference, rtol = BASE_VALUE_TOLERANCE, atol = 0)
+        values_range[is_reference] = reference
         values_range = values_range[np.argsort(values_range)]
 
         if len(values_range) != 2 or values_range[0] == values_range[1]:
