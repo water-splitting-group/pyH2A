@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import pytest
 import numpy as np
 
@@ -24,7 +26,36 @@ def is_list_of_strings(value):
     return all(isinstance(entry, str) for entry in value)
 
 
-def check_dicts(actual, expected, tolerance=1e-12, path=""):
+def check_dicts(actual: dict,
+                expected: dict,
+                tolerance: float = 1e-12,
+                path: str = '') -> None:
+    '''Assert that two nested dictionaries are equal.
+
+    Parameters
+    ----------
+    actual : dict
+        Dictionary to be checked.
+    expected : dict
+        Dictionary with the expected keys and values.
+    tolerance : float, optional
+        Absolute tolerance for numerical values.
+    path : str, optional
+        Location within the dictionary, which is shown in error messages.
+
+    Notes
+    -----
+    Numerical values may also differ by a relative tolerance of 1e-7 (the
+    default of `np.testing.assert_allclose`), since the last digits of
+    large values depend on the processor and the NumPy version.
+
+    Examples
+    --------
+    >>> check_dicts({'Cost': 224479827.3153939}, {'Cost': 224479827.31539387})
+    >>> check_dicts({'Cost': 1.001}, {'Cost': 1.0})
+    Traceback (most recent call last):
+    AssertionError: Numeric mismatch at ['Cost']: 1.001 != 1.0
+    '''
 
     # Improve set assert message
     missing_in_act = set(expected.keys()) - set(actual.keys())
@@ -55,7 +86,12 @@ def check_dicts(actual, expected, tolerance=1e-12, path=""):
                     err_msg=f"Array value mismatch at {current_path}"
                 )
             else:
-                assert actual[key].base_value == pytest.approx(expected[key].base_value, abs=tolerance), \
+                expected_value = pytest.approx(
+                    expected[key].base_value,
+                    rel = 1e-7,
+                    abs = tolerance,
+                )
+                assert actual[key].base_value == expected_value, \
                     f"Value mismatch at {current_path}: {actual[key].base_value} != {expected[key].base_value}"
 
         # Check that strings are identical        
@@ -67,7 +103,8 @@ def check_dicts(actual, expected, tolerance=1e-12, path=""):
             assert actual[key] == expected[key], f"Set mismatch at {current_path}: {actual[key]} != {expected[key]}"
 
         elif isinstance(expected[key], (int, float)):
-            assert actual[key] == pytest.approx(expected[key], abs=tolerance), \
+            expected_value = pytest.approx(expected[key], rel = 1e-7, abs = tolerance)
+            assert actual[key] == expected_value, \
                 f"Numeric mismatch at {current_path}: {actual[key]} != {expected[key]}"
 
         # Check that lists of strings (e.g. parameter paths) are identical
