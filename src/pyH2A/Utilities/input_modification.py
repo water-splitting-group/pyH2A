@@ -8,7 +8,9 @@ import numpy as np
 
 from pyH2A.Utilities.Unit_Handler import Quantity
 from pyH2A.Utilities.Unit_Handler.config import DIMENSIONS
-from pyH2A.Utilities.constants import PROCESSED_KEY, CELL_DELIMITER
+from pyH2A.Utilities.constants import (PROCESSED_KEY,
+									   CELL_DELIMITER,
+									   PARAMETERS_TABLE_PREFIX)
 
 def import_plugin(plugin_name, plugin_module):
 	'''Importing module.
@@ -218,6 +220,12 @@ def convert_file_to_dictionary(file):
 	inp : dict
 		Dictionary containing converted data from file.
 
+	Raises
+	------
+	ValueError
+		If a parameters table of an analysis module contains two rows with
+		the same name.
+
 	Notes
 	-----
 	Table format:
@@ -265,7 +273,12 @@ def convert_file_to_dictionary(file):
 
 		if table is True and line[0] != '-':
 			table_entries = line.split('|')
-			inp[variable_name][table_entries[0].strip(' ')] = {}
+			row_name = table_entries[0].strip(' ')
+
+			if variable_name.startswith(PARAMETERS_TABLE_PREFIX) and row_name in inp[variable_name]:
+				raise ValueError(f"Parameter '{row_name}' is listed twice in '{variable_name}'.")
+
+			inp[variable_name][row_name] = {}
 
 			for i in zip(header_entries[1:], table_entries[1:]):
 				header_entry = i[0].strip(' \n')
@@ -275,7 +288,7 @@ def convert_file_to_dictionary(file):
 				else:
 					table_entry = num(i[1].strip(' \n'))
 
-				inp[variable_name][table_entries[0].strip(' ')][header_entry] = table_entry 
+				inp[variable_name][row_name][header_entry] = table_entry
 
 	file.close()
 

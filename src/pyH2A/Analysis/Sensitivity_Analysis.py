@@ -1,6 +1,7 @@
 import numpy as np
 
 from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (
+    check_output_file,
     format_parameter_value,
     read_dependent_variable,
     process_parameters,
@@ -95,6 +96,11 @@ class Sensitivity_Analysis:
                     'Variable unit': {
                         'type': {str},
                     },
+                    # Only used by `Monte_Carlo_Analysis`, which reads the same table.
+                    'Target range': {
+                        'type': {str},
+                        'optional': True,
+                    },
                     'description': (
                         'The dependent variable to be analyzed, including its path and unit. '
                         'If several rows are given, the first one is used.'
@@ -156,9 +162,10 @@ class Sensitivity_Analysis:
             keys = ['Parameter path', 'Values', 'Type'],
         )
 
-        self.perform_sensitivity_analysis()
-
         settings = inp_resolved['Sensitivity_Analysis']
+        check_output_file('Sensitivity_Analysis', settings)
+
+        self.perform_sensitivity_analysis()
 
         if 'Output File' in settings:
             self.save_results(settings['Output File']['Value'])

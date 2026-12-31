@@ -92,14 +92,21 @@ class DummyDCF:
                                               1000., 
                                               3000., 
                                               6000.]), "USD"),
+                "unplanned_contributions": {
+                    'Data': {
+                        'Dummy Left Unplanned Replacement Dummy Right': Quantity(8000.0, 'USD'),
+                    },
+                    'Table Group': 'Unplanned Replacement',
+                    'Total': Quantity(8000.0, 'USD'),
+                },
                 "contributions": {
                     'Data': {
                         'Electrolyzer Stack': Quantity(10000.0, 'USD'),
-                        'Unplanned Replacement': Quantity(10000.0, 'USD'),
+                        'Unplanned Replacement': Quantity(8000.0, 'USD'),
                         'Valve': Quantity(6000.0, 'USD')
                     },
                     'Table Group': 'Replacement Costs',
-                    'Total': Quantity(26000.0, 'USD')
+                    'Total': Quantity(24000.0, 'USD')
                 }
             },
         }
@@ -125,3 +132,8 @@ def test_replacement_plugin(case):
     )
 
     check_dicts(plugin.contributions, expected["contributions"], tolerance)
+    check_dicts(
+        dcf.inp['Unplanned Replacement']['Contributions']['Value'],
+        expected["unplanned_contributions"],
+        tolerance,
+    )

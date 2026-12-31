@@ -401,11 +401,14 @@ impact name:
 
 	lca_results = result.base_case.plugs['LCA_Plugin'].lca_results
 
-The contribution of each component to an impact is stored in the ``Contributions`` column of the
-same row. It can be plotted with :doc:`analysis/Contribution_Analysis`:
+The contribution of each component to an impact can be plotted with
+:doc:`analysis/Contribution_Analysis`. To save time, the contributions are not calculated during a
+model run. They can be requested from the plugin instance, which stores them in the
+``Contributions`` column of the same row:
 
 .. code-block:: Python
 
+	result.base_case.plugs['LCA_Plugin'].insert_contributions(result.base_case)
 	gwp100_contributions = dependent_variables[gwp100_key]['Contributions']
 
 The results file of a Monte Carlo run (``Output File`` in the ``# Monte_Carlo_Analysis``

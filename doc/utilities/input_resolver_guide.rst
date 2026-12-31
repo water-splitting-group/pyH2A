@@ -61,6 +61,22 @@ The input resolver looks for a few special keys at the bottom level that govern 
 
 These keys are ignored during the actual value parsing.
 
+Optional and Unknown Columns
+----------------------------
+
+A single column is optional if its specification contains ``'optional': True``:
+
+.. code-block:: python
+
+    'Image': {
+        'type': {str},
+        'optional': True,
+    },
+
+If the column is missing or its cell is empty, it is left out of the resolved row, so that its presence can be checked with ``if 'Image' in row:``.
+
+Entries which are not read are reported with a warning, e.g. because the name of an optional column is misspelled. For the tables read by plugins, this is done after all plugins were executed. For the tables of an analysis module, it is done when the module resolves its input. Units, paths (named ``Unit`` or ``Path``, or with a name that ends with ``_Unit`` or ``_Path``, such as ``Usage_Path``), comments and empty cells are not reported.
+
 Value and Unit Pairs
 --------------------
 

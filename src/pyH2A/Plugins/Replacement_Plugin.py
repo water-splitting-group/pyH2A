@@ -31,10 +31,16 @@ class Replacement_Plugin:
 		Summed total for each individual table in "Unplanned Replacement" group.
 	Unplanned Replacement > Summed group total > Value : float
 		Summed group total for all the tables in "Unplanned Replacement" group.		
+	Unplanned Replacement > Contributions > Value : dict
+		Contribution of each table to the total unplanned replacement costs,
+		summed over the plant lifetime as they enter the cash flow.
 	Replacement > Total > Value : ndarray
 		Total inflated replacement costs (sum of `Planned Replacement` entries and
 		unplanned replacement costs), set to zero for the years before the start of operation
 		(i.e. during construction).
+	Replacement > Contributions > Value : dict
+		Contribution of each `Planned Replacement` entry and of unplanned replacement to the
+		total replacement costs, summed over the plant lifetime as they enter the cash flow.
 	'''
 
 	def __init__(self, dcf, print_info, run = True):
@@ -99,16 +105,14 @@ class Replacement_Plugin:
 				"<...>": {
 					"Frequency_Value": {
 						"type": {int, float,},
-						"bounds": (0, None),
-						"path": "Frequency_Path"
+						"bounds": (0, None)
 					},
 					"Frequency_Unit": {
 						"dimension": "time",
 					},
 					"Cost_Value": {
 						"type": {int, float,},
-						"bounds": (0, None),
-						"path": "Cost_Path"
+						"bounds": (0, None)
 					},		
 					"Cost_Unit": {
 						"dimension": "currency",
@@ -164,7 +168,18 @@ class Replacement_Plugin:
 					},
 					"optional": False,
 					"description": "Contributions of each entry in `Planned Replacement` and the summed total of `Unplanned Replacement`"
-								   " to the total replacement costs."
+								   " to the total replacement costs, summed over the plant lifetime as they enter the cash flow (including inflation)."
+				},
+			},
+			"Unplanned Replacement": {
+				"Contributions": {
+					"Value": {
+						"inserted_value": "unplanned_contributions",
+						"type": {dict,},
+						"dimension": "currency",
+					},
+					"optional": False,
+					"description": "Contribution of each table to the total unplanned replacement costs, summed over the plant lifetime as they enter the cash flow (including inflation)."
 				},
 			},
 			"special_insertions":
@@ -196,13 +211,6 @@ class Replacement_Plugin:
 		                    "optional": False,
 		                    "description": "Summed total of unplanned replacement across all tables"
 		                },
-						"Contributions": {
-							"Value": {
-								"type": {dict,},
-								"dimension": "currency",
-							},
-							"description": "Contributions of each table to the summed total of unplanned replacement costs."
-						},
 		            },
 				},
 			},
@@ -219,12 +227,27 @@ class Replacement_Plugin:
 		self.contributions['Data'] = {}
 		self.contributions['Table Group'] = 'Replacement Costs'
 
+		self.calculate_yearly_multiplier()
 		self.calculate_planned_replacement()
+		self.calculate_unplanned_contributions()
 		self.calculate_unplanned_replacement()
 		self.calculate_total()
 
 		output_inserter_function(self.output_dict, self, dcf, 'Replacement_Plugin') 
 	
+	def calculate_yearly_multiplier(self) -> None:
+		'''Calculate the multiplier which converts the costs of each year to their value in the
+		cash flow. It corrects for inflation and is zero before the start of operation (i.e. during
+		construction), as no replacements are performed while the plant is not yet operational.
+		'''
+
+		inflation = self.input_dict_resolved['Inflation']
+		start_idx = int(round(self.input_dict_resolved['Time']['Years']['Value']['Start index'].unit['-']))
+
+		self.yearly_multiplier = (inflation['Inflation correction']['Value'].unit['-']
+								  * inflation['Inflation factor full']['Value'].unit['-'])
+		self.yearly_multiplier[:start_idx] = 0
+
 	def calculate_planned_replacement(self):
 		'''Calculation of yearly replacement costs by iterating over all entries of 
 		`Planned Replacement`.
@@ -235,34 +258,48 @@ class Replacement_Plugin:
 													  self.input_dict_resolved['Time']['Years']['Value']['Plant years relative'].unit['-'], 
 													  self.input_dict_resolved['Inflation']['Combined inflator']['Value'].unit['-'])
 			
-			self.yearly[planned_replacement.years_idx] += planned_replacement.cost.unit['USD']
-			self.contributions['Data'][key] = planned_replacement.total_cost
+			cost = planned_replacement.cost.unit['USD']
+			years_idx = planned_replacement.years_idx
+
+			self.yearly[years_idx] += cost
+			self.contributions['Data'][key] = Quantity(cost * np.sum(self.yearly_multiplier[years_idx]), 'USD')
+
+	def calculate_unplanned_contributions(self) -> None:
+		'''Calculate the contribution of each `Unplanned Replacement` table to the cash flow, summed
+		over all years.
+		'''
+
+		unplanned = self.input_dict_resolved['Unplanned Replacement']['Contributions']['Value']
+		lifetime_multiplier = np.sum(self.yearly_multiplier)
+
+		data = {}
+		for table, yearly_cost in unplanned['Data'].items():
+			data[table] = Quantity(yearly_cost.unit['USD'] * lifetime_multiplier, 'USD')
+
+		self.unplanned_contributions = {
+			'Data': data,
+			'Total': Quantity(unplanned['Total'].unit['USD'] * lifetime_multiplier, 'USD'),
+			'Table Group': 'Unplanned Replacement',
+		}
 
 	def calculate_unplanned_replacement(self):
-		'''Calculating unplanned replacement costs 
+		'''Calculating unplanned replacement costs, which occur in every year of operation.
 		'''
 
 		self.unplanned = self.input_dict_resolved['Unplanned Replacement']['Summed group total']['Value'] # Calculated by sum_tables
-		self.yearly += self.unplanned.unit['USD']
-		self.contributions['Data']['Unplanned Replacement'] = Quantity(np.sum(np.ones_like(self.yearly) 
-																	   * self.unplanned.unit['USD']), 
-															  'USD')
+		start_idx = int(round(self.input_dict_resolved['Time']['Years']['Value']['Start index'].unit['-']))
+
+		self.yearly[start_idx:] += self.unplanned.unit['USD']
+		self.contributions['Data']['Unplanned Replacement'] = self.unplanned_contributions['Total']
 	
 	def calculate_total(self):
-		'''Calculating total replacement costs. Replacement costs occurring before the start of
-		operation (i.e. during construction) are set to zero, as no replacements are performed
-		while the plant is not yet operational.
+		'''Calculating total replacement costs for each year and their sum over the plant lifetime.
 		'''
 
-		self.contributions['Total'] = Quantity(np.sum(self.yearly), 'USD')
-		yearly_inflated = (self.yearly
-						   * self.input_dict_resolved['Inflation']['Inflation correction']['Value'].unit['-']
-						   * self.input_dict_resolved['Inflation']['Inflation factor full']['Value'].unit['-'])
-
-		start_idx = int(round(self.input_dict_resolved['Time']['Years']['Value']['Start index'].unit['-']))
-		yearly_inflated[:start_idx] = 0
+		yearly_inflated = self.yearly * self.yearly_multiplier
 
 		self.yearly_inflated = Quantity(yearly_inflated, 'USD')
+		self.contributions['Total'] = Quantity(np.sum(yearly_inflated), 'USD')
 
 class Planned_Replacement:
 	'''
@@ -296,7 +333,3 @@ class Planned_Replacement:
 
 		self.years = plant_years_relative[initial_replacement_year_idx:][0::replacement_frequency]
 		self.years_idx = fn.find_nearest(plant_years_relative, self.years)
-
-		self.total_cost = Quantity(np.sum(np.ones_like(self.years) 
-								    * self.cost.unit['USD']), 
-						  'USD')

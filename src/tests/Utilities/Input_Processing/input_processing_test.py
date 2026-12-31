@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from pyH2A.Utilities.IO import input_resolver_function
-from pyH2A.Utilities.IO.input_processing import process_input
+from pyH2A.Utilities.IO.input_processing import process_input, report_unused_inputs
 from pyH2A.Utilities.input_modification import Inp_Wrapper
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 
@@ -75,3 +75,30 @@ def test_bool_is_not_numerical():
 
     with pytest.raises(ValueError):
         process_input(dictionary, 'Target', 'Row', 'Value')
+
+
+def test_unused_columns(capsys: pytest.CaptureFixture[str]) -> None:
+    '''Only columns with the exact name or suffix of a unit or path are exempted.'''
+
+    ground_truth = {
+        'Cost Path': True,
+        'Unit cost': True,
+        'Former': True,
+        'Unit': False,
+        'Cost_Unit': False,
+        'Path': False,
+        'Cost_Path': False,
+        'Comment': False,
+        'Full Name': False,
+        'Former Value': False,
+    }
+    row = {column: 2 for column in ground_truth}
+    row['Value'] = 5
+    row['Cost_Value'] = 3
+    row['Processed'] = {'Value', 'Cost_Value'}
+
+    report_unused_inputs({'Table': {'Row': row}}, 'Table')
+    output = capsys.readouterr().out
+    is_reported = {column: f'"Table > Row > {column}"' in output for column in ground_truth}
+
+    check_dicts(is_reported, ground_truth)

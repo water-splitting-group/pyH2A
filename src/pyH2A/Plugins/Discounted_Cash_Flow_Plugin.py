@@ -1,11 +1,14 @@
 from functools import lru_cache
 import numpy as np
 
-from pyH2A.Utilities.constants import NPV_TOLERANCE
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.input_modification import read_textfile
 from pyH2A.Utilities.find_nearest import find_nearest
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
+
+# Largest deviation of the cash flow NPV from zero which is attributed to
+# rounding errors, as a fraction of the revenue NPV
+NPV_TOLERANCE = 1e-9
 
 def numpy_npv(rate, values):
 	'''Calculation of net present value.

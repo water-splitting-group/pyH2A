@@ -28,5 +28,9 @@ model. The input file has to contain a Monte Carlo analysis as well (see :doc:`.
 the same names as the parameters in the ``Parameters - Monte_Carlo_Analysis`` table and contain their
 historical values. ``Base Year`` is the year which corresponds to the base values of the parameters.
 
+``Monte_Carlo_Analysis`` and ``Development_Distance_Time_Analysis`` each perform the Monte Carlo simulation.
+To avoid the second simulation, save the results first and read them with ``Input File`` in the
+``Monte_Carlo_Analysis`` table. Otherwise, specify a ``Random seed``, so that both use the same samples.
+
 .. automodule:: pyH2A.Analysis.Development_Distance_Time_Analysis
     :members:

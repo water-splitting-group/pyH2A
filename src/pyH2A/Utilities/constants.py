@@ -35,9 +35,13 @@ PATH_SUFFIX = "_Path"
 # Key (at middle level of dcf.inp) for the set of bottom keys which have been processed
 PROCESSED_KEY = "Processed"
 
-# Bottom keys which need no processing (exempted when checking if all inputs have been processed).
-# Bottom keys containing any of these strings are exempted, e.g. "Usage_Unit" or "Former Value"
-NO_PROCESSING_BOTTOM_KEYS = [UNIT_KEY, PATH_KEY_INPUT, PROCESSED_KEY, 'Comment', 'Full Name', 'Former']
+# Start of the bottom keys under which the original entries of processed bottom keys are stored
+FORMER_PREFIX = "Former "
+
+# Bottom keys which need no processing (exempted when checking if all inputs have been processed),
+# as complete names and as suffixes (e.g. "Usage_Unit")
+NO_PROCESSING_BOTTOM_KEYS = [UNIT_KEY, PATH_KEY_INPUT, PROCESSED_KEY, 'Comment', 'Full Name']
+NO_PROCESSING_SUFFIXES = (UNIT_SUFFIX, PATH_SUFFIX)
 
 # Specifications (checks) for values 
 TYPE_KEY = 'type'
@@ -64,25 +68,13 @@ INSERTED_VALUE_KEY = 'inserted_value'
 # so that units of paths can contain it (e.g. "{Table > Entry > Bottom Key, kW*h}")
 CELL_DELIMITER_OUTSIDE_BRACES = re.compile(re.escape(CELL_DELIMITER) + r'(?![^{]*\})')
 
-### Discounted cash flow ###
-
-# Largest deviation of the cash flow NPV from zero which is attributed to
-# rounding errors, as a fraction of the revenue NPV
-NPV_TOLERANCE = 1e-9
-
-### Life cycle assessment ###
-
-# Name of the contribution of the foreground process itself to the life cycle impacts
-DIRECT_IMPACTS_NAME = 'Direct impacts'
-
-# Number of inputs of an LCA component which are listed individually, all others are summed
-LISTED_INPUTS_NUMBER = 10
-OTHER_INPUTS_NAME = 'Other inputs'
-
 ### Analysis modules ###
 
 # Entries of a value range which refer to the base value of a parameter
 BASE_VALUE_KEYWORDS = ['Base', 'Reference']
+
+# Relative difference up to which a value equals the base value (12.3% is not exactly 0.123)
+BASE_VALUE_TOLERANCE = 1e-12
 
 # Parameter type for values which are multiplied with the base value
 FACTOR_TYPE = 'factor'
@@ -92,6 +84,9 @@ MAXIMUM_RANDOM_SEED = 2**63
 
 # Entries of a value range which contain this sign are shown as percentages in plots
 PERCENT_SIGN = '%'
+
+# Start of the names of tables which contain the parameters of an analysis module
+PARAMETERS_TABLE_PREFIX = 'Parameters - '
 
 # Contributions below this fraction of the largest one are rounding errors and shown as 0
 NEGLIGIBLE_CONTRIBUTION = 1e-10

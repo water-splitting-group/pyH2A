@@ -3,7 +3,6 @@ from __future__ import annotations
 import numpy as np
 
 from pyH2A.Config.OpenLCA_config import openLCA_to_pyH2A_unit
-from pyH2A.Utilities.constants import DIRECT_IMPACTS_NAME
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.lca_utilities import (
     dense_column,
@@ -16,6 +15,13 @@ from pyH2A.Utilities.lca_utilities import (
     sum_smallest_inputs,
 )
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
+
+# Name of the contribution of the foreground process itself to the life cycle impacts
+DIRECT_IMPACTS_NAME = 'Direct impacts'
+
+# Number of inputs of an LCA component which are listed individually, all others are summed
+LISTED_INPUTS_NUMBER = 10
+OTHER_INPUTS_NAME = 'Other inputs'
 
 
 class LCA_Plugin:
@@ -63,13 +69,14 @@ class LCA_Plugin:
     Dependent Variables > <impact name> > Contributions : dict
         Contribution of each LCA component to the impact, in the structure used
         by :class:`~pyH2A.Analysis.Contribution_Analysis.Contribution_Analysis`.
-        Computed by :meth:`calculate_contributions`.
+        Only inserted by :meth:`insert_contributions`, not during a model run.
     ['LCA_Plugin'].lca_results : dict
         The same results as a single dictionary keyed by impact name, accessible
         directly off the plugin instance via
         ``dcf.plugs['LCA_Plugin']``.
     ['LCA_Plugin'].lca_contributions : dict
-        The contributions as a single dictionary keyed by impact name.
+        The contributions as a single dictionary keyed by impact name. Only
+        available after :meth:`calculate_contributions` was called.
     self.matrix_folder : str
         Path to the openLCA matrix export folder.
     self.component_values : numpy.ndarray
@@ -192,14 +199,24 @@ class LCA_Plugin:
                         'type': {int, float,},
                         'dimension': "flexible",
                     },
+                    'optional': False,
+                    'description': "Life-cycle impact assessment results, with the middle key being the impact name"
+                }
+            }
+        }
+
+        # Inserted separately on request, see `insert_contributions()`.
+        self.contributions_output_dict = {
+            'Dependent Variables': {
+                '<...>': {
                     'Contributions': {
                         'inserted_value': 'lca_contributions',
                         'type': {dict,},
                         'dimension': "flexible",
                     },
                     'optional': False,
-                    'description': "Life-cycle impact assessment results and the contribution of each "
-                                   "component to them, with the middle key being the impact name"
+                    'description': "Contribution of each component to the life-cycle impact assessment "
+                                   "results, with the middle key being the impact name"
                 }
             }
         }
@@ -219,7 +236,6 @@ class LCA_Plugin:
         self.initialize_all_artifacts()
         self.apply_component_updates()
         self.perform_lca()
-        self.calculate_contributions()
 
         output_inserter_function(self.output_dict, self, dcf, 'LCA_Plugin')
 
@@ -627,6 +643,24 @@ class LCA_Plugin:
             reference = full_reference,
         )
 
+    def insert_contributions(self, dcf) -> None:
+        '''Calculate the contributions and insert them into the model.
+
+        Parameters
+        ----------
+        dcf : Discounted_Cash_Flow
+            Model in which this plugin was executed.
+
+        Notes
+        -----
+        Called by `Contribution_Analysis`. The contributions are not calculated
+        during the model run, since e.g. a Monte Carlo analysis does not need
+        them and evaluates the model many times.
+        '''
+
+        self.calculate_contributions()
+        output_inserter_function(self.contributions_output_dict, self, dcf, 'LCA_Plugin')
+
     def calculate_contributions(self) -> None:
         '''Calculate the contribution of each component to each impact.
 
@@ -648,6 +682,9 @@ class LCA_Plugin:
         Stores the results on ``self.lca_contributions``, keyed by impact name.
         '''
 
+        # The cache is shared by all models and can contain the matrices of
+        # another model which was run in the meantime.
+        self.initialize_all_artifacts()
         cache = LCA_Plugin._cache
 
         component_impacts = -cache['h_basis'] * self.component_values * self.factor
@@ -722,6 +759,8 @@ class LCA_Plugin:
          'Table Group': 'LCA - Smartphone Components - Battery'}
         '''
 
+        self.calculate_contributions()
+
         # The product itself is listed first and has no entry in an LCA table.
         available_components = self.component_names[1:]
 
@@ -762,9 +801,10 @@ class LCA_Plugin:
             name = product_names[suppliers[position]]
             impacts[name] = impacts.get(name, 0.) + input_impacts[position]
 
+        summed_impacts = sum_smallest_inputs(impacts, LISTED_INPUTS_NUMBER, OTHER_INPUTS_NAME)
         data = {
             name: self.create_impact_quantity(value, impact['impact_unit'])
-            for name, value in sum_smallest_inputs(impacts).items()
+            for name, value in summed_impacts.items()
         }
 
         return {

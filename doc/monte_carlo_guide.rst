@@ -69,7 +69,8 @@ Parameters - Monte_Carlo_Analysis
 ---------------------------------
 
 Each row of the ``Parameters - Monte_Carlo_Analysis`` table is a parameter which is varied. The row
-name is the display name of the parameter (used for plot labels and tables).
+name is the display name of the parameter (used for plot labels and tables). Each parameter can only be
+listed once, otherwise an error is raised.
 
 .. code-block:: markdown
 
@@ -302,4 +303,12 @@ The analysis can also be run without the base case and the plots:
 
 	from pyH2A.Analysis.Monte_Carlo_Analysis import Monte_Carlo_Analysis
 
-	monte_carlo = Monte_Carlo_Analysis('input.md')
+	if __name__ == '__main__':
+	    monte_carlo = Monte_Carlo_Analysis('input.md')
+
+Unused inputs of the model (e.g. misspelled columns) are only reported by the base case, so this does not
+print warnings for them. The same applies to the other analysis modules.
+
+In a Python script, the ``if __name__ == '__main__':`` line is required for both examples. The model is
+evaluated in parallel processes, which import the script again on Windows, macOS and, from Python 3.14,
+Linux. Without this line, a ``RuntimeError`` is raised.

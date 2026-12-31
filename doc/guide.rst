@@ -93,7 +93,7 @@ The input file template specifies which model information has to be entered for 
 
 	Parameter | Value | Comment Value
 	--- | --- | ---
-	File | str | Path to a `.csv` file containing hourly irradiance data as provided by https://re.jrc.ec.europa.eu/pvg_tools/en/#TMY, ``process_table()`` is used.
+	File | str | Path to a `.csv` file containing hourly irradiance data as provided by https://re.jrc.ec.europa.eu/pvg_tools/en/#TMY.
 
 ``str`` indicates that a string which a path to the file is requested (regular Python types are used for input prompts, such as ``str``, ``int``, ``float``, ``ndarray`` etc.).
 

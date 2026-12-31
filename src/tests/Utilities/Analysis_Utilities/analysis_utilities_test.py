@@ -1,13 +1,17 @@
 import copy
+from pathlib import Path
 
 import numpy as np
 import pytest
 
+from pyH2A.Analysis.Monte_Carlo_Analysis import Monte_Carlo_Analysis
+from pyH2A.Analysis.Optimization_Analysis import Optimization_Analysis
+from pyH2A.Analysis.Sensitivity_Analysis import Sensitivity_Analysis
 from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (
     process_parameters,
     read_dependent_variable,
 )
-from pyH2A.Utilities.input_modification import set_by_path
+from pyH2A.Utilities.input_modification import convert_input_to_dictionary, set_by_path
 from pyH2A.Utilities.IO.input_processing import process_cell
 from tests.Utilities.check_dicts_for_testing import check_dicts
 
@@ -110,6 +114,55 @@ def test_process_parameters_invalid_values(values: str) -> None:
         process_parameters(parameters_inp, whole_inp)
 
 
+def test_process_parameters_percentage_equal_to_base_value() -> None:
+    '''A percentage is the base value despite rounding errors (12.3% is not exactly 0.123).'''
+
+    ground_truth = {'Values': np.array([0.123, 0.2]), 'Reference': 0.123, 'Limit': 0.2}
+    parameters_inp = {
+        'PV efficiency': {
+            'Parameter path': 'Photovoltaic > Efficiency > Value',
+            'Values': '12.3%; 20%',
+        },
+    }
+    whole_inp = {'Photovoltaic': {'Efficiency': {'Value': 0.123}}}
+
+    parameter = process_parameters(parameters_inp, whole_inp)['PV efficiency']
+
+    assert ground_truth['Reference'] in parameter['Values']
+    check_dicts({key: parameter[key] for key in ground_truth}, ground_truth)
+
+
+def test_process_parameters_listed_twice() -> None:
+    '''The same parameter cannot be listed twice under different names.'''
+
+    parameters_inp = {
+        'Efficiency': {'Parameter path': 'PV > Efficiency > Value', 'Values': 'Base; 0.3'},
+        'PV efficiency': {'Parameter path': 'PV>Efficiency>Value', 'Values': 'Base; 0.4'},
+    }
+    whole_inp = {'PV': {'Efficiency': {'Value': 0.2}}}
+
+    with pytest.raises(ValueError, match = "'Efficiency' and 'PV efficiency' are the same"):
+        process_parameters(parameters_inp, whole_inp)
+
+
+@pytest.mark.parametrize('module_name', ['Monte_Carlo', 'Sensitivity', 'Optimization'])
+def test_parameter_name_listed_twice(module_name: str,
+                                     tmp_path: Path) -> None:
+    '''A second row with the same name is rejected instead of replacing the first one.'''
+
+    input_file = tmp_path / 'input.md'
+    input_file.write_text(
+        f'# Parameters - {module_name}_Analysis\n\n'
+        'Name | Parameter path | Values\n'
+        '--- | --- | ---\n'
+        'Efficiency | PV > Efficiency > Value | Base; 0.3\n'
+        'Efficiency | PV > Efficiency > Value | Base; 0.4\n'
+    )
+
+    with pytest.raises(ValueError, match = "'Efficiency' is listed twice"):
+        convert_input_to_dictionary(str(input_file))
+
+
 def test_read_dependent_variable_invalid_target_range() -> None:
     '''A target range has to consist of two values.'''
 
@@ -124,3 +177,27 @@ def test_read_dependent_variable_invalid_target_range() -> None:
 
     with pytest.raises(ValueError, match = 'Target range'):
         read_dependent_variable(dependent_variable, keys = keys)
+
+
+@pytest.mark.parametrize(
+    'module, input_file',
+    [
+        (Monte_Carlo_Analysis, 'Monte_Carlo/PV_E_Monte_Carlo_Test.md'),
+        (Optimization_Analysis, 'Optimization/PV_E_Cost_Optimization_Test.md'),
+        (Sensitivity_Analysis, 'Sensitivity_Analysis/PV_E_Cost_Sensitivity_Test.md'),
+    ],
+    ids = ['monte_carlo', 'optimization', 'sensitivity'],
+)
+def test_missing_output_folder(module: type,
+                               input_file: str,
+                               tmp_path: Path) -> None:
+    '''A missing output folder is reported before the model is evaluated.'''
+
+    original_text = Path('src/tests/Analysis', input_file).read_text()
+    changed_file = tmp_path / 'input.md'
+    changed_file.write_text(
+        original_text.replace('Output File | src/tests/', 'Output File | missing_folder/')
+    )
+
+    with pytest.raises(FileNotFoundError, match = 'Output File > Value'):
+        module(str(changed_file))

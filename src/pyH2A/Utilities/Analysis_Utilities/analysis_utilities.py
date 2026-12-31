@@ -1,11 +1,17 @@
 from datetime import datetime
+from pathlib import Path
 import numpy as np
 from typing import List
 import copy
 
 from pyH2A import __version__
 from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
-from pyH2A.Utilities.constants import BASE_VALUE_KEYWORDS, FACTOR_TYPE, PERCENT_SIGN
+from pyH2A.Utilities.constants import (
+    BASE_VALUE_KEYWORDS,
+    BASE_VALUE_TOLERANCE,
+    FACTOR_TYPE,
+    PERCENT_SIGN,
+)
 from pyH2A.Utilities.IO.input_processing import parse_parameter_to_array, process_cell
 from pyH2A.Utilities.input_modification import (parse_parameter, 
 												get_by_path, 
@@ -142,8 +148,8 @@ def process_parameters(parameters_inp : dict,
         If one of `keys` is missing in the rows.
     ValueError
         If an entry of a value range is neither a number nor a permitted
-        reference to the base value, or if a value range does not consist
-        of two different values.
+        reference to the base value, if a value range does not consist of
+        two different values, or if two rows have the same `Parameter path`.
 
     Notes
     -----
@@ -187,6 +193,14 @@ def process_parameters(parameters_inp : dict,
 
     for counter, key in enumerate(parameters_inp):
         path = parse_parameter(parameters_inp[key]['Parameter path'], delimiter = '>')
+
+        for name, parameter in parameters.items():
+            if parameter['Parameter'] == path:
+                raise ValueError(
+                    f"'{name}' and '{key}' are the same parameter "
+                    f"('{parameters_inp[key]['Parameter path']}'), which can only be listed once."
+                )
+
         base_inp = copy.deepcopy(whole_inp)
 
         # Factors are multiplied with the base value, so that a factor
@@ -203,6 +217,11 @@ def process_parameters(parameters_inp : dict,
                                                 path = path,
                                                 dictionary = base_inp,
                                                 special_values = special_values)
+
+        # A value can differ from the base value by a rounding error, e.g.
+        # if only one of them is specified in percent.
+        is_reference = np.isclose(values_range, reference, rtol = BASE_VALUE_TOLERANCE, atol = 0)
+        values_range[is_reference] = reference
         values_range = values_range[np.argsort(values_range)]
 
         if len(values_range) != 2 or values_range[0] == values_range[1]:
@@ -340,13 +359,45 @@ def substitute_parameters_and_run(parameters : dict,
     '''
 
     input_dict = substitute_parameters(parameters, values, whole_inp)
-    dcf = Discounted_Cash_Flow(input_dict, print_info = False) # Run the calculation
+    # Unprocessed inputs are only reported for the base case, since the
+    # warnings would otherwise be repeated for every evaluation.
+    dcf = Discounted_Cash_Flow(input_dict, print_info = False, check_processing = False)
 
     result = get_by_path(dcf.inp, dependent_variable['Path']) # Retrieve the dependent variable from the dcf object
     result = result.unit[dependent_variable['Unit']] # Convert result to unit of dependent variable
 
     return result
 
+
+def check_output_file(table: str,
+                      settings: dict) -> None:
+    '''Check that the folder of the output file of an analysis module exists.
+
+    It is called before the model is evaluated, so that a wrong path does
+    not cause the loss of the results after a long run.
+
+    Parameters
+    ----------
+    table : str
+        Name of the table with the settings of the analysis module.
+    settings : dict
+        Resolved table with the settings, in which `Output File` is optional.
+
+    Raises
+    ------
+    FileNotFoundError
+        If the folder does not exist.
+    '''
+
+    if 'Output File' not in settings:
+        return
+
+    file_name = settings['Output File']['Value']
+
+    if not Path(file_name).parent.is_dir():
+        raise FileNotFoundError(
+            f"The folder of '{table} > Output File > Value' ('{file_name}') does not exist."
+        )
 
 def save_results_tables(file_name,
                         tables,
