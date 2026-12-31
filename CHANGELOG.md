@@ -11,7 +11,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - `Monte_Carlo_Analysis`: with `Optimize at every point`, the parameters of `Optimization_Analysis` are optimized for every sample. A text file reports the number of successful optimizations and model evaluations.
 - Monte Carlo analysis guide in the documentation.
 - `Sensitivity_Analysis`: the dependent variable is read from the `Dependent variable` table, and an optional `Output File` saves the results.
-- `Optimization_Analysis`: minimizes or maximizes any dependent variable, saves its results in an optional `Output File`, and has the optional settings `Population size`, `Maximum iterations` and `Random seed`.
+- `Optimization_Analysis`: minimizes or maximizes any dependent variable, saves its results in an optional `Output File`, and has the optional settings `Population size`, `Maximum iterations`, `Convergence tolerance` and `Random seed`.
 - `Contribution_Analysis`: a single LCA component (optional column `LCA component`, e.g. `LCA - Electrolysis > Electrolysis stacks (lifetime)`) can be broken down into the inputs of its production.
 - `Contribution_Analysis`: life cycle impacts can be broken down into the contributions of the individual LCA components. `LCA_Plugin` only calculates them for this analysis (or on request, with `insert_contributions()`), and stores them under `Dependent Variables > <impact name> > Contributions`.
 - The input resolver supports optional columns (`'optional': True` in the specification of a column).

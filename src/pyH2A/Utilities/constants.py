@@ -100,6 +100,7 @@ OPTIMIZATION_SIGNS = {'minimize': 1, 'maximize': -1}
 OPTIMIZER_SETTINGS = {
     'Population size': 'popsize',
     'Maximum iterations': 'maxiter',
+    'Convergence tolerance': 'tol',
     'Random seed': 'seed',
 }
 
