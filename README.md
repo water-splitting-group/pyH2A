@@ -79,10 +79,6 @@ Tools such as [StackEdit](https://stackedit.io/app#) can be used to edit markdow
 
 ![sensitivity plot](https://github.com/jschneidewind/pyH2A/blob/master/Example_Output/Sensitivity_Box_Plot.png?raw=true "Sensitivity plot")
 
-- Waterfall analysis
-
-![waterfall plot](https://github.com/jschneidewind/pyH2A/blob/master/Example_Output/Waterfall_Chart.png?raw=true "Waterfall plot")
-
 - Monte Carlo analysis, also allowing for comparison of different production pathways
 
 ![colored scatter](https://github.com/jschneidewind/pyH2A/blob/master/Example_Output/Monte_Carlo_Colored_Scatter.png?raw=true "Colored Scatter")

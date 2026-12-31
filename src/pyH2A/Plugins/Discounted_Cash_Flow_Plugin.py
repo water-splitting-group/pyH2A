@@ -6,6 +6,10 @@ from pyH2A.Utilities.input_modification import read_textfile
 from pyH2A.Utilities.find_nearest import find_nearest
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 
+# Largest deviation of the cash flow NPV from zero which is attributed to
+# rounding errors, as a fraction of the revenue NPV
+NPV_TOLERANCE = 1e-9
+
 def numpy_npv(rate, values):
 	'''Calculation of net present value.
 	'''
@@ -740,8 +744,20 @@ class Discounted_Cash_Flow_Plugin:
                 numpy_npv(self.after_tax_nominal_irr, self.annual_taxes),
                 numpy_npv(self.after_tax_nominal_irr, self.after_tax_income))
 
-    def calculate_cash_flow(self):
-        '''Calculate cash flow.
+    def calculate_cash_flow(self) -> float:
+        '''Calculate cash flow and check that its net present value is zero.
+
+        Returns
+        -------
+        npv_cumulative_cash_flow : float
+            Net present value of the cumulative after-tax cash flow in USD.
+
+        Notes
+        -----
+        The levelized cost is defined such that the net present value of
+        the after-tax cash flow is zero. A warning is printed if it
+        deviates from zero by more than `NPV_TOLERANCE` times the net
+        present value of the revenue.
         '''
 
         pre_tax_cash_flow = (-self.annual_initial_depreciable_capital
@@ -755,8 +771,15 @@ class Discounted_Cash_Flow_Plugin:
 
         npv_after_tax_post_depreciation = numpy_npv(self.after_tax_nominal_irr, after_tax_post_depreciation_cash_flow)
 
-        if abs(npv_after_tax_post_depreciation) > 1e-6:
-            print('Warning: NPV of After tax post-depreciation cash flow is not 0, possible error. NPV: {0}'.format(npv_after_tax_post_depreciation))
+        # Rounding errors grow with the cash flows, so that a fixed limit would
+        # cause false warnings for large plants.
+        npv_limit = NPV_TOLERANCE * abs(self.npv_dict['revenue'])
+
+        if abs(npv_after_tax_post_depreciation) > npv_limit:
+            print(
+                'Warning: NPV of After tax post-depreciation cash flow is not 0, possible error. '
+                f'NPV: {npv_after_tax_post_depreciation}'
+            )
 
         cummulative_cash_flow = np.cumsum(after_tax_post_depreciation_cash_flow)
 
