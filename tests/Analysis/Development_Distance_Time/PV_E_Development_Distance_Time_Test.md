@@ -10,7 +10,7 @@ Default TEA | pyH2A.Config~Defaults_TEA.md
 
 Name | Value | Comment
 --- | --- | ---
-Input File | data/PV_E/Historical_Data/PV_E_Historical_Data.csv | Historical PV and electrolyzer data
+Input File | tests/Analysis/Development_Distance_Time/PV_E_Historical_Data.csv | Historical PV and electrolyzer data
 Log Normalization | True
 Base Year | 2020
 Extrapolation Limit Year | 2060
