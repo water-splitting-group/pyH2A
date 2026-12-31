@@ -38,12 +38,24 @@ def test_cash_flow_settings(input_file: str,
     check_dicts(dependent_variables['Levelized cost'], ground_truth, tolerance = 1e-9)
 
 
-def test_incomplete_construction_spending() -> None:
-    '''Construction fractions which do not sum to 100% raise an error.'''
+@pytest.mark.parametrize(
+    'input_file, message',
+    [
+        ('thermal_incomplete_construction_test.md', 'sum to 80.00%'),
+        ('thermal_invalid_reference_year_test.md', 'Reference year > Value\' is 2024'),
+    ],
+    ids = [
+        'Incomplete_Construction_Spending',
+        'Reference_Year_Outside_Price_Indices',
+    ],
+)
+def test_invalid_settings(input_file: str,
+                          message: str) -> None:
+    '''Settings which would give a wrong levelized cost raise an error.'''
 
-    with pytest.raises(ValueError, match = 'sum to 80.00%'):
+    with pytest.raises(ValueError, match = message):
         pyH2A(
-            'src/tests/end_to_end/Thermal/upper_level_files/thermal_incomplete_construction_test.md',
+            f'src/tests/end_to_end/Thermal/upper_level_files/{input_file}',
             'src/tests/end_to_end/',
         )
 

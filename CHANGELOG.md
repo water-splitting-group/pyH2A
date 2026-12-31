@@ -47,6 +47,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - `Monte_Carlo_Analysis`, `Sensitivity_Analysis` and `Optimization_Analysis` raise an error if the same parameter is listed twice.
 - Monte Carlo plots are labelled with the name and unit of the dependent variable.
 - **Breaking:** the fractions in the `Construction` table must sum to 100%. Other sums raise a `ValueError` instead of giving a wrong levelized cost.
+- **Breaking:** `Reference year`, `Basis year` and `Current year for capital costs` must be covered by the price indices, which currently means 1992 to 2016. Other years raise a `ValueError`. Previously, the prices of the nearest available year were used without a message.
 
 ### Fixed
 
