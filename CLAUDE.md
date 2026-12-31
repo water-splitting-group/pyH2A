@@ -13,7 +13,7 @@ Some older code predates these rules. New and modified code follows them. Do not
 ```bash
 uv sync --extra performance          # install, including the sparse solver used in CI
 uv run --extra performance pytest    # full suite, takes seconds
-uv run --extra performance pytest src/tests/plugins/pec_plugin_test.py   # one file
+uv run --extra performance pytest tests/plugins/pec_plugin_test.py   # one file
 uv run sphinx-build doc doc/_build   # build the documentation
 uv run pyH2A run -i input.md -o output_directory
 ```
@@ -30,7 +30,7 @@ Always include `--extra performance` on Linux and Windows: with the SciPy fallba
 | `src/pyH2A/Analysis/` | One analysis module per file |
 | `src/pyH2A/Utilities/` | Shared functions, `constants.py`, input/output handling (`IO/`), units (`Unit_Handler/`) |
 | `src/pyH2A/Config/` | Default input files and the openLCA unit mapping |
-| `src/tests/` | Tests and their input files |
+| `tests/` | Tests and their input files |
 | `doc/` | Sphinx documentation (reStructuredText) |
 
 ## Code style
@@ -220,8 +220,8 @@ def test_pec_base() -> None:
     }
 
     result = pyH2A(
-        'src/tests/end_to_end/PEC_Base_test.md',
-        'src/tests/end_to_end/',
+        'tests/end_to_end/PEC_Base_test.md',
+        'tests/end_to_end/',
     )
     dependent_variables = result.base_case.inp['Dependent Variables']
 
@@ -232,10 +232,10 @@ if __name__ == '__main__':
     test_pec_base()
 ```
 
-**End-to-end test files always end with an `if __name__ == '__main__':` section** that runs the test manually from within the file, as shown above. For a parametrized test, call it there with one of its cases. Run the file from the repository root, for example `uv run --extra performance python src/tests/e2e_lcoh/plugin_IO_test.py`.
+**End-to-end test files always end with an `if __name__ == '__main__':` section** that runs the test manually from within the file, as shown above. For a parametrized test, call it there with one of its cases. Run it as a module from the repository root, so that the `tests` package is found, for example `uv run --extra performance python -m tests.e2e_lcoh.plugin_IO_test`.
 
-- `src/tests/e2e_lcoh/` and `src/tests/e2e_lca/` run complete input files and compare the final result with a reference value. Input files for `e2e_lcoh` are in `src/tests/end_to_end/`; variants in `upper_level_files/` merge a base file and override only what they test.
-- `src/tests/plugins/` tests single plugins with a minimal `DummyDCF`, and `src/tests/Utilities/` tests shared functions.
+- `tests/e2e_lcoh/` and `tests/e2e_lca/` run complete input files and compare the final result with a reference value. Input files for `e2e_lcoh` are in `tests/end_to_end/`; variants in `upper_level_files/` merge a base file and override only what they test.
+- `tests/plugins/` tests single plugins with a minimal `DummyDCF`, and `tests/Utilities/` tests shared functions.
 - Test files are named `<subject>_test.py`. Use `pytest.mark.parametrize` with `ids` for several cases. Where `check_dicts` does not fit, use `pytest.approx` with an explicit tolerance.
 - Reference values protect the economic and environmental model. If one changes, find out why. Update it only when the change is intended, and explain it in the pull request. Never loosen a tolerance to make a test pass.
 
