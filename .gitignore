@@ -104,3 +104,7 @@ tests/Analysis/Sensitivity_Analysis/Cost_Sensitivity_Output.txt
 # Results files written by the optimization end-to-end tests
 tests/Analysis/Optimization/Optimization_Output.txt
 tests/Analysis/Optimization/Cost_Optimization_Output.txt
+
+# Output files written by the end-to-end tests
+tests/**/*_output.json
+tests/**/*_output_arrays.npz

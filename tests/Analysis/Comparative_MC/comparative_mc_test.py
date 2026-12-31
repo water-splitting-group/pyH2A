@@ -73,7 +73,7 @@ def test_comparative_mc(tmp_path: Path) -> None:
         if 'Image' in entry:
             images[name] = entry['Image']
 
-    figures = {path.name for path in tmp_path.iterdir()}
+    figures = {path.name for path in tmp_path.glob('*.png')}
 
     check_dicts(values, ground_truth)
     check_dicts(images, ground_truth_images)

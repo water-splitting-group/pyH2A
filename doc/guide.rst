@@ -148,6 +148,37 @@ Upon completion, pyH2A prints the levelized cost of hydrogen, for example:
 
 	Levelized cost of hydrogen (base case): 3.5777931317137512 $/kg
 
+Output file
+===========
+
+Every run writes a JSON file to the output directory, named after the input file (``input_full_output.json`` in this example). It overwrites the output file of an earlier run and contains these sections:
+
+- ``run``: status, start time and duration, input files and plugins with their checksums, and the versions of pyH2A, Python and NumPy.
+- ``results``: the ``Dependent Variables`` table with the levelized cost, its contributions and any life cycle impacts.
+- ``analysis``: results of the analysis modules, such as the samples of a Monte Carlo analysis.
+- ``inp``: all values of the model after the run, structured by table, row and column.
+
+Values are stored with their unit:
+
+.. code-block:: json
+
+	{"Levelized cost": {"Value": {"value": 4.194302976489665, "unit": "USD / kg[H2]"}}}
+
+Arrays with more than 100 values, such as hourly data, are stored in a second file (``input_full_output_arrays.npz``). The JSON file contains their shape, minimum, maximum and sum. Keep both files together.
+
+The output file is also written if a run fails after the input file was read. Its status is then ``failed``, and it contains the error and all values which were calculated before. Results of an analysis module are only included if the module completed.
+
+In Python, ``load_output`` reads both files and restores the values as ``Quantity`` objects and arrays:
+
+.. code-block:: python
+
+	from pyH2A.Utilities.IO.output_file import load_output
+
+	output = load_output('input_full_output.json')
+	levelized_cost = output['results']['Levelized cost']['Value'].unit['USD/kg[H2]']
+
+To run pyH2A from Python without writing files, use ``pyH2A(input_file, output_directory, save_output = False)``. The method ``get_output()`` returns the same content without writing it.
+
 Generate plots, save results, access information
 ================================================
 

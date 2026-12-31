@@ -81,7 +81,7 @@ def test_pv_e_sensitivity(tmp_path):
     saved_results = convert_input_to_dictionary(
         'tests/Analysis/Sensitivity_Analysis/Sensitivity_Output.txt',
     )
-    figures = [path.name for path in tmp_path.iterdir()]
+    figures = [path.name for path in tmp_path.glob('*.png')]
 
     check_dicts(sensitivity.results, ground_truth)
     check_dicts(saved_results['Base case'], ground_truth_base_case)
@@ -147,7 +147,7 @@ def test_pv_e_cost_sensitivity(tmp_path):
     saved_results = convert_input_to_dictionary(
         'tests/Analysis/Sensitivity_Analysis/Cost_Sensitivity_Output.txt',
     )
-    figures = [path.name for path in tmp_path.iterdir()]
+    figures = [path.name for path in tmp_path.glob('*.png')]
 
     check_dicts(sensitivity.results, ground_truth)
     check_dicts(saved_results['Base case'], ground_truth_base_case)

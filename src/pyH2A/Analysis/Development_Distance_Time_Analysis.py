@@ -367,6 +367,24 @@ class Development_Distance_Time_Analysis:
         self.linear_distance_model = 1 - remaining_linear
         self.asymptotic_distance_model = 1 - remaining_asymptotic
 
+    def get_output(self) -> dict:
+        '''Get the results which are written to the output file.
+
+        Returns
+        -------
+        dict
+            Historical development distances, coefficients of the fitted
+            models and results of the Monte Carlo analysis.
+        '''
+
+        return {
+            'Years': self.years,
+            'Development distances': self.distances,
+            'Linear coefficients': self.linear_coefficients,
+            'Asymptotic coefficients': self.asymptotic_coefficients,
+            'Monte Carlo analysis': self.monte_carlo.get_output(),
+        }
+
     def determine_year_ticks(self,
                              distance_model: np.ndarray,
                              minimum_tick_distance: float = 0.1,

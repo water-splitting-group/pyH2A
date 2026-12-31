@@ -248,6 +248,23 @@ class Sensitivity_Analysis:
         tables = {'Base case': base_case, 'Sensitivity': sensitivity}
         save_results_tables(file_name, tables, self.input_file)
 
+    def get_output(self) -> dict:
+        '''Get the results which are written to the output file.
+
+        Returns
+        -------
+        dict
+            Dependent variable, its base value and the results of each
+            parameter.
+        '''
+
+        return {
+            'Dependent variable': self.dependent_variable['Name'],
+            'Unit': self.dependent_variable['Unit'],
+            'Base value': self.base_value,
+            'Parameters': self.results,
+        }
+
     def format_parameter_label(self,
                                name,
                                format_cutoff):
