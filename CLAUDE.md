@@ -14,11 +14,12 @@ Some older code predates these rules. New and modified code follows them. Do not
 uv sync --extra performance          # install, including the sparse solver used in CI
 uv run --extra performance pytest    # full suite, takes seconds
 uv run --extra performance pytest tests/plugins/pec_plugin_test.py   # one file
+uv run ruff check path/to/file.py    # lint the files you changed
 uv run sphinx-build doc doc/_build   # build the documentation
 uv run pyH2A run -i input.md -o output_directory
 ```
 
-Always include `--extra performance` on Linux and Windows: with the SciPy fallback solver the suite takes minutes and the full PV+E LCA test misses its tolerance. Run tests from the repository root, because tests refer to input files by paths relative to it. The end-to-end LCA tests can rewrite tracked files in `Initial_Artifacts/`. Do not commit those changes unless the matrix export itself changed.
+Always include `--extra performance` on Linux and Windows: with the SciPy fallback solver the suite takes minutes and the full PV+E LCA test misses its tolerance. Run tests from the repository root, because tests refer to input files by paths relative to it. Ruff only lints: `ruff format` is switched off, because it cannot keep the spaces around `=` in keyword arguments. The end-to-end LCA tests can rewrite tracked files in `Initial_Artifacts/`. Do not commit those changes unless the matrix export itself changed.
 
 ## Code layout
 
