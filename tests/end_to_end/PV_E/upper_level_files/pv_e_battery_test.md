@@ -3,7 +3,7 @@
 Name | Value
 --- | ---
 Default TEA | pyH2A.Config~Defaults_TEA.md
-File A | src/tests/end_to_end/PV_E_Base_test.md
+File A | tests/end_to_end/PV_E_Base_test.md
 
 # Battery
 

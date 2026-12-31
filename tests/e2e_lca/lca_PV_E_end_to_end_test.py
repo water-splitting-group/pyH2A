@@ -22,8 +22,8 @@ def test_pv_e_lca_end_to_end():
     # Ground truth value is around 2.04 kg[CO2-eq]/kg[H2]
 
     result = pyH2A(
-        'src/tests/e2e_lca/data/PV_E/PV_E_TEA_LCA.md',
-        'src/tests/e2e_lca/data/PV_E/'
+        'tests/e2e_lca/data/PV_E/PV_E_TEA_LCA.md',
+        'tests/e2e_lca/data/PV_E/'
     )
 
     lca_result = result.base_case.inp['Dependent Variables'][IMPACT_ASSESSMENT_CATEGORY]['Value']

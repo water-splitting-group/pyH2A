@@ -7,50 +7,50 @@ from pyH2A.Utilities.Unit_Handler import Quantity
     [
         {
             "input": {
-                "input_file": "src/tests/end_to_end/Thermal_Base_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/Thermal_Base_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {"lcoh":  Quantity(3.270581409704611, "USD/kg")},
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/Thermal/upper_level_files/thermal_capital_cost_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/Thermal/upper_level_files/thermal_capital_cost_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {"lcoh":  Quantity(3.7271856030880977, "USD/kg")},
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/Thermal/upper_level_files/thermal_labor_operating_cost_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/Thermal/upper_level_files/thermal_labor_operating_cost_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {"lcoh":  Quantity(10.202394944067255, "USD/kg")},
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/Thermal/upper_level_files/thermal_production_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/Thermal/upper_level_files/thermal_production_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {"lcoh":  Quantity(3.6789953252124796, "USD/kg")},
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/Thermal/upper_level_files/thermal_replacement_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/Thermal/upper_level_files/thermal_replacement_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {"lcoh":  Quantity(3.2544152106369726, "USD/kg")},
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/Thermal/upper_level_files/thermal_solar_thermal_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/Thermal/upper_level_files/thermal_solar_thermal_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {"lcoh":  Quantity(1.6440086736860908, "USD/kg")},
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/Thermal/upper_level_files/thermal_variable_operating_cost_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/Thermal/upper_level_files/thermal_variable_operating_cost_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {"lcoh":  Quantity(8.671474184241813, "USD/kg")},
         },

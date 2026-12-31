@@ -16,7 +16,7 @@ def test_npv_warning(tmp_path: Path,
     warning = 'Warning: NPV of After tax post-depreciation cash flow is not 0'
 
     result = pyH2A(
-        'src/tests/end_to_end/PV_E/upper_level_files/pv_e_large_plant_test.md',
+        'tests/end_to_end/PV_E/upper_level_files/pv_e_large_plant_test.md',
         str(tmp_path),
     )
     output_correct = capsys.readouterr().out

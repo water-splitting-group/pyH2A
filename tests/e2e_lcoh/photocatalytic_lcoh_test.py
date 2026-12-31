@@ -7,8 +7,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
     [
         {
             "input": {
-                "input_file": "src/tests/end_to_end/Photocatalytic_Base_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/Photocatalytic_Base_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh":  Quantity(185.44329282256822, "USD/kg")
@@ -16,8 +16,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/Photocatalytic/upper_level_files/photocatalytic_catalyst_separation_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/Photocatalytic/upper_level_files/photocatalytic_catalyst_separation_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(99.6855777266403, "USD/kg")
@@ -25,8 +25,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/Photocatalytic/upper_level_files/photocatalytic_hourly_irradiation_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/Photocatalytic/upper_level_files/photocatalytic_hourly_irradiation_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(376.5146709131457, "USD/kg")
@@ -34,8 +34,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/Photocatalytic/upper_level_files/photocatalytic_multiple_modules_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/Photocatalytic/upper_level_files/photocatalytic_multiple_modules_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(184.47274187266245, "USD/kg")
@@ -43,8 +43,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/Photocatalytic/upper_level_files/photocatalytic_photocatalytic_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/Photocatalytic/upper_level_files/photocatalytic_photocatalytic_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(642.6546026635854, "USD/kg")

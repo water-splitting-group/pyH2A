@@ -52,7 +52,7 @@ def test_pv_e_monte_carlo(tmp_path):
     ground_truth = {
         'Random seed': 2026,
         'Results': np.loadtxt(
-            'src/tests/Analysis/Monte_Carlo/Monte_Carlo_Ground_Truth.csv',
+            'tests/Analysis/Monte_Carlo/Monte_Carlo_Ground_Truth.csv',
             delimiter = ',',
         ),
         'Samples in target range': 20,
@@ -104,11 +104,11 @@ def test_pv_e_monte_carlo(tmp_path):
     }
 
     result = pyH2A(
-        'src/tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Test.md',
+        'tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Test.md',
         str(tmp_path),
     )
     result_read = pyH2A(
-        'src/tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Read_Results_Test.md',
+        'tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Read_Results_Test.md',
         str(tmp_path),
     )
     parameter_table = result.meta_modules['Monte_Carlo_Analysis']['Module'].parameter_table
@@ -212,7 +212,7 @@ def write_changed_input(tmp_path: Path,
         Path to the changed input file.
     '''
 
-    original_file = Path('src/tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Test.md')
+    original_file = Path('tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Test.md')
     changed_file = tmp_path / 'input.md'
     changed_file.write_text(original_file.read_text().replace(original_text, changed_text))
 
@@ -289,6 +289,6 @@ def test_few_samples_are_not_smoothed() -> None:
 
 if __name__ == '__main__':
     pyH2A(
-        'src/tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Test.md',
+        'tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Test.md',
         '.',
     )

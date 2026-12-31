@@ -2,7 +2,7 @@
 
 Name | Value
 --- | ---
-PV-E Base Model | src/tests/e2e_lca/data/PV_E/PV_E_TEA_LCA.md
+PV-E Base Model | tests/e2e_lca/data/PV_E/PV_E_TEA_LCA.md
 Default TEA + LCA | pyH2A.Config~Defaults_TEA_LCA.md
 
 # Dependent variable
@@ -17,7 +17,7 @@ Name | Value | Comment
 --- | --- | ---
 Samples | 100 | Number of samples in Monte Carlo simulation.
 Random seed | 2026 | Seed for reproducible sampling of the parameter values.
-Output File | src/tests/Analysis/Monte_Carlo/Monte_Carlo_Output.npz
+Output File | tests/Analysis/Monte_Carlo/Monte_Carlo_Output.npz
 
 # Parameters - Monte_Carlo_Analysis
 

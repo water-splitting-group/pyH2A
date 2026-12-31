@@ -180,7 +180,7 @@ Electrolyzer stack replacement | 40% | {Direct Capital Costs - Electrolyzer > El
 
 Name | Value
 --- | ---
-Matrix Folder | src/tests/e2e_lca/data/PV_E/260930_SD-007_Foreground_Stacks
+Matrix Folder | tests/e2e_lca/data/PV_E/260930_SD-007_Foreground_Stacks
 UUID of product | d8785e18-bacc-4706-a500-06d92aa2cbc6
 
 # LCA - Photovoltaic

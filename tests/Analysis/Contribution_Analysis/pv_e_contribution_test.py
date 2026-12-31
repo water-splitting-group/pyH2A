@@ -216,7 +216,7 @@ def test_contributions(file_name: str,
     '''
 
     result = pyH2A(
-        f'src/tests/Analysis/Contribution_Analysis/{file_name}.md',
+        f'tests/Analysis/Contribution_Analysis/{file_name}.md',
         str(tmp_path),
     )
     figure = result.meta_modules['Contribution_Analysis']['Contribution plot']
@@ -251,7 +251,7 @@ def test_misspelled_column(tmp_path: Path,
         'has not been processed'
     )
     original_text = Path(
-        'src/tests/Analysis/Contribution_Analysis/PV_Modules_Inputs_Test.md',
+        'tests/Analysis/Contribution_Analysis/PV_Modules_Inputs_Test.md',
     ).read_text()
     input_file = tmp_path / 'input.md'
     input_file.write_text(original_text.replace('| LCA component', '| LCA Component'))
@@ -268,7 +268,7 @@ def test_unused_inputs(tmp_path: Path,
     ground_truth = {'Warning: "Unused table > Entry > Value" has not been processed': 1}
 
     original_text = Path(
-        'src/tests/Analysis/Contribution_Analysis/Fixed_Costs_Test.md',
+        'tests/Analysis/Contribution_Analysis/Fixed_Costs_Test.md',
     ).read_text()
     input_file = tmp_path / 'input.md'
     input_file.write_text(f'''{original_text}
@@ -288,6 +288,6 @@ Entry | 2 | -
 
 if __name__ == '__main__':
     pyH2A(
-        'src/tests/Analysis/Contribution_Analysis/Levelized_Cost_Test.md',
+        'tests/Analysis/Contribution_Analysis/Levelized_Cost_Test.md',
         '.',
     )

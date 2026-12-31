@@ -12,7 +12,7 @@ from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import substitute_par
 from pyH2A.Utilities.input_modification import convert_input_to_dictionary
 from tests.Utilities.check_dicts_for_testing import check_dicts
 
-INPUT_DIRECTORY = 'src/tests/Analysis/Comparative_MC'
+INPUT_DIRECTORY = 'tests/Analysis/Comparative_MC'
 
 
 def test_comparative_mc(tmp_path: Path) -> None:
@@ -171,4 +171,4 @@ Entry | 2 | -
 
 
 if __name__ == '__main__':
-    pyH2A('src/tests/Analysis/Comparative_MC/Comparative_MC_Test.md', '.')
+    pyH2A('tests/Analysis/Comparative_MC/Comparative_MC_Test.md', '.')

@@ -38,8 +38,8 @@ def test_contributions_match_cash_flow() -> None:
     '''
 
     result = pyH2A(
-        'src/tests/end_to_end/PV_E/upper_level_files/pv_e_cost_contributions_test.md',
-        'src/tests/end_to_end/',
+        'tests/end_to_end/PV_E/upper_level_files/pv_e_cost_contributions_test.md',
+        'tests/end_to_end/',
     )
     inp = result.base_case.inp
     cash_flow = result.base_case.plugs['Discounted_Cash_Flow_Plugin']

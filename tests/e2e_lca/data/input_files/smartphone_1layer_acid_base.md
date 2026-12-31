@@ -14,7 +14,7 @@ Functional Unit | kg[smartphones] | Smartphones are the functional unit
 
 Name | Value
 --- | ---
-Matrix Folder | src/tests/e2e_lca/data/matrix_folders/smartphone_1layer_acid_base
+Matrix Folder | tests/e2e_lca/data/matrix_folders/smartphone_1layer_acid_base
 UUID of product | 72d897ed-5c61-44d0-9ee0-f057dc981e58
 
 # Construction

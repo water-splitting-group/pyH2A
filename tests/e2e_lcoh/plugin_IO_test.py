@@ -8,8 +8,8 @@ from tests.Utilities.check_dicts_for_testing import check_dicts
 
 def test_plugin_IO():
 
-    result = pyH2A('src/tests/end_to_end/Testing_Plugin_IO.md', 
-                   'src/tests/end_to_end/')
+    result = pyH2A('tests/end_to_end/Testing_Plugin_IO.md', 
+                   'tests/end_to_end/')
         
     expected_input_x_sum_testing_dcf = {
         'Adsorber': {
@@ -332,8 +332,8 @@ def test_check_processing(capsys):
     (bottom keys which need no processing, e.g. units, paths or comments, are exempted). Inputs which
     are only read via paths (e.g. "Layer 1 Unprocessed Input") are processed and hence not reported.'''
 
-    pyH2A('src/tests/end_to_end/Testing_Plugin_IO.md',
-          'src/tests/end_to_end/')
+    pyH2A('tests/end_to_end/Testing_Plugin_IO.md',
+          'tests/end_to_end/')
 
     warnings = [line for line in capsys.readouterr().out.splitlines() if line.startswith('Warning')]
 

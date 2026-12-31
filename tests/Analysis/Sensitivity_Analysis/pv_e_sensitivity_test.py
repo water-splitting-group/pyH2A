@@ -73,13 +73,13 @@ def test_pv_e_sensitivity(tmp_path):
     ]
 
     result = pyH2A(
-        'src/tests/Analysis/Sensitivity_Analysis/PV_E_Sensitivity_Test.md',
+        'tests/Analysis/Sensitivity_Analysis/PV_E_Sensitivity_Test.md',
         str(tmp_path),
     )
     sensitivity = result.meta_modules['Sensitivity_Analysis']['Module']
     figure = result.meta_modules['Sensitivity_Analysis']['Sensitivity box plot']
     saved_results = convert_input_to_dictionary(
-        'src/tests/Analysis/Sensitivity_Analysis/Sensitivity_Output.txt',
+        'tests/Analysis/Sensitivity_Analysis/Sensitivity_Output.txt',
     )
     figures = [path.name for path in tmp_path.iterdir()]
 
@@ -139,13 +139,13 @@ def test_pv_e_cost_sensitivity(tmp_path):
     ]
 
     result = pyH2A(
-        'src/tests/Analysis/Sensitivity_Analysis/PV_E_Cost_Sensitivity_Test.md',
+        'tests/Analysis/Sensitivity_Analysis/PV_E_Cost_Sensitivity_Test.md',
         str(tmp_path),
     )
     sensitivity = result.meta_modules['Sensitivity_Analysis']['Module']
     figure = result.meta_modules['Sensitivity_Analysis']['Sensitivity box plot']
     saved_results = convert_input_to_dictionary(
-        'src/tests/Analysis/Sensitivity_Analysis/Cost_Sensitivity_Output.txt',
+        'tests/Analysis/Sensitivity_Analysis/Cost_Sensitivity_Output.txt',
     )
     figures = [path.name for path in tmp_path.iterdir()]
 
@@ -157,10 +157,10 @@ def test_pv_e_cost_sensitivity(tmp_path):
 
 if __name__ == '__main__':
     pyH2A(
-        'src/tests/Analysis/Sensitivity_Analysis/PV_E_Sensitivity_Test.md',
+        'tests/Analysis/Sensitivity_Analysis/PV_E_Sensitivity_Test.md',
         '.',
     )
     pyH2A(
-        'src/tests/Analysis/Sensitivity_Analysis/PV_E_Cost_Sensitivity_Test.md',
+        'tests/Analysis/Sensitivity_Analysis/PV_E_Cost_Sensitivity_Test.md',
         '.',
     )

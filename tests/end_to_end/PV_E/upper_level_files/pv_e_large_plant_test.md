@@ -3,7 +3,7 @@
 Name | Value
 --- | ---
 Default TEA | pyH2A.Config~Defaults_TEA.md
-PV-E Base Model | src/tests/end_to_end/PV_E_Base_test.md
+PV-E Base Model | tests/end_to_end/PV_E_Base_test.md
 
 # Electrolyzer
 

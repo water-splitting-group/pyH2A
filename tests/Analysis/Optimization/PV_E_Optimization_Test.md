@@ -2,7 +2,7 @@
 
 Name | Value
 --- | ---
-PV-E Base Model | src/tests/e2e_lca/data/PV_E/PV_E_TEA_LCA.md
+PV-E Base Model | tests/e2e_lca/data/PV_E/PV_E_TEA_LCA.md
 Default TEA + LCA | pyH2A.Config~Defaults_TEA_LCA.md
 
 # Dependent variable
@@ -18,7 +18,7 @@ Name | Value | Comment
 Direction | minimize | Minimizing the dependent variable
 Population size | 3 | Kept small to limit the run time of the test
 Random seed | 2026 | Seed for reproducible results
-Output File | src/tests/Analysis/Optimization/Optimization_Output.txt | Text file with optimization result
+Output File | tests/Analysis/Optimization/Optimization_Output.txt | Text file with optimization result
 
 # Parameters - Optimization_Analysis
 

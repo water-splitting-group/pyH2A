@@ -2,15 +2,15 @@
 
 Name | Value
 --- | ---
-PV-E Base Model | src/tests/end_to_end/PV_E_Base_test.md
+PV-E Base Model | tests/end_to_end/PV_E_Base_test.md
 Default TEA | pyH2A.Config~Defaults_TEA.md
 
 # Comparative_MC_Analysis
 
 Name | Value | Image
 --- | --- | ---
-PV + E | src/tests/Analysis/Comparative_MC/PV_E_Monte_Carlo.md | pyH2A.Other~PV_E_Clipart.png
-PV + E + Battery | src/tests/Analysis/Comparative_MC/PV_E_Battery_Monte_Carlo.md |
+PV + E | tests/Analysis/Comparative_MC/PV_E_Monte_Carlo.md | pyH2A.Other~PV_E_Clipart.png
+PV + E + Battery | tests/Analysis/Comparative_MC/PV_E_Battery_Monte_Carlo.md |
 
 # Methods - Comparative_MC_Analysis
 

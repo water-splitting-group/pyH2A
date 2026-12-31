@@ -22,7 +22,7 @@ Test_Plugin_E | plugin | 50
 
 Name | Value
 --- | ---
-Matrix Folder | src/tests/e2e_lca/data/matrix_folders/smartphone_3layer_gwp_base
+Matrix Folder | tests/e2e_lca/data/matrix_folders/smartphone_3layer_gwp_base
 UUID of product | 927ba7de-2e36-4192-a585-91b7db8a07e4
 
 # LCA - Smartphone GT Components

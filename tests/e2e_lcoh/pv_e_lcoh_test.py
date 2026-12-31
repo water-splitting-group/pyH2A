@@ -7,8 +7,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
     [
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PV_E_Base_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PV_E_Base_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(4.194302976489675, "USD/kg")
@@ -16,8 +16,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PV_E/upper_level_files/pv_e_battery_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PV_E/upper_level_files/pv_e_battery_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(40.1548227860604, "USD/kg")
@@ -25,8 +25,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PV_E/upper_level_files/pv_e_electrolyzer_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PV_E/upper_level_files/pv_e_electrolyzer_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(6.859428387742992, "USD/kg")
@@ -34,8 +34,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PV_E/upper_level_files/pv_e_hourly_irradiation_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PV_E/upper_level_files/pv_e_hourly_irradiation_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(19.8641278811002, "USD/kg")
@@ -43,8 +43,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PV_E/upper_level_files/pv_e_multiple_modules_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PV_E/upper_level_files/pv_e_multiple_modules_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(4.148928019459272, "USD/kg")
@@ -52,8 +52,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PV_E/upper_level_files/pv_e_photovoltaic_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PV_E/upper_level_files/pv_e_photovoltaic_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(2.657467777523577, "USD/kg")
@@ -61,8 +61,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PV_E/upper_level_files/pv_e_power_management_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PV_E/upper_level_files/pv_e_power_management_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(3.7923599041471188, "USD/kg")
@@ -70,8 +70,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PV_E/upper_level_files/pv_e_reverse_osmosis_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PV_E/upper_level_files/pv_e_reverse_osmosis_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(3.3857936137606788, "USD/kg")
@@ -79,8 +79,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PV_E/upper_level_files/pv_e_stored_power_electrolysis_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PV_E/upper_level_files/pv_e_stored_power_electrolysis_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(7.397009679328874, "USD/kg")

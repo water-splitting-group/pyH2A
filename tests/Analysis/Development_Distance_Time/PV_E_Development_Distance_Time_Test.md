@@ -2,8 +2,8 @@
 
 Name | Value | Comment
 --- | --- | ---
-PV-E Monte Carlo analysis | src/tests/Analysis/Comparative_MC/PV_E_Monte_Carlo.md | Parameters and saved Monte Carlo results
-PV-E Base Model | src/tests/end_to_end/PV_E_Base_test.md
+PV-E Monte Carlo analysis | tests/Analysis/Comparative_MC/PV_E_Monte_Carlo.md | Parameters and saved Monte Carlo results
+PV-E Base Model | tests/end_to_end/PV_E_Base_test.md
 Default TEA | pyH2A.Config~Defaults_TEA.md
 
 # Development_Distance_Time_Analysis

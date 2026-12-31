@@ -7,8 +7,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
     [
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PEC_Base_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PEC_Base_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(139.41887561917213, "USD/kg")
@@ -16,8 +16,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PEC/upper_level_files/pec_capital_cost_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PEC/upper_level_files/pec_capital_cost_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(140.95384791867752, "USD/kg")
@@ -25,8 +25,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PEC/upper_level_files/pec_hourly_irradiation_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PEC/upper_level_files/pec_hourly_irradiation_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(20.241051800889103, "USD/kg")
@@ -34,8 +34,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PEC/upper_level_files/pec_labor_operating_cost_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PEC/upper_level_files/pec_labor_operating_cost_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(141.24887439224383, "USD/kg")
@@ -43,8 +43,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PEC/upper_level_files/pec_multiple_modules_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PEC/upper_level_files/pec_multiple_modules_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(138.7454994472626, "USD/kg")
@@ -52,8 +52,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PEC/upper_level_files/pec_other_fixed_operating_cost_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PEC/upper_level_files/pec_other_fixed_operating_cost_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(146.47610701535254, "USD/kg")
@@ -61,8 +61,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PEC/upper_level_files/pec_pec_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PEC/upper_level_files/pec_pec_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(56.71697140773922, "USD/kg")
@@ -70,8 +70,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PEC/upper_level_files/pec_production_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PEC/upper_level_files/pec_production_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(255.09880527921368, "USD/kg")
@@ -79,8 +79,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PEC/upper_level_files/pec_replacement_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PEC/upper_level_files/pec_replacement_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(141.98462716161907, "USD/kg")
@@ -88,8 +88,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PEC/upper_level_files/pec_solar_concentartor_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PEC/upper_level_files/pec_solar_concentartor_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(90.07290248911877, "USD/kg")
@@ -97,8 +97,8 @@ from pyH2A.Utilities.Unit_Handler import Quantity
         },
         {
             "input": {
-                "input_file": "src/tests/end_to_end/PEC/upper_level_files/pec_variable_operating_cost_test.md",
-                "output_directory": "src/tests/end_to_end/",
+                "input_file": "tests/end_to_end/PEC/upper_level_files/pec_variable_operating_cost_test.md",
+                "output_directory": "tests/end_to_end/",
             },
             "expected": {
                 "lcoh": Quantity(418.31275217674124, "USD/kg")

@@ -69,7 +69,7 @@ def test_pv_e_monte_carlo_optimization(tmp_path):
     }
 
     result = pyH2A(
-        'src/tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Optimization_Test.md',
+        'tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Optimization_Test.md',
         str(tmp_path),
     )
     monte_carlo = result.meta_modules['Monte_Carlo_Analysis']['Module']
@@ -85,7 +85,7 @@ def test_pv_e_monte_carlo_optimization(tmp_path):
     assert len(monte_carlo.target_range_data) == 3
     assert figures == ['Monte_Carlo_Colored_Scatter_PV_E_Monte_Carlo_Optimization_Test.png']
 
-    results_file = 'src/tests/Analysis/Monte_Carlo/Monte_Carlo_Optimization_Output.npz'
+    results_file = 'tests/Analysis/Monte_Carlo/Monte_Carlo_Optimization_Output.npz'
 
     with np.load(results_file) as data:
         saved_optimization = {key: data[key].tolist() for key in ground_truth_file}
@@ -96,7 +96,7 @@ def test_pv_e_monte_carlo_optimization(tmp_path):
     check_dicts({'Results': monte_carlo.results}, {'Results': results})
 
     report = convert_input_to_dictionary(
-        'src/tests/Analysis/Monte_Carlo/Monte_Carlo_Optimization_Output_Optimization.txt',
+        'tests/Analysis/Monte_Carlo/Monte_Carlo_Optimization_Output_Optimization.txt',
     )
     check_dicts(
         report['Samples without successful optimization'],
@@ -173,6 +173,6 @@ def test_parameter_varied_and_optimized():
 
 if __name__ == '__main__':
     pyH2A(
-        'src/tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Optimization_Test.md',
+        'tests/Analysis/Monte_Carlo/PV_E_Monte_Carlo_Optimization_Test.md',
         '.',
     )

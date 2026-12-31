@@ -2,7 +2,7 @@
 
 Name | Value
 --- | ---
-PV-E Base Model | src/tests/e2e_lca/data/PV_E/PV_E_TEA_LCA.md
+PV-E Base Model | tests/e2e_lca/data/PV_E/PV_E_TEA_LCA.md
 Default TEA + LCA | pyH2A.Config~Defaults_TEA_LCA.md
 
 # Contribution_Analysis

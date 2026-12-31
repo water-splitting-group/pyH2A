@@ -2,7 +2,7 @@
 
 Name | Value
 --- | ---
-PV-E Base Model | src/tests/e2e_lca/data/PV_E/PV_E_TEA_LCA.md
+PV-E Base Model | tests/e2e_lca/data/PV_E/PV_E_TEA_LCA.md
 Default TEA + LCA | pyH2A.Config~Defaults_TEA_LCA.md
 
 # Dependent variable
@@ -15,7 +15,7 @@ Levelized cost | Dependent Variables > Levelized cost > Value | USD/kg[H2] | Lev
 
 Name | Value | Comment
 --- | --- | ---
-Output File | src/tests/Analysis/Sensitivity_Analysis/Cost_Sensitivity_Output.txt | Text file with sensitivity analysis results
+Output File | tests/Analysis/Sensitivity_Analysis/Cost_Sensitivity_Output.txt | Text file with sensitivity analysis results
 
 # Parameters - Sensitivity_Analysis
 

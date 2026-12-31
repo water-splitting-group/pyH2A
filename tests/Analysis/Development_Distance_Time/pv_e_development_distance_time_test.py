@@ -10,7 +10,7 @@ from pyH2A.run_pyH2A import pyH2A
 from tests.Utilities.check_dicts_for_testing import check_dicts
 
 INPUT_FILE = (
-    'src/tests/Analysis/Development_Distance_Time/PV_E_Development_Distance_Time_Test.md'
+    'tests/Analysis/Development_Distance_Time/PV_E_Development_Distance_Time_Test.md'
 )
 
 

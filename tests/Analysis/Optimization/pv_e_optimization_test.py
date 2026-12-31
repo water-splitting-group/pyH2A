@@ -27,12 +27,12 @@ def test_pv_e_optimization(tmp_path):
     }
 
     result = pyH2A(
-        'src/tests/Analysis/Optimization/PV_E_Optimization_Test.md',
+        'tests/Analysis/Optimization/PV_E_Optimization_Test.md',
         str(tmp_path),
     )
     results = result.meta_modules['Optimization_Analysis']['Module'].results
     saved_tables = convert_input_to_dictionary(
-        'src/tests/Analysis/Optimization/Optimization_Output.txt',
+        'tests/Analysis/Optimization/Optimization_Output.txt',
     )
     saved_parameters = {
         name: row['Optimal value']
@@ -72,12 +72,12 @@ def test_pv_e_cost_optimization(tmp_path):
     }
 
     result = pyH2A(
-        'src/tests/Analysis/Optimization/PV_E_Cost_Optimization_Test.md',
+        'tests/Analysis/Optimization/PV_E_Cost_Optimization_Test.md',
         str(tmp_path),
     )
     results = result.meta_modules['Optimization_Analysis']['Module'].results
     saved_tables = convert_input_to_dictionary(
-        'src/tests/Analysis/Optimization/Cost_Optimization_Output.txt',
+        'tests/Analysis/Optimization/Cost_Optimization_Output.txt',
     )
     saved_value = saved_tables['Optimal parameters'][parameter_name]['Optimal value']
 
@@ -104,7 +104,7 @@ def test_maximize():
     the result is highest at the upper bound.
     '''
 
-    inp = convert_input_to_dictionary('src/tests/Analysis/Optimization/PV_E_Optimization_Test.md')
+    inp = convert_input_to_dictionary('tests/Analysis/Optimization/PV_E_Optimization_Test.md')
     inp['Optimization_Analysis']['Direction']['Value'] = 'maximize'
     del inp['Parameters - Optimization_Analysis']['Electrolyzer nominal power / MW']
     del inp['Parameters - Optimization_Analysis']['Battery design capacity / MWh']
@@ -130,10 +130,10 @@ def test_warnings(tmp_path: Path,
     ground_truth = {unused_warning: 1, path_warning: 1, optimization_warning: 1}
 
     original_text = Path(
-        'src/tests/Analysis/Optimization/PV_E_Cost_Optimization_Test.md',
+        'tests/Analysis/Optimization/PV_E_Cost_Optimization_Test.md',
     ).read_text()
     changed_text = original_text.replace(
-        'Output File | src/tests/Analysis/Optimization/Cost_Optimization_Output.txt',
+        'Output File | tests/Analysis/Optimization/Cost_Optimization_Output.txt',
         'Maximum iterations | 1',
     )
     input_file = tmp_path / 'input.md'
@@ -160,10 +160,10 @@ Process Water | 2
 
 if __name__ == '__main__':
     pyH2A(
-        'src/tests/Analysis/Optimization/PV_E_Optimization_Test.md',
+        'tests/Analysis/Optimization/PV_E_Optimization_Test.md',
         '.',
     )
     pyH2A(
-        'src/tests/Analysis/Optimization/PV_E_Cost_Optimization_Test.md',
+        'tests/Analysis/Optimization/PV_E_Cost_Optimization_Test.md',
         '.',
     )

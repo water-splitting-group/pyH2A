@@ -216,14 +216,14 @@ def _cleanup_disk_caches_after_module():  # noqa: F841
 
 if __name__ == '__main__':
 
-    result = pyH2A('src/tests/e2e_lca/data/input_files/smartphone_3layer_gwp_base.md', 'src/tests/e2e_lca/')
+    result = pyH2A('tests/e2e_lca/data/input_files/smartphone_3layer_gwp_base.md', 'tests/e2e_lca/')
     print(result.base_case.inp['Dependent Variables'])
 
     from timeit import default_timer as timer
 
     start = timer()
     for _ in range(10000):
-        result = pyH2A('src/tests/e2e_lca/data/input_files/smartphone_3layer_gwp_base.md', 'src/tests/e2e_lca/')
+        result = pyH2A('tests/e2e_lca/data/input_files/smartphone_3layer_gwp_base.md', 'tests/e2e_lca/')
     end = timer()
     print(f'{end - start:.2f} seconds') # Running in 6.5 s (2026-09-19)
 

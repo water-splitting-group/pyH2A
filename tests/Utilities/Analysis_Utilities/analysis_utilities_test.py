@@ -193,10 +193,10 @@ def test_missing_output_folder(module: type,
                                tmp_path: Path) -> None:
     '''A missing output folder is reported before the model is evaluated.'''
 
-    original_text = Path('src/tests/Analysis', input_file).read_text()
+    original_text = Path('tests/Analysis', input_file).read_text()
     changed_file = tmp_path / 'input.md'
     changed_file.write_text(
-        original_text.replace('Output File | src/tests/', 'Output File | missing_folder/')
+        original_text.replace('Output File | tests/', 'Output File | missing_folder/')
     )
 
     with pytest.raises(FileNotFoundError, match = 'Output File > Value'):

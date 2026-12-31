@@ -2,7 +2,7 @@
 
 Name | Value
 --- | ---
-PV-E Base Model | src/tests/end_to_end/PV_E_Base_test.md
+PV-E Base Model | tests/end_to_end/PV_E_Base_test.md
 Default TEA | pyH2A.Config~Defaults_TEA.md
 
 # Battery
@@ -25,7 +25,7 @@ Direction | minimize | Minimizing the dependent variable
 Population size | 10 | Kept small to limit the run time of the test
 Convergence tolerance | 1e-6 | The default (0.01) stops too early for the precision checked by the test
 Random seed | 2026 | Seed for reproducible results
-Output File | src/tests/Analysis/Optimization/Cost_Optimization_Output.txt | Text file with optimization result
+Output File | tests/Analysis/Optimization/Cost_Optimization_Output.txt | Text file with optimization result
 
 # Parameters - Optimization_Analysis
 

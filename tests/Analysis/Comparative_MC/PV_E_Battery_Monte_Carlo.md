@@ -2,7 +2,7 @@
 
 Name | Value
 --- | ---
-PV-E Base Model | src/tests/end_to_end/PV_E_Base_test.md
+PV-E Base Model | tests/end_to_end/PV_E_Base_test.md
 Default TEA | pyH2A.Config~Defaults_TEA.md
 
 # Battery
@@ -42,7 +42,7 @@ Name | Value | Comment
 --- | --- | ---
 Samples | 2000 | Number of samples in the saved results
 Random seed | 2026 | Seed of the saved results
-Input File | src/tests/Analysis/Comparative_MC/PV_E_Battery_Monte_Carlo_Results.npz | Rename to "Output File" to calculate the results again
+Input File | tests/Analysis/Comparative_MC/PV_E_Battery_Monte_Carlo_Results.npz | Rename to "Output File" to calculate the results again
 
 # Parameters - Monte_Carlo_Analysis
 
