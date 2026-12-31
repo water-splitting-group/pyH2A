@@ -1,4 +1,4 @@
-<img align="right" src="https://raw.githubusercontent.com/water-splitting-group/pyH2A/master/src/pyH2A/Other/pyH2A.svg"/>
+<img align="right" src="https://raw.githubusercontent.com/water-splitting-group/pyH2A/master/Graphics/pyH2A.svg"/>
 
 [![CI](https://github.com/water-splitting-group/pyH2A/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/water-splitting-group/pyH2A/actions/workflows/ci.yml)
 [![Coverage](https://raw.githubusercontent.com/water-splitting-group/pyH2A/badges/coverage_badge.svg)](https://github.com/water-splitting-group/pyH2A/actions/workflows/ci.yml)

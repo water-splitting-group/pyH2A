@@ -66,6 +66,8 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 
 ### Removed
 
+- **Breaking:** the example input files (`pyH2A.Example`), which no longer worked with the current model structure.
+- **Breaking:** the artwork (`pyH2A.Other`) is no longer part of the package. It is in the `Graphics` folder of the repository. Input files which show an image have to refer to it by its file path, e.g. `Graphics/PV_E_Clipart.png` instead of `pyH2A.Other~PV_E_Clipart.png`.
 - **Breaking:** `Waterfall_Analysis`.
 - **Breaking:** `plot_complete_histogram` and `plot_target_parameters_by_distance` of `Monte_Carlo_Analysis`.
 - **Breaking:** `discounted_cash_flow_function()`, `discounted_cash_flow_function_1D()` and `process_table()`.

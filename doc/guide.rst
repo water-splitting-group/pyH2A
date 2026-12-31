@@ -175,7 +175,7 @@ Including this table in the input file requests that the :func:`~pyH2A.Analysis.
 	log_scale | False
 	plot_kwargs | {'dpi': 300, 'left': 0.09, 'right': 0.5, 'bottom': 0.15, 'top': 0.95, 'fig_width': 9, 'fig_height': 3.5}
 	table_kwargs | {'ypos': 0.5, 'xpos': 1.05, 'height': 0.5}
-	image_kwargs | {'path': 'pyH2A.Other~PV_E_Clipart.png', 'x': 1.6, 'zoom': 0.095, 'y': 0.2}
+	image_kwargs | {'path': 'Graphics/PV_E_Clipart.png', 'x': 1.6, 'zoom': 0.095, 'y': 0.2}
 
 This synthax is useful when a number of arguments are provided. Alternatively, a dictionary which arguments can be directly included in the ``Arguments`` column:
 

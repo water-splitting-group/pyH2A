@@ -44,7 +44,7 @@ def test_comparative_mc(tmp_path: Path) -> None:
             'Mean development distance': 0.6568801475567586,
         },
     }
-    ground_truth_images = {'PV + E': 'pyH2A.Other~PV_E_Clipart.png'}
+    ground_truth_images = {'PV + E': 'Graphics/PV_E_Clipart.png'}
     ground_truth_figures = {
         'Monte_Carlo_Comparative_Distance_Histogram_Comparative_MC_Test.png',
         'Monte_Carlo_Comparative_Distance_Response_Relationship_Comparative_MC_Test.png',

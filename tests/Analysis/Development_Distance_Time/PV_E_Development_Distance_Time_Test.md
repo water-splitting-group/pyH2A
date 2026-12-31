@@ -19,6 +19,6 @@ Extrapolation Limit Year | 2060
 
 Name | Method Name | Arguments
 --- | --- | ---
-Distance histogram | plot_distance_histogram | {'save': True, 'pdf': False, 'show': False, 'table_kwargs': {'colWidths': [0.6, 0.25, 0.07, 0.25]}, 'image_kwargs': {'path': 'pyH2A.Other~PV_E_Clipart.png'}}
-Distance response relationship | plot_distance_response_relationship | {'save': True, 'pdf': False, 'show': False, 'image_kwargs': {'path': 'pyH2A.Other~PV_E_Clipart.png'}}
-Distance time relationship | plot_distance_time_relationship | {'save': True, 'pdf': False, 'show': False, 'color_future': False, 'target_distances': [0.5, 0.6], 'image_kwargs': {'path': 'pyH2A.Other~PV_E_Clipart.png'}}
+Distance histogram | plot_distance_histogram | {'save': True, 'pdf': False, 'show': False, 'table_kwargs': {'colWidths': [0.6, 0.25, 0.07, 0.25]}, 'image_kwargs': {'path': 'Graphics/PV_E_Clipart.png'}}
+Distance response relationship | plot_distance_response_relationship | {'save': True, 'pdf': False, 'show': False, 'image_kwargs': {'path': 'Graphics/PV_E_Clipart.png'}}
+Distance time relationship | plot_distance_time_relationship | {'save': True, 'pdf': False, 'show': False, 'color_future': False, 'target_distances': [0.5, 0.6], 'image_kwargs': {'path': 'Graphics/PV_E_Clipart.png'}}
