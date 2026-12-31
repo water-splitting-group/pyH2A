@@ -21,14 +21,28 @@ from pyH2A.Utilities.constants import (VALUE_KEY,
                                        CELL_DELIMITER_OUTSIDE_BRACES,
                                        EMPTY_CELL_PLACEHOLDER)
 
-def is_numerical(value):
-    '''Check if a value is numerical (real number, including numpy scalars such as np.int64, or np.ndarray) or not.
-    Booleans are not numerical. Returns True if it is numerical, False otherwise.'''
+def is_numerical(value: object) -> bool:
+    '''Check if a value is a real number (including NumPy scalars) or an array.
 
-    if isinstance(value, (numbers.Real, np.ndarray)) and not isinstance(value, bool):
-         return True
-    else:
-         return False
+    Booleans are not numerical.
+
+    Parameters
+    ----------
+    value : object
+        Value to be checked.
+
+    Returns
+    -------
+    bool
+        Whether the value is numerical.
+    '''
+
+    if isinstance(value, bool):
+        return False
+
+    # This function is called several hundred times per model evaluation.
+    # Concrete types are used since checking for `numbers.Real` is slow.
+    return isinstance(value, (float, int, np.ndarray, np.integer, np.floating))
 
 def is_empty_cell(entry: object) -> bool:
     '''Check if a table entry is empty (see `EMPTY_CELL_PLACEHOLDER`).
