@@ -17,7 +17,7 @@ from pyH2A.Utilities.IO.input_processing import (process_input,
                                                  is_numerical,
                                                  report_unused_inputs)
 
-from pyH2A.Utilities.constants import (WILDCARD_MARKER,
+from pyH2A.Config.constants import (WILDCARD_MARKER,
                                        SPECIAL_MIDDLE_KEYS,
                                        SUM_TABLES_KEY,
                                        OPTIONAL_KEY,

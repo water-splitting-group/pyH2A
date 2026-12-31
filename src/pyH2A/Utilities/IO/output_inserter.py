@@ -1,7 +1,7 @@
 from pyH2A.Utilities.input_modification import insert
 from pyH2A.Utilities.check_functions import check_type, check_dimension
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
-from pyH2A.Utilities.constants import (WILDCARD_MARKER,
+from pyH2A.Config.constants import (WILDCARD_MARKER,
                                        OPTIONAL_KEY,
                                        INSERT_PATH_KEY,
                                        PATH_KEY_OUTPUT,

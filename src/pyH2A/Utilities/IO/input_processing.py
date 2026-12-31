@@ -7,7 +7,7 @@ import numbers
 
 from pyH2A.Utilities.Unit_Handler import Quantity
 from pyH2A.Utilities.input_modification import parse_parameter, num, insert, Inp_Wrapper
-from pyH2A.Utilities.constants import (VALUE_KEY, 
+from pyH2A.Config.constants import (VALUE_KEY, 
 									   UNIT_KEY, 
 									   PATH_KEY_INPUT,
 									   VALUE_SUFFIX, 

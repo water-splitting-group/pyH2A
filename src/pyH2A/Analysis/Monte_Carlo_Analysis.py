@@ -11,7 +11,7 @@ import matplotlib.ticker as mticker
 
 from pyH2A import __version__
 from pyH2A.Analysis.Optimization_Analysis import Optimization_Analysis
-from pyH2A.Utilities.constants import MAXIMUM_RANDOM_SEED
+from pyH2A.Config.constants import MAXIMUM_RANDOM_SEED
 from pyH2A.Utilities.IO import input_resolver_function
 
 from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,

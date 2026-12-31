@@ -9,7 +9,7 @@ from matplotlib.colors import to_rgba
 from matplotlib.figure import Figure
 
 from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
-from pyH2A.Utilities.constants import NEGLIGIBLE_CONTRIBUTION
+from pyH2A.Config.constants import NEGLIGIBLE_CONTRIBUTION
 from pyH2A.Utilities.input_modification import (
     convert_input_to_dictionary,
     get_by_path,

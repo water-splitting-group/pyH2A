@@ -6,7 +6,7 @@ import copy
 
 from pyH2A import __version__
 from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
-from pyH2A.Utilities.constants import (
+from pyH2A.Config.constants import (
     BASE_VALUE_KEYWORDS,
     BASE_VALUE_TOLERANCE,
     FACTOR_TYPE,
