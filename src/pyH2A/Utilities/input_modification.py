@@ -8,7 +8,7 @@ import numpy as np
 
 from pyH2A.Utilities.Unit_Handler import Quantity
 from pyH2A.Utilities.Unit_Handler.config import DIMENSIONS
-from pyH2A.Utilities.constants import (PROCESSED_KEY,
+from pyH2A.Config.constants import (PROCESSED_KEY,
 									   CELL_DELIMITER,
 									   PARAMETERS_TABLE_PREFIX)
 

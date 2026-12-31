@@ -28,8 +28,8 @@ Always include `--extra performance` on Linux and Windows: with the SciPy fallba
 | `src/pyH2A/Discounted_Cash_Flow.py` | Runs the workflow and holds the shared `inp` dictionary |
 | `src/pyH2A/Plugins/` | One plugin per file |
 | `src/pyH2A/Analysis/` | One analysis module per file |
-| `src/pyH2A/Utilities/` | Shared functions, `constants.py`, input/output handling (`IO/`), units (`Unit_Handler/`) |
-| `src/pyH2A/Config/` | Default input files and the openLCA unit mapping |
+| `src/pyH2A/Utilities/` | Shared functions, input/output handling (`IO/`), units (`Unit_Handler/`) |
+| `src/pyH2A/Config/` | Default input files, `constants.py` and the openLCA unit mapping |
 | `tests/` | Tests and their input files |
 | `doc/` | Sphinx documentation (reStructuredText) |
 
@@ -78,7 +78,7 @@ return True
 
 ### Constants
 
-Constants are uppercase, with a comment where the name is not self-explanatory. Constants which are only used by one plugin are defined at the top of this plugin, after the imports. All others live in `src/pyH2A/Utilities/constants.py`: import them from there, and do not repeat literal keys or define constants in other modules. Units and conversion factors belong in the tables in `Utilities/Unit_Handler/config.py`.
+Constants are uppercase, with a comment where the name is not self-explanatory. Constants which are only used by one plugin are defined at the top of this plugin, after the imports. All others live in `src/pyH2A/Config/constants.py`: import them from there, and do not repeat literal keys or define constants in other modules. Units and conversion factors belong in the tables in `Utilities/Unit_Handler/config.py`.
 
 ### Type hints
 

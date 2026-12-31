@@ -8,7 +8,7 @@ from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (
     save_results_tables,
     substitute_parameters_and_run,
 )
-from pyH2A.Utilities.constants import OPTIMIZATION_SIGNS, OPTIMIZER_SETTINGS
+from pyH2A.Config.constants import OPTIMIZATION_SIGNS, OPTIMIZER_SETTINGS
 from pyH2A.Utilities.IO import input_resolver_function
 from pyH2A.Utilities.input_modification import (
     convert_input_to_dictionary,

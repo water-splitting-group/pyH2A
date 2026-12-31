@@ -9,7 +9,7 @@ import scipy.sparse
 import scipy.sparse.linalg
 from pathlib import Path
 
-from pyH2A.Utilities.constants import MAXIMUM_CONDITION_NUMBER
+from pyH2A.Config.constants import MAXIMUM_CONDITION_NUMBER
 
 
 # Try to import pypardiso (Windows and Linux)
