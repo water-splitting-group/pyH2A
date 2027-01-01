@@ -374,3 +374,18 @@ class Optimization_Analysis:
 
         tables = {'Optimization': optimization, 'Optimal parameters': optimal_parameters}
         save_results_tables(file_name, tables, self.input_file)
+
+    def get_output(self) -> dict:
+        '''Get the results which are written to the output file.
+
+        Returns
+        -------
+        dict
+            Dependent variable and the results of the optimization.
+        '''
+
+        return {
+            'Dependent variable': self.dependent_variable['Name'],
+            'Unit': self.dependent_variable['Unit'],
+            **self.results,
+        }

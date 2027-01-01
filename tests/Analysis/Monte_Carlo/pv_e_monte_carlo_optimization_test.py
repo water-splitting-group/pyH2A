@@ -74,7 +74,7 @@ def test_pv_e_monte_carlo_optimization(tmp_path):
     )
     monte_carlo = result.meta_modules['Monte_Carlo_Analysis']['Module']
     results = monte_carlo.results
-    figures = [path.name for path in tmp_path.iterdir()]
+    figures = [path.name for path in tmp_path.glob('*.png')]
 
     # The result hardly depends on the PV power around the optimum. Rounding
     # differences between CPUs therefore shift the optimal power by several

@@ -1,3 +1,5 @@
+from timeit import default_timer as timer
+
 from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
 												execute_plugin)
 
@@ -27,6 +29,8 @@ class Discounted_Cash_Flow:
 	----------
 	plugs : dict 
 		Dictionary containing plugin class objects used during analysis.
+	plugin_durations : dict
+		Run time of each plugin in seconds.
 	
 	Notes
 	-----
@@ -93,6 +97,7 @@ class Discounted_Cash_Flow:
 
 		self.print_info = print_info
 		self.plugs = {}
+		self.plugin_durations = {}
 		self.functional_unit = resolve_functional_unit(self.inp['Functional Unit']['Functional Unit']['Unit'])
 
 		self.workflow(self.inp, self.plugs)  # execution of all functions and plugins specified in "Workflow"
@@ -107,7 +112,9 @@ class Discounted_Cash_Flow:
 		sorted_keys = sorted(inp['Workflow'], key = lambda x: inp['Workflow'][x]['Position'])
 
 		for key in sorted_keys:
+			start = timer()
 			execute_plugin(key, plugs_dict, print_info = self.print_info, dcf = self)
+			self.plugin_durations[key] = timer() - start
 
 	def check_processing(self):
 		'''Check whether all tables in input file were used.

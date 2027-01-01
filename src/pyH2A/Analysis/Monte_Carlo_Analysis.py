@@ -982,6 +982,32 @@ It is excluded from the results (PV efficiency: 0.3).
 			**optimization_entries,
 		)
 
+	def get_output(self) -> dict:
+		'''Get the results which are written to the output file.
+
+		Returns
+		-------
+		dict
+			Random seed, dependent variable and samples. Each row of
+			'Samples' is one sample, with its columns given by
+			'Columns'.
+		'''
+
+		columns = list(self.parameters)
+
+		if self.optimization is not None:
+			columns.extend(self.optimization.parameters)
+
+		columns.append(self.dependent_variable['Name'])
+
+		return {
+			'Random seed': self.random_seed,
+			'Dependent variable': self.dependent_variable['Name'],
+			'Unit': self.dependent_variable['Unit'],
+			'Columns': columns,
+			'Samples': self.results,
+		}
+
 	def map_parameters_to_columns(self,
 								  stored_parameters,
 								  file_name):
