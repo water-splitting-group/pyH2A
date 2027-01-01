@@ -1,0 +1,1 @@
+- Fixed the findings of the linter ruff, which now runs in CI.

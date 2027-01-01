@@ -1321,10 +1321,10 @@ It is excluded from the results (PV efficiency: 0.3).
 			else:
 				y_edge = bbox[1] + bbox[3] - (row_position * cell_height) + edge_padding
 
-			table_edge = ax.annotate('', xy = (bbox[0], y_edge), 
-									 xytext = (bbox[0] + bbox[2], y_edge), 
-									 xycoords = ax.transAxes, textcoords = ax.transAxes, 
-									 arrowprops={'arrowstyle': '-', 'color': self.color})
+			ax.annotate('', xy = (bbox[0], y_edge), 
+						xytext = (bbox[0] + bbox[2], y_edge), 
+						xycoords = ax.transAxes, textcoords = ax.transAxes, 
+						arrowprops={'arrowstyle': '-', 'color': self.color})
 
 		plot_edge(1, edge_padding)
 		plot_edge('last', 0)
@@ -1679,7 +1679,7 @@ It is excluded from the results (PV efficiency: 0.3).
 
 		target_region = self.target_range_2D_region(grid_points = grid_points)
 
-		contour_fill = ax.contourf(*target_region['Grid Values'],
+		ax.contourf(*target_region['Grid Values'],
 							        target_region['Dependent Variable 2D'],
 							        levels = [-np.inf, 
 							                  max(self.target_range)], 

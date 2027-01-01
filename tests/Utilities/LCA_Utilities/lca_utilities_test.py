@@ -374,7 +374,7 @@ class TestExportFingerprint:
 
 class TestGetCachePaths:
     def test_creates_initial_artifacts_subdir(self, tmp_path):
-        result = get_cache_paths(str(tmp_path))
+        get_cache_paths(str(tmp_path))
         assert (tmp_path / 'Initial_Artifacts').exists()
 
     def test_returns_paths_inside_initial_artifacts(self, tmp_path):

@@ -1,6 +1,5 @@
 import numpy as np
 
-from pyH2A.Utilities.input_modification import sum_all_tables_quantity
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.Unit_Handler import Quantity
 

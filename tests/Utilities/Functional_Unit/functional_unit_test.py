@@ -1,5 +1,5 @@
 import pytest
-from pyH2A.Utilities.functional_unit import resolve_functional_unit, FunctionalUnit
+from pyH2A.Utilities.functional_unit import resolve_functional_unit
 
 TEST_CASES = [
     {

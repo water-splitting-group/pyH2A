@@ -328,7 +328,8 @@ def convert_dict_to_kwargs_dict(dictionary, middle_key = 'Value'):
 def merge(a, b, path=None, update=True):
 	'''Deep merge two dictionaries, with b having priority over a'''
 
-	if path is None: path = []
+	if path is None:
+		path = []
 
 	for key in b:
 		if key in a:

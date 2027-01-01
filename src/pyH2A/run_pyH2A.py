@@ -14,8 +14,6 @@ from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
 
 from pyH2A.Utilities.logger import record_log
 
-from timeit import default_timer as timer
-import pprint as pp
 
 logger = logging.getLogger(__name__)
 

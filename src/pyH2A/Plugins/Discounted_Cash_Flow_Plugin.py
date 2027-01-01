@@ -792,8 +792,6 @@ class Discounted_Cash_Flow_Plugin:
         '''Compile contributions to product cost.
         '''
 
-        revenue = self.expenses_per_functional_unit_of_product(self.npv_dict['revenue'])
-
         self.contributions = {'Data': {
                                 'Initial equity depreciable capital': self.expenses_per_functional_unit_of_product(self.npv_dict['initial_equity_depreciable_capital']),
                                 'Non depreciable capital' : self.expenses_per_functional_unit_of_product(self.npv_dict['non_depreciable_capital_costs']),

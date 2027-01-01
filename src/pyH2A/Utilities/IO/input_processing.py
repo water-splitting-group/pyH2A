@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import logging
-import re
 import numpy as np
 import numbers
 
@@ -95,8 +94,8 @@ def parse_path_with_unit(text):
 
     try:
         path, unit = inner.rsplit(",", 1)
-    except ValueError:
-        raise ValueError(f"Expected a string with a comma separating the path and unit, but got '{text}' instead")
+    except ValueError as error:
+        raise ValueError(f"Expected a string with a comma separating the path and unit, but got '{text}' instead") from error
 
     return path.strip(), unit.strip()
 
@@ -463,8 +462,8 @@ def process_cell(dictionary,
 
     try:
         cell_value = dictionary[top_key][middle_key][bottom_key]
-    except KeyError:
-        raise KeyError(f'Value at "{top_key} > {middle_key} > {bottom_key}" could not be retrieved.')
+    except KeyError as error:
+        raise KeyError(f'Value at "{top_key} > {middle_key} > {bottom_key}" could not be retrieved.') from error
 
     # If value is already a valid type, simply return it
     if is_numerical(cell_value) or isinstance(cell_value, (dict, Quantity)):

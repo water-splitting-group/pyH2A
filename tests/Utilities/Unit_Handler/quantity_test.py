@@ -1,7 +1,9 @@
+import re
+
 import pytest
 import numpy as np
 
-from pyH2A.Utilities.Unit_Handler.quantity import parse_composite_unit, parse_reference, UnitDictionary, Quantity
+from pyH2A.Utilities.Unit_Handler.quantity import parse_composite_unit, parse_reference, Quantity
 
 def test_parse_composite_unit_simple():
     multiplier, base, dim = parse_composite_unit("kWh")
@@ -31,6 +33,13 @@ def test_parse_composite_unit_leading_number():
 def test_parse_composite_unit_unknown_unit():
     with pytest.raises(ValueError, match="Unknown unit encountered"):
         parse_composite_unit("unknown_fake_unit / m2")
+
+@pytest.mark.parametrize('unit', ['kg /', 'kg (m)', 'kg / 0'], ids = ['incomplete', 'missing operator', 'zero'])
+def test_invalid_composite_unit(unit: str) -> None:
+    '''Units which cannot be evaluated are reported by name.'''
+
+    with pytest.raises(ValueError, match = f"composite factor for '{re.escape(unit)}'"):
+        parse_composite_unit(unit)
 
 def test_quantity_init_absolute_temperature_k():
     q = Quantity(300, "K")
