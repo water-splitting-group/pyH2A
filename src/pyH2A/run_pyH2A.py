@@ -7,8 +7,6 @@ from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
 												convert_dict_to_kwargs_dict, 
 												check_for_meta_module)
 
-from timeit import default_timer as timer
-import pprint as pp
 
 class pyH2A:
 	'''pyH2A class that performs discounted cash flow analysis and executes analysis modules.

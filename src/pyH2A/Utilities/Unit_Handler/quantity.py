@@ -79,8 +79,8 @@ def parse_composite_unit(unit_str):
     multiplier_str = "".join(multiplier_expr)
     try:
         combined_multiplier = eval(multiplier_str, {"__builtins__": {}})
-    except Exception as e:
-        raise ValueError(f"Could not compute composite factor for '{unit_str}': {str(e)}")
+    except (SyntaxError, TypeError, ArithmeticError) as error:
+        raise ValueError(f"Could not compute composite factor for '{unit_str}': {error}") from error
         
     # Join with spaces to generate clean standard form (e.g. 'J / m2')
     combined_base_str = " ".join(base_expr)
@@ -459,7 +459,7 @@ def test_quantity():
                            [4.0, 5.0, 6.0]])
     #array_test = 10
     
-    test_energy = Quantity(array_test, 'kWh / m2 / day')
+    Quantity(array_test, 'kWh / m2 / day')
     #print(test_energy)  # Should show the original value and unit
     #print(test_energy.dimension)
 

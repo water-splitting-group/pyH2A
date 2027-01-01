@@ -325,7 +325,8 @@ def convert_dict_to_kwargs_dict(dictionary, middle_key = 'Value'):
 def merge(a, b, path=None, update=True):
 	'''Deep merge two dictionaries, with b having priority over a'''
 
-	if path is None: path = []
+	if path is None:
+		path = []
 
 	for key in b:
 		if key in a:
@@ -462,24 +463,27 @@ def insert(class_object, top_key, middle_key, bottom_key, value, name,
 		class_object.inp[top_key][middle_key][bottom_key] = value
 		if insert_path is True: 
 			class_object.inp[top_key][middle_key][path_key] = 'None' # setting path to "None" to avoid processing
-		if print_info is True: print("'{0} > {1} > {2}' is being overwritten by {3}".format(top_key, 
-																							middle_key, 
-																							bottom_key, 
-																							name))
+		if print_info is True:
+			print("'{0} > {1} > {2}' is being overwritten by {3}".format(top_key, 
+				middle_key,
+				bottom_key,
+				name))
 
 	except KeyError:
 		try:
 			class_object.inp[top_key][middle_key] = {}
 			class_object.inp[top_key][middle_key][bottom_key] = value
-			if print_info is True: print("'{0} > {1}' is being created by {2}".format(top_key, 
-																					  middle_key, 
-																					  name))
+			if print_info is True:
+				print("'{0} > {1}' is being created by {2}".format(top_key, 
+					middle_key,
+					name))
 
 		except KeyError:
 			class_object.inp[top_key] = {}
 			class_object.inp[top_key][middle_key] = {}
 			class_object.inp[top_key][middle_key][bottom_key] = value
-			if print_info is True: print("'{0}' is being created by {1}".format(top_key, name))
+			if print_info is True:
+				print("'{0}' is being created by {1}".format(top_key, name))
 
 	if add_processed is True:
 		class_object.inp[top_key][middle_key].setdefault(PROCESSED_KEY, set()).add(bottom_key)

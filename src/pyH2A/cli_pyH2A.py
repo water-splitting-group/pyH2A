@@ -16,7 +16,7 @@ def cli():
 def run(input_file, output_dir):
 	'''Run pyH2A analysis.
 	'''
-	output = command_line_pyH2A(input_file, output_dir)
+	command_line_pyH2A(input_file, output_dir)
 
 @cli.command()
 @click.option('-i', '--input_file', type=str, help='Path to input file.', required = True)

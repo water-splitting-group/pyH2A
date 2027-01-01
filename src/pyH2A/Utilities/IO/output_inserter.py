@@ -62,12 +62,12 @@ def _retrieve_value_to_be_inserted(inserted_value,
 
         # If attribute is not found, raise AttributeError, unless value is optional,
         # in which case return without inserting anything
-        except AttributeError:
+        except AttributeError as error:
             if optional is True:
                 return None
             else:
                 raise AttributeError(f"Attribute '{inserted_value}' not found in plugin class"
-                                     f"'{plugin_name}' for insertion into '{bottom_key} > {middle_key} > {top_key}'")
+                                     f"'{plugin_name}' for insertion into '{bottom_key} > {middle_key} > {top_key}'") from error
 
     else:
         raise TypeError(f"Inserted value for '{bottom_key} > {middle_key} > {top_key}' "

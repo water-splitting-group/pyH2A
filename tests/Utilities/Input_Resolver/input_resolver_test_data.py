@@ -1,4 +1,3 @@
-import pytest
 import numpy as np
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 
