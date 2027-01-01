@@ -1,0 +1,1 @@
+- The `data` folder with the input files and results of the 2022 publication, which no longer worked with the current model structure. They are still available in the [original repository](https://github.com/jschneidewind/pyH2A/tree/master/data).

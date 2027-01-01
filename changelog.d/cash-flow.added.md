@@ -1,0 +1,1 @@
+- `Capital_Cost_Plugin` returns `Depreciable Capital Costs > Annual debt`, the debt-financed capital spent in each year, which `Discounted_Cash_Flow_Plugin` now requires.
