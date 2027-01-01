@@ -40,10 +40,10 @@ class Photocatalytic_Plugin:
 		Concentration of catalyst.
 	Catalyst > Lifetime > Value : float
 		Lifetime of catalysts before replacement is required.
-	Catalyst > Molar Weight > Value : float, optional
+	Catalyst > Molar weight > Value : float, optional
 		If the molar weight of the catalyst is specified, homogeneous catalyst
 		properties (TON, TOF etc. are calculated).
-	Catalyst > Molar Attenuation Coefficient > Value : float, optional
+	Catalyst > Molar attenuation coefficient > Value : float, optional
 		If the molar attenuation coefficient is specified (along with the molar weight),
 		absorbance and the fraction of absorbed light are also calculated.
 	Solar-to-Hydrogen Efficiency > STH > Value : float
@@ -449,9 +449,9 @@ class Photocatalytic_Plugin:
 		self.mass_rate_H2_per_baggie = Quantity(mol_H2_per_baggie_per_second*self.H2_molecular_weight.unit['kg/mol'], 'kg/s')
 
 	def catalyst_activity(self):
-		'''Calculation of detailed catalyst properties based on provided parameters. If "Molar Weight (g/mol)"
+		'''Calculation of detailed catalyst properties based on provided parameters. If "Molar weight"
 		is specified in "Catalyst" table properties of a homogeneous catalyst are also calculated. Furthermore,
-		if "Molar Attenuation Coefficient (M^-1 cm^-1)" is also provided, the light absorption properties 
+		if "Molar attenuation coefficient" is also provided, the light absorption properties 
 		are calculated.
 		'''
 
@@ -479,10 +479,10 @@ class Photocatalytic_Plugin:
 		catalyst_properties['Catalyst Concentration (mass / area)'] = Quantity(kg_catalyst_per_m2, 'kg/m2')
 		catalyst_properties['Catalyst Concentration (mass / volume)'] = self.input_dict_resolved['Catalyst']['Concentration']['Value']
 	
-		if 'Molar Weight' in self.input_dict_resolved['Catalyst']:
+		if 'Molar weight' in self.input_dict_resolved['Catalyst']:
 
 			catalyst_mol_per_L = (self.input_dict_resolved['Catalyst']['Concentration']['Value'].unit['g/liter'] 
-								  / self.input_dict_resolved['Catalyst']['Molar Weight']['Value'].unit['g/mol'])
+								  / self.input_dict_resolved['Catalyst']['Molar weight']['Value'].unit['g/mol'])
 
 			liter_per_m2 = self.input_dict_resolved['Reactor Baggies']['Filling height']['Value'].unit['mm']
 
@@ -499,10 +499,10 @@ class Photocatalytic_Plugin:
 			catalyst_properties['Homogeneous']['Mean daily TOF'] = Quantity(average_TOF_daily, '1/day')
 			catalyst_properties['Homogeneous']['TON'] = Quantity(TON, '-')
 
-			if 'Molar Attenuation Coefficient' in self.input_dict_resolved['Catalyst']:
+			if 'Molar attenuation coefficient' in self.input_dict_resolved['Catalyst']:
 				absorbance = (catalyst_mol_per_L 
 							  * self.input_dict_resolved['Reactor Baggies']['Filling height']['Value'].unit['cm'] 
-							  * self.input_dict_resolved['Catalyst']['Molar Attenuation Coefficient']['Value'].unit['liter/cm/mol'])
+							  * self.input_dict_resolved['Catalyst']['Molar attenuation coefficient']['Value'].unit['liter/(cm*mol)'])
 
 				catalyst_properties['Homogeneous']['Absorbance'] = Quantity(absorbance, '-')
 				catalyst_properties['Homogeneous']['Absorbed light'] = Quantity(1 - 10**(-absorbance), '-')
@@ -511,9 +511,9 @@ class Photocatalytic_Plugin:
 											 / self.input_dict_resolved['Catalyst']['Molar weight']['Value'].unit['kg/mol'] 
 											 * average_TOF_daily * self.H2_molecular_weight.unit['kg/mol'])
 			
-			kg_H2_per_day_baggie_calculation = self.mass_rate_H2_per_baggie.unit['kg/day'] * self.baggie_number
+			kg_H2_per_day_baggie_calculation = self.mass_rate_H2_per_baggie.unit['kg/day'] * self.baggie_number.unit['-']
 
-			assert abs(kg_H2_per_day_TOF_calculation - kg_H2_per_day_baggie_calculation) < 1e-6, 'Difference between baggie and TOF calculation for daily H2 production: TOF: {0}, Baggie: {1}.'.format(kg_H2_per_day_TOF_calculation, kg_H2_per_day_baggie_calculation)
+			assert np.isclose(kg_H2_per_day_TOF_calculation, kg_H2_per_day_baggie_calculation), 'Difference between baggie and TOF calculation for daily H2 production: TOF: {0}, Baggie: {1}.'.format(kg_H2_per_day_TOF_calculation, kg_H2_per_day_baggie_calculation)
 
 		self.catalyst_properties = catalyst_properties
 
