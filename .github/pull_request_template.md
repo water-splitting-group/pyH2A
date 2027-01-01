@@ -47,6 +47,7 @@ python examples/pem_example.yaml
 - [ ] Example input YAML or scripts updated if relevant
 - [ ] No new warnings generated
 - [ ] Tests added / updated and passing
+- [ ] Changelog file added (see changelog.d/README.md)
 - [ ] Dependent changes merged and published
 etc
 

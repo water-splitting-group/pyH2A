@@ -1,0 +1,12 @@
+- Messages and warnings use the standard `logging` module (logger `pyH2A`) instead of `print()`. They are still printed to the console.
+- Warnings in the repeated evaluations of `Monte_Carlo_Analysis`, `Sensitivity_Analysis` and `Optimization_Analysis` are shown once with their number.
+- `print_info = True` prints and logs the values which plugins insert. Previously, it had no effect for most of them.
+- `Output File` is optional in `Monte_Carlo_Analysis`.
+- Unprocessed inputs are reported per column instead of per row. A warning is also printed for path columns which are not used, since there is no value column with the matching name. Units and paths are only exempted if the column is named `Unit` or `Path` or ends with `_Unit` or `_Path`, so that misspelled names (e.g. `Cost Path`) are reported.
+- Unprocessed inputs are only reported once for the base case instead of for every evaluation of the model by an analysis module. `Comparative_MC_Analysis` reports them for each of its models.
+- Analysis modules check that the folder of the `Output File` exists before the model is evaluated.
+- `Optimization_Analysis` prints a warning if the optimization did not complete successfully.
+- Parameter values which are specified in percent are shown as percentages in the sensitivity plot and the Monte Carlo parameter table. Factors are marked with an "x".
+- `LCA component`, `Image` and the `Display Parameters` table are checked by the input resolver, so that an entry which is not a text raises an error.
+- `Monte_Carlo_Analysis`, `Sensitivity_Analysis` and `Optimization_Analysis` raise an error if the same parameter is listed twice.
+- Monte Carlo plots are labelled with the name and unit of the dependent variable.

@@ -1,0 +1,15 @@
+- Output files and figures are named after the full name of the input file, also if it contains a dot. Before, `Model.v1.md` and `Model.v2.md` overwrote the figures of each other.
+- The multiplier of a value (path column) is only applied once if the value is read through several paths. Previously, it was applied again at every read, so that results of affected models change.
+- Analysis parameters accept a percentage which equals the base value except for rounding errors (e.g. `12.3%` for a base value of `0.123`).
+- `Replacement > Contributions` no longer includes unplanned replacement costs for the construction years. The levelized cost was not affected.
+- `Sensitivity_Analysis` and `Optimization_Analysis` work with the current model structure again.
+- `Contribution_Analysis` (previously `Cost_Contributions_Analysis`) works with the current model structure again.
+- `Monte_Carlo_Analysis` saves and reads results, evaluates the target range and creates its plots again.
+- The Monte Carlo target range includes exactly the samples within its bounds, and an error is raised if there are none.
+- Monte Carlo analyses with few samples no longer fail when the results are smoothed.
+- `Comparative_MC_Analysis` and `Development_Distance_Time_Analysis` work with the current model structure again, for any dependent variable. `Comparative_MC_Analysis` raises an error if the models have different dependent variables or target ranges.
+- `Monte_Carlo_Analysis` checks the value ranges before the simulation instead of afterwards.
+- The target region in `plot_colored_scatter` includes negative values of the dependent variable.
+- The `Dependent variable` table no longer causes a warning about unprocessed values.
+- `Discounted_Cash_Flow_Plugin` no longer warns about a non-zero NPV because of rounding errors in large plants. The limit is now relative to the revenue.
+- `Contribution_Analysis` no longer causes warnings about an almost singular matrix on macOS if an LCA component is broken down into its inputs. The results were not affected.
