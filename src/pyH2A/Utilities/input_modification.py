@@ -1,5 +1,6 @@
 from functools import lru_cache, reduce
 import importlib.resources
+import logging
 from importlib import import_module
 from pathlib import Path
 import ast
@@ -11,6 +12,8 @@ from pyH2A.Utilities.Unit_Handler.config import DIMENSIONS
 from pyH2A.Config.constants import (PROCESSED_KEY,
 									   CELL_DELIMITER,
 									   PARAMETERS_TABLE_PREFIX)
+
+logger = logging.getLogger(__name__)
 
 def import_plugin(plugin_name, plugin_module):
 	'''Importing module.
@@ -439,7 +442,7 @@ def insert(class_object, top_key, middle_key, bottom_key, value, name,
 	name : str
 		Name of plugin performing insertion.
 	print_info : bool, optional
-		Flag to control if information on action of ``insert()`` is printed.
+		Flag to control if the action of ``insert()`` is logged.
 	add_processed : bool, optional
 		Flag to control if `bottom_key` is added to the set of processed bottom keys (stored under 'Processed' key).
 	insert_path : bool, optional
@@ -456,7 +459,7 @@ def insert(class_object, top_key, middle_key, bottom_key, value, name,
 	existed and had a path specified.
 	If there is not already a value at this position, it will be created
 	`name` is the name of plugin using `insert` for insertion.
-	If `print_info` is True, action of `insert` will be printed.
+	If `print_info` is True, action of `insert` will be logged as a detailed message.
 	'''
 
 	try:
@@ -464,26 +467,21 @@ def insert(class_object, top_key, middle_key, bottom_key, value, name,
 		if insert_path is True: 
 			class_object.inp[top_key][middle_key][path_key] = 'None' # setting path to "None" to avoid processing
 		if print_info is True:
-			print("'{0} > {1} > {2}' is being overwritten by {3}".format(top_key, 
-				middle_key,
-				bottom_key,
-				name))
+			logger.debug("'%s > %s > %s' is being overwritten by %s", top_key, middle_key, bottom_key, name)
 
 	except KeyError:
 		try:
 			class_object.inp[top_key][middle_key] = {}
 			class_object.inp[top_key][middle_key][bottom_key] = value
 			if print_info is True:
-				print("'{0} > {1}' is being created by {2}".format(top_key, 
-					middle_key,
-					name))
+				logger.debug("'%s > %s' is being created by %s", top_key, middle_key, name)
 
 		except KeyError:
 			class_object.inp[top_key] = {}
 			class_object.inp[top_key][middle_key] = {}
 			class_object.inp[top_key][middle_key][bottom_key] = value
 			if print_info is True:
-				print("'{0}' is being created by {1}".format(top_key, name))
+				logger.debug("'%s' is being created by %s", top_key, name)
 
 	if add_processed is True:
 		class_object.inp[top_key][middle_key].setdefault(PROCESSED_KEY, set()).add(bottom_key)
@@ -542,7 +540,7 @@ def sum_table_quantity(dictionary,
 	class_object : Discounted_Cash_Flow object
 		Discounted_Cash_Flow object whose .inp attribute is modified.
 	print_info : bool, optional
-		Flag to control if information on action of ``insert()`` is printed.
+		Flag to control if the action of ``insert()`` is logged.
 
 	Returns
 	-------
@@ -604,7 +602,7 @@ def sum_all_tables_quantity(dictionary,
 		Bottom key, in which the total of each table was previously inserted by ``sum_table_quantity()``. 
 		Also used for insertion of total across all tables in table group and contributions breakdown.
 	print_info : bool, optional
-		Flag to control if information on action of ``insert()`` is printed.
+		Flag to control if the action of ``insert()`` is logged.
 	return_contributions : bool, optional
 		Flag to control if a dictionary with contributions breakdown (for use 
 		in ``Contribution_Analysis`` module) is returned and inserted in class_object.inp at 

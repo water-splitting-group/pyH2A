@@ -1,8 +1,13 @@
+import logging
+from timeit import default_timer as timer
+
 from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
 												execute_plugin)
 
 from pyH2A.Utilities.functional_unit import resolve_functional_unit
 from pyH2A.Utilities.IO.input_processing import report_unused_inputs
+
+logger = logging.getLogger(__name__)
 
 class Discounted_Cash_Flow:
 	'''Class to perform discounted cash flow analysis.
@@ -12,7 +17,8 @@ class Discounted_Cash_Flow:
 	input_file : str or dict
 		Path to input file or dictionary containing input file data.
 	print_info : bool
-		Boolean flag to control if detailed info on action of plugins is printed.
+		Boolean flag to control if the values inserted by plugins are logged as detailed
+		messages.
 	check_processing : bool
 		Boolean flag to control if `check_processing` is run at the end of discounted 
 		cash flow analysis, which checks if all tables in input file have been processed
@@ -27,6 +33,8 @@ class Discounted_Cash_Flow:
 	----------
 	plugs : dict 
 		Dictionary containing plugin class objects used during analysis.
+	plugin_durations : dict
+		Run time of each plugin in seconds.
 	
 	Notes
 	-----
@@ -93,6 +101,7 @@ class Discounted_Cash_Flow:
 
 		self.print_info = print_info
 		self.plugs = {}
+		self.plugin_durations = {}
 		self.functional_unit = resolve_functional_unit(self.inp['Functional Unit']['Functional Unit']['Unit'])
 
 		self.workflow(self.inp, self.plugs)  # execution of all functions and plugins specified in "Workflow"
@@ -107,7 +116,10 @@ class Discounted_Cash_Flow:
 		sorted_keys = sorted(inp['Workflow'], key = lambda x: inp['Workflow'][x]['Position'])
 
 		for key in sorted_keys:
+			start = timer()
 			execute_plugin(key, plugs_dict, print_info = self.print_info, dcf = self)
+			self.plugin_durations[key] = timer() - start
+			logger.debug('%s finished in %.2f ms', key, 1000 * self.plugin_durations[key])
 
 	def check_processing(self):
 		'''Check whether all tables in input file were used.

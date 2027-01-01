@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Sequence
 
 import matplotlib.pyplot as plt
@@ -19,6 +20,8 @@ from pyH2A.Utilities.input_modification import (
 )
 from pyH2A.Utilities.IO import input_resolver_function
 from pyH2A.Utilities.output_utilities import Figure_Lean, insert_image
+
+logger = logging.getLogger(__name__)
 
 
 def calculate_linear_model(coefficients: np.ndarray,
@@ -301,7 +304,11 @@ class Development_Distance_Time_Analysis:
 
         for name in parameters:
             if name not in column_names:
-                print(f"'{name}' is not contained in '{file_name}', using its reference value.")
+                logger.info(
+                    "'%s' is not contained in '%s', using its reference value.",
+                    name,
+                    file_name,
+                )
 
     def calculate_development_distances(self) -> None:
         '''Calculate historical and Monte Carlo development distances.
@@ -366,6 +373,24 @@ class Development_Distance_Time_Analysis:
         self.years_extended = years_since_start_extended + first_year
         self.linear_distance_model = 1 - remaining_linear
         self.asymptotic_distance_model = 1 - remaining_asymptotic
+
+    def get_output(self) -> dict:
+        '''Get the results which are written to the output file.
+
+        Returns
+        -------
+        dict
+            Historical development distances, coefficients of the fitted
+            models and results of the Monte Carlo analysis.
+        '''
+
+        return {
+            'Years': self.years,
+            'Development distances': self.distances,
+            'Linear coefficients': self.linear_coefficients,
+            'Asymptotic coefficients': self.asymptotic_coefficients,
+            'Monte Carlo analysis': self.monte_carlo.get_output(),
+        }
 
     def determine_year_ticks(self,
                              distance_model: np.ndarray,

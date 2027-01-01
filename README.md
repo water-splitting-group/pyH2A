@@ -15,7 +15,7 @@ pyH2A is an extensible Python framework for techno-economic and life-cycle asses
 
 The basic discounted cash flow analysis functionality enables calculation of levelized cost of the product(e.g. levelized cost of hydrogen, LCOH<sub>2</sub>). It can be interfaced with different `Plugins` to allow modelling of various production technologies. Furthermore, different `Analysis` modules can be applied, allowing for detailed analysis of the discounted cash flow/life-cycle assessment results.
 
-It is a command line tool, with the input being provided using Markdown formatted plaintext files and the output being plots.
+It is a command line tool, with the input being provided using Markdown formatted plaintext files and the output being plots and a machine-readable JSON file.
 
 Note: pyH2A is currently under development and may undergo major changes in its design.
 
@@ -62,6 +62,8 @@ For example, if the input file `Input.md` is in the `../Input` directory and the
 ```bash
 pyH2A run -i ../Input/Input.md -o ../Output/Example_Output
 ```
+
+Every run writes its results, together with all values of the model, to a JSON file in the output directory (`Input_output.json` in this example). Large arrays are stored in a second file (`Input_output_arrays.npz`).
 
 Alternatively, the `pyH2A` class from `pyH2A.run_pyH2A.py` can imported and used within a Python script.
 

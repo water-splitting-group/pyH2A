@@ -14,6 +14,7 @@ from pyH2A.Utilities.input_modification import (
     reverse_parameter_to_string,
     Inp_Wrapper,
 )
+from pyH2A.Utilities.logger import summarize_warnings
 from pyH2A.Utilities.output_utilities import (
     make_bold,
     Figure_Lean,
@@ -165,7 +166,8 @@ class Sensitivity_Analysis:
         settings = inp_resolved['Sensitivity_Analysis']
         check_output_file('Sensitivity_Analysis', settings)
 
-        self.perform_sensitivity_analysis()
+        with summarize_warnings():
+            self.perform_sensitivity_analysis()
 
         if 'Output File' in settings:
             self.save_results(settings['Output File']['Value'])
@@ -247,6 +249,23 @@ class Sensitivity_Analysis:
 
         tables = {'Base case': base_case, 'Sensitivity': sensitivity}
         save_results_tables(file_name, tables, self.input_file)
+
+    def get_output(self) -> dict:
+        '''Get the results which are written to the output file.
+
+        Returns
+        -------
+        dict
+            Dependent variable, its base value and the results of each
+            parameter.
+        '''
+
+        return {
+            'Dependent variable': self.dependent_variable['Name'],
+            'Unit': self.dependent_variable['Unit'],
+            'Base value': self.base_value,
+            'Parameters': self.results,
+        }
 
     def format_parameter_label(self,
                                name,

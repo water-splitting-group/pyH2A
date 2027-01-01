@@ -1,0 +1,1 @@
+- `Photocatalytic_Plugin` calculates the properties of homogeneous catalysts (TON, TOF, absorbance) again if `Molar weight` is specified. The levelized cost is not affected.

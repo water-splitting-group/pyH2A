@@ -1,3 +1,5 @@
+import logging
+
 import numpy as np
 from scipy.optimize import differential_evolution
 
@@ -15,6 +17,9 @@ from pyH2A.Utilities.input_modification import (
     reverse_parameter_to_string,
     Inp_Wrapper,
 )
+from pyH2A.Utilities.logger import summarize_warnings
+
+logger = logging.getLogger(__name__)
 
 
 def _evaluate_objective(values,
@@ -308,13 +313,14 @@ class Optimization_Analysis:
             optimum.
         '''
 
-        base_case_result = substitute_parameters_and_run(
-            {},
-            np.array([]),
-            self.inp,
-            self.dependent_variable,
-        )
-        optimal_values, optimal_result, optimizer_result = self.optimize(self.inp)
+        with summarize_warnings():
+            base_case_result = substitute_parameters_and_run(
+                {},
+                np.array([]),
+                self.inp,
+                self.dependent_variable,
+            )
+            optimal_values, optimal_result, optimizer_result = self.optimize(self.inp)
 
         if not np.isfinite(optimal_result):
             raise ValueError(
@@ -330,15 +336,18 @@ class Optimization_Analysis:
             'Model evaluations': optimizer_result.nfev,
         }
 
-        print(
-            f"Optimal {self.dependent_variable['Label']}: {optimal_result} "
-            f"(base case: {base_case_result})"
+        logger.info(
+            'Optimal %s: %s (base case: %s)',
+            self.dependent_variable['Label'],
+            optimal_result,
+            base_case_result,
         )
 
         if not optimizer_result.success:
-            print(
-                'Warning: The optimization did not complete successfully, so that the result may '
-                f'not be the optimum: {optimizer_result.message}'
+            logger.warning(
+                'The optimization did not complete successfully, so that the result may '
+                'not be the optimum: %s',
+                optimizer_result.message,
             )
 
     def save_results(self, file_name):
@@ -374,3 +383,18 @@ class Optimization_Analysis:
 
         tables = {'Optimization': optimization, 'Optimal parameters': optimal_parameters}
         save_results_tables(file_name, tables, self.input_file)
+
+    def get_output(self) -> dict:
+        '''Get the results which are written to the output file.
+
+        Returns
+        -------
+        dict
+            Dependent variable and the results of the optimization.
+        '''
+
+        return {
+            'Dependent variable': self.dependent_variable['Name'],
+            'Unit': self.dependent_variable['Unit'],
+            **self.results,
+        }

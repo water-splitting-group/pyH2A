@@ -116,7 +116,7 @@ def test_pv_e_monte_carlo(tmp_path):
         name: [base, limit]
         for name, base, _, limit in parameter_table['Table Data'][1:]
     }
-    figures = {path.name for path in tmp_path.iterdir()}
+    figures = {path.name for path in tmp_path.glob('*.png')}
 
     check_dicts(get_monte_carlo_results(result), ground_truth)
     check_dicts(get_monte_carlo_results(result_read), ground_truth_read_results)

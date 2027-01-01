@@ -220,7 +220,7 @@ def test_contributions(file_name: str,
         str(tmp_path),
     )
     figure = result.meta_modules['Contribution_Analysis']['Contribution plot']
-    saved_figures = [path.name for path in tmp_path.iterdir()]
+    saved_figures = [path.name for path in tmp_path.glob('*.png')]
 
     check_dicts(read_contribution_plot(figure), ground_truth)
     assert saved_figures == [f'Contribution_Plot_{file_name}.png']

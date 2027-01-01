@@ -159,6 +159,17 @@ class Comparative_MC_Analysis:
                     f"{model.target_range}, but {reference.target_range} for '{reference_name}'."
                 )
 
+    def get_output(self) -> dict:
+        '''Get the results which are written to the output file.
+
+        Returns
+        -------
+        dict
+            Results of the Monte Carlo analysis of each model.
+        '''
+
+        return {name: entry['Model'].get_output() for name, entry in self.models.items()}
+
     def plot_comparative_distance_histogram(self,
                                             ax: np.ndarray | list[Axes] | None = None,
                                             figure_lean: bool = True,

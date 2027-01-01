@@ -108,3 +108,29 @@ OPTIMIZER_SETTINGS = {
 
 # Matrices with a larger estimated condition number are singular in double precision (about 4.5e15)
 MAXIMUM_CONDITION_NUMBER = 1 / sys.float_info.epsilon
+
+
+### Output file ###
+
+# Version of the format of the output file, increased when existing content changes its meaning
+OUTPUT_VERSION = 1
+
+# Arrays with more values than this are stored in the array file instead of the JSON file
+MAXIMUM_INLINE_ARRAY_SIZE = 100
+
+# Keys which mark objects in the output file that JSON has no type for
+QUANTITY_VALUE_KEY = 'value'
+QUANTITY_UNIT_KEY = 'unit'
+ARRAY_KEY = 'array'
+ARRAY_FILE_KEY = 'array_file'
+SET_KEY = 'set'
+NUMERIC_KEYS_KEY = 'numeric_keys'
+NON_FINITE_KEY = 'non_finite'
+
+# Keys of a dictionary which stands for a Quantity, and keys which mark another object on their own
+QUANTITY_KEYS = {QUANTITY_VALUE_KEY, QUANTITY_UNIT_KEY}
+SINGLE_MARKER_KEYS = (ARRAY_KEY, SET_KEY, NUMERIC_KEYS_KEY, NON_FINITE_KEY)
+
+# Endings of the names of the two output files, after the name of the input file
+OUTPUT_FILE_SUFFIX = '_output.json'
+ARRAY_FILE_SUFFIX = '_output_arrays.npz'
