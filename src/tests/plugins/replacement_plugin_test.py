@@ -191,3 +191,23 @@ def test_consumables_and_depreciation() -> None:
         {'Total': plugin.contributions['Total']},
         {'Total': Quantity(700., 'USD')},
     )
+
+
+def test_zero_replacement_frequency() -> None:
+    '''A replacement frequency of zero raises an error with its location.'''
+
+    dcf = DummyDCF(
+        plant_years_relative = {
+            'Plant years relative': np.arange(20),
+            'Operation years relative': np.arange(20),
+            'Start index': 0,
+        },
+        combined_inflator = 1.0,
+        inflation_correction = 1.0,
+        inflation_factor = np.ones(20),
+        planned_replacement = {'Consumable': {'cost': 100., 'frequency': 0.}},
+        unplanned_replacement = {'None': 0.},
+    )
+
+    with pytest.raises(ValueError, match = 'Planned Replacement > Consumable > Frequency_Value'):
+        Replacement_Plugin(dcf, print_info = False)

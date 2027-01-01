@@ -322,6 +322,11 @@ class Replacement_Plugin:
 	def calculate_planned_replacement(self):
 		'''Calculation of yearly replacement costs by iterating over all entries of 
 		`Planned Replacement`. Consumables are collected separately.
+
+		Raises
+		------
+		ValueError
+			If a replacement frequency is zero.
 		'''
 
 		self.consumables = []
@@ -329,6 +334,10 @@ class Replacement_Plugin:
 
 		for key, replacement in self.input_dict_resolved['Planned Replacement'].items():
 			lifetime = replacement['Frequency_Value'].unit['year']
+
+			# The bounds of the input include zero, which would give an infinite cost.
+			if lifetime == 0:
+				raise ValueError(f"'Planned Replacement > {key} > Frequency_Value' must not be zero.")
 
 			if lifetime <= LONGEST_CONSUMABLE_LIFETIME:
 				self.consumables.append(replacement)
