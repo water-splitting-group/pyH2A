@@ -11,7 +11,7 @@ from pyH2A.Utilities.Unit_Handler import Quantity
                 "output_directory": "src/tests/end_to_end/",
             },
             "expected": {
-                "lcoe": Quantity(0.02858462133297927, "USD/kWh")
+                "lcoe": Quantity(0.02779712674581769, "USD/kWh")
             },
         },
     ],

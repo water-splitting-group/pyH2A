@@ -72,6 +72,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - With several construction years, debt is now drawn as capital is spent, at the prices of that year, and interest is only paid on the debt drawn so far. Before, the whole debt was drawn at the prices of the first year.
 - Property tax in the PEC and photocatalytic input files is no longer inflated twice. Own input files should refer to `Total Capital Costs > Total > Value` instead of `Total Capital Costs > Inflated > Value` in `Other Fixed Operating Costs`, because `Other_Fixed_Operating_Cost_Plugin` applies the inflator.
 - Refills of consumables within the first year of operation are no longer missing from the costs.
+- Interest is paid at the end of each year on the debt outstanding at its start, so that it is paid 20 times in 20 years of operation. Before, an additional payment was charged in the year in which the debt is drawn. This lowers the levelized cost.
 
 ### Removed
 

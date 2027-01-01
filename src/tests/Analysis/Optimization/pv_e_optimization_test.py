@@ -67,8 +67,8 @@ def test_pv_e_cost_optimization(tmp_path):
 
     parameter_name = 'Photovoltaic nominal power ratio to electrolyzer / -'
     ground_truth_results = {
-        'Optimal result': 3.5668110450772206,
-        'Base case result': 3.5668313921031967,
+        'Optimal result': 3.491017618337551,
+        'Base case result': 3.491027185384383,
     }
 
     result = pyH2A(

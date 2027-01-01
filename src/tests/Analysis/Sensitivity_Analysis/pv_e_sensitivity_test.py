@@ -103,31 +103,31 @@ def test_pv_e_cost_sensitivity(tmp_path):
     ground_truth = {
         'Stack repl. cost (% of E-CAPEX)': {
             'Values': np.array([0.2, 0.8]),
-            'Dependent variable': np.array([3.136813821379211, 3.437672802186839]),
+            'Dependent variable': np.array([3.065979789708129, 3.3668387705157574]),
         },
         'PV CAPEX (USD/kW)': {
             'Values': np.array([400, 1600]),
-            'Dependent variable': np.array([2.2597758564874124, 5.065491526806093]),
+            'Dependent variable': np.array([2.2126510291914583, 4.95030199795475]),
         },
         'Electrolyzer CAPEX (USD/kW)': {
             'Values': np.array([400, 1600]),
-            'Dependent variable': np.array([2.649943691037261, 4.484807620030465]),
+            'Dependent variable': np.array([2.590970439043159, 4.3887694315458035]),
         },
         'Electrolyzer efficiency (kg H_{2}/kWh)': {
             'Values': np.array([0.015, 0.025]),
-            'Dependent variable': np.array([3.9893381734428415, 2.398892063172732]),
+            'Dependent variable': np.array([3.9020277292004724, 2.346417462652514]),
         },
         'PV power loss per year': {
             'Values': np.array([0.0025, 0.01]),
-            'Dependent variable': np.array([3.2080844217486666, 3.3039796898447062]),
+            'Dependent variable': np.array([3.1378865098861874, 3.231679439733375]),
         },
         'Electrolyzer power increase per year': {
             'Values': np.array([0.0015, 0.006]),
-            'Dependent variable': np.array([3.2169530695961868, 3.279335345971864]),
+            'Dependent variable': np.array([3.1465607279369383, 3.207575380336905]),
         },
     }
     ground_truth_base_case = {
-        'Levelized cost': {'Value': 3.2371001483150867, 'Unit': 'USD/kg[H2]'},
+        'Levelized cost': {'Value': 3.166266116644006, 'Unit': 'USD/kg[H2]'},
     }
     ground_truth_shown_values = [
         '0.15%, 0.3%, 0.6%',
