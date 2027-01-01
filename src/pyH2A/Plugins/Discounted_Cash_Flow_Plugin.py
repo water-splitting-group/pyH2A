@@ -124,7 +124,7 @@ class Discounted_Cash_Flow_Plugin:
     Financial Input Values > Interest rate on debt > Value : float
         Interest rate charged on debt-financed depreciable capital.
     Financial Input Values > Depreciation schedule length > Value : int or float
-        Length of the depreciation schedule.
+        Length of the depreciation schedule of the initial capital.
     Financial Input Values > After-tax real IRR > Value : float
         After-tax real internal rate of return.
     Financial Input Values > Inflation rate > Value : float
@@ -157,6 +157,8 @@ class Discounted_Cash_Flow_Plugin:
         Non-depreciable capital costs, inflated and corrected for the startup year offset.
     Replacement > Total > Value : ndarray
         Total replacement costs for each year of the analysis.
+    Replacement > Depreciation charge > Value : ndarray
+        Depreciation charge of the replacement costs for each year of the analysis.
     Fixed Operating Costs > Annual > Value : ndarray
         Total fixed operating costs for each year of the analysis.
     Variable Operating Costs > Annual > Value : ndarray
@@ -444,6 +446,17 @@ class Discounted_Cash_Flow_Plugin:
                             "optional": False,
                             "description": "Total replacement costs for each year of the analysis."
                         },
+                        "Depreciation charge": {
+                            "Value": {
+                                "type": {np.ndarray,},
+                                "bounds": (0, None),
+                            },
+                            "Unit": {
+                                "dimension": "currency",
+                            },
+                            "optional": False,
+                            "description": "Depreciation charge of the replacement costs for each year of the analysis."
+                        },
                     },
                     "Fixed Operating Costs": {
                         "Annual": {
@@ -655,16 +668,19 @@ class Discounted_Cash_Flow_Plugin:
                 numpy_npv(self.after_tax_nominal_irr, self.principal_payment))
 
     def calculate_depreciation_charge(self):
-        '''Calculate depreciation charge.
+        '''Calculate depreciation charge of the initial capital and of replacements (the
+        latter as calculated by `Replacement_Plugin`).
         '''
 
-        total_initial_depreciable_capital = self.debt_financed_capital + self.initial_depreciable_capital
-        annual_depreciable_capital = np.copy(self.annual_replacement_costs)
-        annual_depreciable_capital[self.start_idx] += total_initial_depreciable_capital
+        initial_capital = np.zeros_like(self.analysis_years_ones.unit['-'])
+        initial_capital[self.start_idx] = self.debt_financed_capital + self.initial_depreciable_capital
 
-        self.annual_charge = MACRS_depreciation(self.plant_years_relative.unit['-'],
-                                                self.fin['Depreciation schedule length']['Value'].unit['year'],
-                                                annual_depreciable_capital)
+        initial_capital_charge = MACRS_depreciation(self.plant_years_relative.unit['-'],
+                                                    self.fin['Depreciation schedule length']['Value'].unit['year'],
+                                                    initial_capital)
+        replacement_charge = self.input_dict_resolved['Replacement']['Depreciation charge']['Value'].unit['USD']
+
+        self.annual_charge = initial_capital_charge + replacement_charge
 
         return numpy_npv(self.after_tax_nominal_irr, self.annual_charge)
 

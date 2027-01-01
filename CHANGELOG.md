@@ -48,6 +48,8 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - Monte Carlo plots are labelled with the name and unit of the dependent variable.
 - **Breaking:** the fractions in the `Construction` table must sum to 100%. Other sums raise a `ValueError` instead of giving a wrong levelized cost.
 - **Breaking:** `Reference year`, `Basis year` and `Current year for capital costs` must be covered by the price indices, which currently means 1992 to 2016. Other years raise a `ValueError`. Previously, the prices of the nearest available year were used without a message.
+- **Breaking:** Replacements at least once per year (e.g. PEC cells) and all catalyst refills of `Photocatalytic_Plugin` are variable operating costs instead of investments. They are deducted from tax in the year they are paid, reduced during start-up and follow the chemical price index. The first fill remains a direct capital cost. `Photocatalytic_Plugin` no longer returns `Planned Replacement > Planned replacement catalyst`.
+- **Breaking:** All other planned replacements are depreciated over their replacement interval, but not longer than 7 years, and unplanned replacements over 7 years, as in the H2A rules. Previously, the depreciation schedule of the initial capital was used. `Replacement_Plugin` returns `Replacement > Depreciation charge`, which `Discounted_Cash_Flow_Plugin` now requires.
 
 ### Fixed
 
@@ -69,6 +71,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - Planned replacements with an interval equal to or longer than the plant life are no longer charged in the last year of operation.
 - With several construction years, debt is now drawn as capital is spent, at the prices of that year, and interest is only paid on the debt drawn so far. Before, the whole debt was drawn at the prices of the first year.
 - Property tax in the PEC and photocatalytic input files is no longer inflated twice. Own input files should refer to `Total Capital Costs > Total > Value` instead of `Total Capital Costs > Inflated > Value` in `Other Fixed Operating Costs`, because `Other_Fixed_Operating_Cost_Plugin` applies the inflator.
+- Refills of consumables within the first year of operation are no longer missing from the costs.
 - Interest is paid at the end of each year on the debt outstanding at its start, so that it is paid 20 times in 20 years of operation. Before, an additional payment was charged in the year in which the debt is drawn. This lowers the levelized cost.
 
 ### Removed

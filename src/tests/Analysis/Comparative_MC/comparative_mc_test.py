@@ -33,15 +33,15 @@ def test_comparative_mc(tmp_path: Path) -> None:
             'Color': 'darkblue',
             'Samples': 2000,
             'Parameters': 4,
-            'Samples in target range': 146,
-            'Mean development distance': 0.6102435335735082,
+            'Samples in target range': 140,
+            'Mean development distance': 0.6087538346194283,
         },
         'PV + E + Battery': {
             'Color': 'darkred',
             'Samples': 2000,
             'Parameters': 5,
-            'Samples in target range': 78,
-            'Mean development distance': 0.649914480830297,
+            'Samples in target range': 83,
+            'Mean development distance': 0.6490314001711264,
         },
     }
     ground_truth_images = {'PV + E': 'pyH2A.Other~PV_E_Clipart.png'}

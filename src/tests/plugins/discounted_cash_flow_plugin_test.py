@@ -32,6 +32,7 @@ class DummyDCF:
         annual_non_depreciable_capital,
         non_depreciable_capital_inflation_corrected,
         annual_replacement_costs,
+        replacement_depreciation_charge,
         annual_fixed_operating_costs,
         annual_variable_operating_costs,
     ):
@@ -107,6 +108,11 @@ class DummyDCF:
             "Replacement": {
                 "Total": {
                     "Value": annual_replacement_costs,
+                    "Unit": "USD",
+                    "Processed": {"Value"},
+                },
+                "Depreciation charge": {
+                    "Value": replacement_depreciation_charge,
                     "Unit": "USD",
                     "Processed": {"Value"},
                 },
@@ -193,6 +199,10 @@ class DummyDCF:
                 "non_depreciable_capital_inflation_corrected": 55_000.0,
                 "annual_replacement_costs": np.array(
                     [0.0, 0.0, 5_000.0, 0.0, 6_000.0, 0.0, 7_000.0]
+                ),
+                # MACRS depreciation over 5 years, with the remainder in the last year.
+                "replacement_depreciation_charge": np.array(
+                    [0.0, 0.0, 1_000.0, 1_600.0, 2_160.0, 2_496.0, 10_744.0]
                 ),
                 "annual_fixed_operating_costs": np.array(
                     [0.0, 0.0, 80_000.0, 82_000.0, 84_000.0, 86_000.0, 88_000.0]
