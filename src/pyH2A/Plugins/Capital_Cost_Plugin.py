@@ -76,8 +76,7 @@ class Capital_Cost_Plugin:
 		Sum of direct and indirect capital costs multiplied by combined inflator.
 	Depreciable Capital Costs > Inflation corrected > Value : float
 		Depreciable capital costs, inflated and further corrected for the startup year offset.
-		Used by the discounted cash flow analysis for debt financing and salvage/decommissioning
-		calculations.
+		Used by the discounted cash flow analysis for salvage/decommissioning calculations.
 	Depreciable Capital Costs > Initial equity > Value : float
 		Total equity-financed depreciable capital spent during construction, summed over all
 		construction years. Used by the discounted cash flow analysis.
@@ -364,7 +363,7 @@ class Capital_Cost_Plugin:
 						"dimension": "currency",
 					},
 					"description": "Depreciable capital costs, inflated and further corrected for the startup year "
-								   "offset. Used by the discounted cash flow analysis for debt financing and "
+								   "offset. Used by the discounted cash flow analysis for "
 								   "salvage/decommissioning calculations.",
 				},
 				"Initial equity": {
