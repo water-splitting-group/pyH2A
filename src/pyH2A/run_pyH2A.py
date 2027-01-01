@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sys
 import ast
+import logging
 from datetime import datetime, timezone
 from pathlib import Path
 from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
@@ -11,8 +12,12 @@ from pyH2A.Utilities.input_modification import (convert_input_to_dictionary,
 												convert_dict_to_kwargs_dict, 
 												check_for_meta_module)
 
+from pyH2A.Utilities.logger import record_log
+
 from timeit import default_timer as timer
 import pprint as pp
+
+logger = logging.getLogger(__name__)
 
 class pyH2A:
 	'''pyH2A class that performs discounted cash flow analysis and executes analysis modules.
@@ -24,7 +29,8 @@ class pyH2A:
 	output_directory : str
 		Path to output file.
 	print_info : bool, optional
-		Flag to control if detailed information during run of pyH2A is printed.
+		Flag to control if detailed information during run of pyH2A is printed and logged,
+		such as the values which plugins insert.
 	save_output : bool, optional
 		Flag to control if the output file is written to `output_directory`.
 
@@ -46,6 +52,8 @@ class pyH2A:
 	model_inp : dict
 		`inp` of the base case. In contrast to `base_case`, it is also available
 		if the run fails.
+	log : list of dict
+		Messages which were logged during the run.
 	start : datetime.datetime
 		Time at which the run started.
 
@@ -73,7 +81,8 @@ class pyH2A:
 		self.meta_modules = {}
 
 		try:
-			self.run_model(print_info)
+			with record_log(print_info) as self.log:
+				self.run_model(print_info)
 		except Exception as error:
 			if save_output:
 				self.save_output(error)
@@ -97,7 +106,7 @@ class pyH2A:
 		# Print levelized cost of product for base case (if available, meaning that discounted cash flow analysis was performed)
 		try:
 			levelized_cost = self.base_case.inp['Dependent Variables']['Levelized cost']['Value']
-			print(f'Levelized cost of product (base case): {levelized_cost}')
+			logger.info('Levelized cost of product (base case): %s', levelized_cost)
 		except KeyError:
 			pass
 
@@ -123,6 +132,7 @@ class pyH2A:
 			self.model_inp,
 			self.base_case,
 			self.meta_modules,
+			self.log,
 			error,
 		)
 

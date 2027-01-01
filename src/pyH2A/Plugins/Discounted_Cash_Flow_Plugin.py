@@ -1,3 +1,4 @@
+import logging
 from functools import lru_cache
 import numpy as np
 
@@ -5,6 +6,8 @@ from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.input_modification import read_textfile
 from pyH2A.Utilities.find_nearest import find_nearest
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
+
+logger = logging.getLogger(__name__)
 
 # Largest deviation of the cash flow NPV from zero which is attributed to
 # rounding errors, as a fraction of the revenue NPV
@@ -776,9 +779,9 @@ class Discounted_Cash_Flow_Plugin:
         npv_limit = NPV_TOLERANCE * abs(self.npv_dict['revenue'])
 
         if abs(npv_after_tax_post_depreciation) > npv_limit:
-            print(
-                'Warning: NPV of After tax post-depreciation cash flow is not 0, possible error. '
-                f'NPV: {npv_after_tax_post_depreciation}'
+            logger.warning(
+                'NPV of After tax post-depreciation cash flow is not 0, possible error. NPV: %s',
+                npv_after_tax_post_depreciation,
             )
 
         cummulative_cash_flow = np.cumsum(after_tax_post_depreciation_cash_flow)

@@ -26,6 +26,7 @@ def build_output(input_file: str,
                  inp: dict,
                  base_case: Discounted_Cash_Flow | None,
                  meta_modules: dict,
+                 log: list[dict],
                  error: Exception | None) -> tuple[dict, dict[str, np.ndarray]]:
     '''Collect the content of the output file.
 
@@ -41,6 +42,8 @@ def build_output(input_file: str,
         Base case, or None if its calculation failed.
     meta_modules : dict
         Analysis modules which completed.
+    log : list of dict
+        Messages which were logged during the run.
     error : Exception or None
         Error which stopped the run, if any.
 
@@ -64,7 +67,9 @@ def build_output(input_file: str,
         'output_version': OUTPUT_VERSION,
         'run': describe_run(input_file, start, inp, base_case, error),
         'results': serialized_inp.get('Dependent Variables', {}),
+        'warnings': [entry for entry in log if entry['level'] == 'WARNING'],
         'analysis': serialized_analysis,
+        'log': log,
         'inp': serialized_inp,
     }
 

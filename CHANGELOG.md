@@ -7,6 +7,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 ### Added
 
 - Every run writes an output file (`<input file>_output.json`) with the results, the complete `dcf.inp`, the results of the analysis modules and a description of the run. Large arrays are stored in `<input file>_output_arrays.npz`. A run which fails after reading the input file also writes it. `load_output()` reads both files, and `pyH2A(..., save_output = False)` switches the output off.
+- The output file contains the log of the run and its warnings, including the location of the input they refer to.
 - Analysis modules have a `get_output()` method, which returns their results for the output file.
 - `Monte_Carlo_Analysis`: optional `Random seed` for reproducible samples.
 - `Monte_Carlo_Analysis`: `grid_points` sets the resolution of the target region in `plot_colored_scatter`.
@@ -21,6 +22,9 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 
 ### Changed
 
+- Messages and warnings use the standard `logging` module (logger `pyH2A`) instead of `print()`. They are still printed to the console.
+- Warnings in the repeated evaluations of `Monte_Carlo_Analysis`, `Sensitivity_Analysis` and `Optimization_Analysis` are shown once with their number.
+- `print_info = True` prints and logs the values which plugins insert. Previously, it had no effect for most of them.
 - **Breaking:** `Monte_Carlo_Analysis` saves its results as a NumPy `.npz` file. Results files in the previous text format can no longer be read.
 - **Breaking:** Parameters in a Monte Carlo results file are matched by `Parameter path`, which replaces `File index`.
 - **Breaking:** `Monte_Carlo_Analysis.target_price_2D_region()` is now `target_range_2D_region()` and returns its result instead of storing it as an attribute.

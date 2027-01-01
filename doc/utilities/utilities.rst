@@ -11,6 +11,7 @@ Utilities
    input_modification
    input_resolver
    input_resolver_guide
+   logger
    output_file
    output_inserter
    output_inserter_guide

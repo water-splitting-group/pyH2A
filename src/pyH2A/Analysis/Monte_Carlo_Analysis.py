@@ -1,3 +1,4 @@
+import logging
 import os
 import concurrent.futures 
 from datetime import datetime
@@ -27,11 +28,14 @@ from pyH2A.Utilities.Analysis_Utilities.analysis_utilities import (check_output_
                                                                    save_results_tables,
                                                                    substitute_parameters,
                                                                    substitute_parameters_and_run)
+from pyH2A.Utilities.logger import collect_warnings, log_warnings
 
 
 from pyH2A.Utilities.output_utilities import (make_bold, 
 											  insert_image, 
 											  Figure_Lean)
+
+logger = logging.getLogger(__name__)
 
 def _mc_response_worker(values: np.ndarray,
                         inp: dict,
@@ -89,6 +93,48 @@ def _mc_response_worker(values: np.ndarray,
 			response_rows.append([*optimal_values, optimizer_result.nfev, optimal_result])
 
 	return np.asarray(response_rows)
+
+def _evaluate_batch(values: np.ndarray,
+                    inp: dict,
+                    parameters: dict,
+                    dependent_variable: dict,
+                    optimization: Optimization_Analysis | None = None) -> tuple[np.ndarray, dict]:
+	'''Evaluate a batch of samples and collect their warnings.
+
+	Messages which are logged in a worker process do not reach the log of
+	the main process, so that they are returned with the results.
+
+	Parameters
+	----------
+	values : np.ndarray
+		2D array with one row of parameter values for each sample.
+	inp : dict
+		Input dictionary of the model.
+	parameters : dict
+		Parameters which are varied.
+	dependent_variable : dict
+		Path and unit of the dependent variable.
+	optimization : Optimization_Analysis or None, optional
+		Optimization which is performed for every sample.
+
+	Returns
+	-------
+	response_values : np.ndarray
+		2D array returned by `_mc_response_worker()`.
+	warnings : dict
+		Collected warnings, see `collect_warnings()`.
+	'''
+
+	with collect_warnings() as warnings:
+		response_values = _mc_response_worker(
+			values,
+			inp,
+			parameters,
+			dependent_variable,
+			optimization,
+		)
+
+	return response_values, warnings
 
 def normalize_parameter(parameter, base, limit, log_normalize = False):
 	'''Linear or log normalization of parameter (float or array) based on
@@ -723,7 +769,7 @@ class Monte_Carlo_Analysis:
 		'''
 
 		# First sample runs alone: it initialises the objects on disk read by the workers
-		first_result = _mc_response_worker(values[:1], 
+		first_result, first_warnings = _evaluate_batch(values[:1], 
 		                                   inp, 
 										   self.parameters, 
 										   self.dependent_variable,
@@ -731,6 +777,7 @@ class Monte_Carlo_Analysis:
 
 		remaining = values[1:]
 		batch_results = []
+		batch_warnings = [first_warnings]
 
 		if len(remaining) > 0:
 			# os.process_cpu_count() is only available for Python >= 3.13.
@@ -743,11 +790,15 @@ class Monte_Carlo_Analysis:
 			batch_results = [None] * len(value_batches)
 			samples_done = len(first_result)
 
-			print(f'Running Monte Carlo simulation ({len(values)} samples across {max_workers} workers)...')
+			logger.info(
+				'Running Monte Carlo simulation (%d samples across %d workers)...',
+				len(values),
+				max_workers,
+			)
 
 			with concurrent.futures.ProcessPoolExecutor(max_workers = max_workers) as executor:
 				future_to_batch_index = {
-					executor.submit(_mc_response_worker, 
+					executor.submit(_evaluate_batch, 
 					                batch, 
                                     inp, 
                                     self.parameters, 
@@ -758,10 +809,15 @@ class Monte_Carlo_Analysis:
 
 				for future in concurrent.futures.as_completed(future_to_batch_index):
 					batch_index = future_to_batch_index[future]
-					batch_results[batch_index] = future.result()
+					batch_results[batch_index], warnings = future.result()
+					batch_warnings.append(warnings)
 					samples_done += len(batch_results[batch_index])
-					print(f'  {samples_done}/{len(values)} samples done ({samples_done / len(values):.0%})')
+					logger.info(
+						f'  {samples_done}/{len(values)} samples done ({samples_done / len(values):.0%})',
+						extra = {'console_only': True},
+					)
 
+		log_warnings(batch_warnings)
 		response_values = np.concatenate([first_result, *batch_results])
 
 		if return_full_array is True:
@@ -796,7 +852,7 @@ class Monte_Carlo_Analysis:
 		results = self.perform_monte_carlo_multiprocessing(inp, self.values)
 
 		end = timer()
-		print('Time Monte Carlo Multi:', end - start)
+		logger.info('Time Monte Carlo Multi: %s', end - start)
 
 		if self.optimization is None:
 			self.results = results
@@ -850,9 +906,11 @@ It is excluded from the results (PV efficiency: 0.3).
 				f"{name}: {results[index, parameter['Index']]}"
 				for name, parameter in self.parameters.items()
 			]
-			print(
-				f'Warning: The optimization of sample {index + 1} did not complete successfully. '
-				f'It is excluded from the results ({", ".join(parameter_values)}).'
+			logger.warning(
+				'The optimization of sample %d did not complete successfully. '
+				'It is excluded from the results (%s).',
+				index + 1,
+				', '.join(parameter_values),
 			)
 
 		return np.delete(results, -2, axis = 1)[self.optimization_success]
@@ -1388,9 +1446,10 @@ It is excluded from the results (PV efficiency: 0.3).
 		number_of_missing_points = np.sum(np.isnan(response))
 
 		if number_of_missing_points > 0:
-			print(
-				f'Warning: No result was obtained for {number_of_missing_points} of '
-				f'{len(response)} grid points of the target region.'
+			logger.warning(
+				'No result was obtained for %d of %d grid points of the target region.',
+				number_of_missing_points,
+				len(response),
 			)
 
 		response_2D = np.reshape(response, (grid_points, grid_points))
