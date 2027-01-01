@@ -66,6 +66,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 
 ### Removed
 
+- The `data` folder with the input files and results of the 2022 publication, which no longer worked with the current model structure. They are still available in the [original repository](https://github.com/jschneidewind/pyH2A/tree/master/data).
 - **Breaking:** the example input files (`pyH2A.Example`), which no longer worked with the current model structure.
 - **Breaking:** the artwork (`pyH2A.Other`) is no longer part of the package. It is in the `Graphics` folder of the repository. Input files which show an image have to refer to it by its file path, e.g. `Graphics/PV_E_Clipart.png` instead of `pyH2A.Other~PV_E_Clipart.png`.
 - **Breaking:** `Waterfall_Analysis`.

@@ -19,7 +19,8 @@ def test_development_distance_time(tmp_path: Path) -> None:
 
     The ground truth was calculated without the analysis module, using
     `numpy.polyfit` and `scipy.optimize.curve_fit`. The published results
-    are those of the plots in `data/PV_E/Historical_Data`. The mean
+    are those of the plots in `data/PV_E/Historical_Data` of the
+    original repository (github.com/jschneidewind/pyH2A). The mean
     development distance is not reproduced exactly, since the model is not
     identical to the published one.
     '''

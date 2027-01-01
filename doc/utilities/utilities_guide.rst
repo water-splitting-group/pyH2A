@@ -78,7 +78,7 @@ Basic usage:
 
 	from pyH2A.Utilities.input_modification import convert_input_to_dictionary
 
-	inp = convert_input_to_dictionary('data/PV_E/Base/file_name.md')
+	inp = convert_input_to_dictionary('input/file_name.md')
 
 
 Without merging default values:
@@ -88,7 +88,7 @@ Without merging default values:
 	from pyH2A.Utilities.input_modification import convert_input_to_dictionary
 
 	inp = convert_input_to_dictionary(
-		 'data/PV_E/Base/file_name.md',
+		 'input/file_name.md',
 		 merge_default=False,
 	)
 
@@ -100,8 +100,8 @@ With a custom defaults file:
 	from pyH2A.Utilities.input_modification import convert_input_to_dictionary
 
 	inp = convert_input_to_dictionary(
-		 file='data/PV_E/Base/file_name.md',
-		 default='data/custom_defaults.md',
+		 file='input/file_name.md',
+		 default='input/custom_defaults.md',
 		 merge_default=True,
 	)
 

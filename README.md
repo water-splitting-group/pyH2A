@@ -87,7 +87,7 @@ Tools such as [StackEdit](https://stackedit.io/app#) can be used to edit markdow
 
 # Publication data
 
-Data for the accompanying publication can be found in the `data` directory.
+Data for the accompanying publication can be found in the `data` directory of the [original repository](https://github.com/jschneidewind/pyH2A/tree/master/data).
 
 # To do
 
