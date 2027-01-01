@@ -16,6 +16,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - `Contribution_Analysis`: life cycle impacts can be broken down into the contributions of the individual LCA components. `LCA_Plugin` only calculates them for this analysis (or on request, with `insert_contributions()`), and stores them under `Dependent Variables > <impact name> > Contributions`.
 - The input resolver supports optional columns (`'optional': True` in the specification of a column).
 - Analysis modules print a warning for entries in their tables which are not read, e.g. because of a misspelled column name.
+- `Capital_Cost_Plugin` returns `Depreciable Capital Costs > Annual debt`, the debt-financed capital spent in each year, which `Discounted_Cash_Flow_Plugin` now requires.
 
 ### Changed
 
@@ -45,6 +46,8 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - **Breaking:** the `Contributions` of capital, replacement and operating costs are totals over the plant lifetime as they enter the cash flow, including inflation and the start-up fraction. Previously, they were the uninflated costs from the input file, and operating costs were those of a single year. The levelized cost is not affected.
 - `Monte_Carlo_Analysis`, `Sensitivity_Analysis` and `Optimization_Analysis` raise an error if the same parameter is listed twice.
 - Monte Carlo plots are labelled with the name and unit of the dependent variable.
+- **Breaking:** the fractions in the `Construction` table must sum to 100%. Other sums raise a `ValueError` instead of giving a wrong levelized cost.
+- **Breaking:** `Reference year`, `Basis year` and `Current year for capital costs` must be covered by the price indices, which currently means 1992 to 2016. Other years raise a `ValueError`. Previously, the prices of the nearest available year were used without a message.
 
 ### Fixed
 
@@ -62,6 +65,11 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 - The `Dependent variable` table no longer causes a warning about unprocessed values.
 - `Discounted_Cash_Flow_Plugin` no longer warns about a non-zero NPV because of rounding errors in large plants. The limit is now relative to the revenue.
 - `Contribution_Analysis` no longer causes warnings about an almost singular matrix on macOS if an LCA component is broken down into its inputs. The results were not affected.
+- Other variable operating costs are now corrected for the inflation between reference year and start-up year, like all other costs. This raises the levelized cost of models with other variable operating costs.
+- Planned replacements with an interval equal to or longer than the plant life are no longer charged in the last year of operation.
+- With several construction years, debt is now drawn as capital is spent, at the prices of that year, and interest is only paid on the debt drawn so far. Before, the whole debt was drawn at the prices of the first year.
+- Property tax in the PEC and photocatalytic input files is no longer inflated twice. Own input files should refer to `Total Capital Costs > Total > Value` instead of `Total Capital Costs > Inflated > Value` in `Other Fixed Operating Costs`, because `Other_Fixed_Operating_Cost_Plugin` applies the inflator.
+- Interest is paid at the end of each year on the debt outstanding at its start, so that it is paid 20 times in 20 years of operation. Before, an additional payment was charged in the year in which the debt is drawn. This lowers the levelized cost.
 
 ### Removed
 

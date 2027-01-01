@@ -121,8 +121,6 @@ class Discounted_Cash_Flow_Plugin:
         Inflation factor of each year.
     Inflation > Inflation correction > Value : float
         Inflation correction accounting for startup year offset.
-    Financial Input Values > Fraction equity financing > Value : float
-        Fraction of depreciable capital costs financed through equity (as opposed to debt).
     Financial Input Values > Interest rate on debt > Value : float
         Interest rate charged on debt-financed depreciable capital.
     Financial Input Values > Depreciation schedule length > Value : int or float
@@ -147,6 +145,8 @@ class Discounted_Cash_Flow_Plugin:
         Working capital as a fraction of the yearly change in operating costs.
     Depreciable Capital Costs > Annual equity > Value : ndarray
         Equity-financed depreciable capital spent in each year of the analysis.
+    Depreciable Capital Costs > Annual debt > Value : ndarray
+        Debt-financed depreciable capital spent in each year of the analysis.
     Depreciable Capital Costs > Initial equity > Value : float
         Total equity-financed depreciable capital spent during construction.
     Depreciable Capital Costs > Inflation corrected > Value : float
@@ -168,7 +168,7 @@ class Discounted_Cash_Flow_Plugin:
     -------
     Dependent Variables > Levelized cost > Value : float
         Levelized cost of product (nominal levelized cost, corrected for inflation).
-    Total Cost of Product > Contributions > Value : dict
+    Dependent Variables > Levelized cost contributions > Value : dict
         Cost contributions (per functional unit of product) of each component of the discounted cash flow
     ['Discounted_Cash_Flow_Plugin'].product_cost : float
         Levelized cost of product (identical to the value inserted into `dcf.inp`).
@@ -240,17 +240,6 @@ class Discounted_Cash_Flow_Plugin:
                         },
                     },
                     "Financial Input Values": {
-                        "Fraction equity financing": {
-                            "Value": {
-                                "type": {int, float},
-                                "bounds": (0, 1),
-                            },
-                            "Unit": {
-                                "dimension": "dimensionless",
-                            },
-                            "optional": False,
-                            "description": "Fraction of depreciable capital costs financed through equity (as opposed to debt)."
-                        },
                         "Interest rate on debt": {
                             "Value": {
                                 "type": {int, float},
@@ -384,6 +373,17 @@ class Discounted_Cash_Flow_Plugin:
                             },
                             "optional": False,
                             "description": "Equity-financed depreciable capital spent in each year of the analysis."
+                        },
+                        "Annual debt": {
+                            "Value": {
+                                "type": {np.ndarray,},
+                                "bounds": (None, None),
+                            },
+                            "Unit": {
+                                "dimension": "currency",
+                            },
+                            "optional": False,
+                            "description": "Debt-financed depreciable capital spent in each year of the analysis."
                         },
                         "Initial equity": {
                             "Value": {
@@ -635,15 +635,18 @@ class Discounted_Cash_Flow_Plugin:
         return -numpy_npv(self.after_tax_nominal_irr, self.working_capital_reserve)
 
     def calculate_debt_financing(self):
-        '''Calculate constant debt financing.
+        '''Calculate constant debt financing. Debt is drawn as capital is spent during
+        construction. Interest is paid at the end of each year on the debt outstanding at its
+        start, so that no interest is paid in the year in which debt is drawn. The principal is
+        repaid in the last year.
         '''
 
-        self.debt_financed_capital = (self.depreciable_capital_inflation
-                                        * (1 - self.fin['Fraction equity financing']['Value'].unit['-'])
-                                        * self.inflation_factor.unit['-'][0])
+        annual_debt = self.input_dict_resolved['Depreciable Capital Costs']['Annual debt']['Value'].unit['USD']
+        outstanding_debt = np.cumsum(annual_debt)
+        debt_at_start_of_year = outstanding_debt - annual_debt
 
-        interest = self.debt_financed_capital * self.fin['Interest rate on debt']['Value'].unit['-']
-        self.interest_per_year = self.analysis_years_ones.unit['-'] * interest
+        self.debt_financed_capital = outstanding_debt[-1]
+        self.interest_per_year = debt_at_start_of_year * self.fin['Interest rate on debt']['Value'].unit['-']
 
         self.principal_payment = np.zeros_like(self.analysis_years_ones.unit['-'])
         self.principal_payment[-1] = self.debt_financed_capital

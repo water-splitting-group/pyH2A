@@ -50,9 +50,9 @@ class DummyDCF:
         {
             "input": {
                 "inflation": 0.05,
-                "current_year_capital_costs": 1000,
-                "basis_year": 2025,
-                "ref_year": 2020,
+                "current_year_capital_costs": 2010,
+                "basis_year": 2005,
+                "ref_year": 2015,
                 "time_dict": {
                     "Plant years relative": np.arange(0,2), 
                     "Startup time offset": 5,
@@ -61,11 +61,11 @@ class DummyDCF:
            "expected": {
                 "inflation_factor_full": Quantity(np.array([1, 1.05]), "-"),
                 "inflation_correction": Quantity(1.27628156250, "-"),
-                "cepci_inflator": Quantity(0.6612516152852131, "-"),
-                "ci_inflator": Quantity(1.5993140978402587, "-"),   
-                "combined_inflator": Quantity(1.0575490305452844, "-"), 
-                "labor_inflator": Quantity(1.0, "-"), 
-                "chemical_inflator": Quantity(1.0, "-"),                                                                   
+                "cepci_inflator": Quantity(1.176420333190944, "-"),
+                "ci_inflator": Quantity(1.0868727585287057, "-"),   
+                "combined_inflator": Quantity(1.2786192127245004, "-"), 
+                "labor_inflator": Quantity(1.1059989832231825, "-"), 
+                "chemical_inflator": Quantity(1.413774693005872, "-"),                                                                   
             },
         }
     ],

@@ -26,6 +26,7 @@ class DummyDCF:
         inflation_correction,
         financial_input_values,
         annual_equity_depreciable_capital,
+        annual_debt_depreciable_capital,
         initial_equity_depreciable_capital,
         depreciable_capital_inflation_corrected,
         annual_non_depreciable_capital,
@@ -75,6 +76,11 @@ class DummyDCF:
             "Depreciable Capital Costs": {
                 "Annual equity": {
                     "Value": annual_equity_depreciable_capital,
+                    "Unit": "USD",
+                    "Processed": {"Value"},
+                },
+                "Annual debt": {
+                    "Value": annual_debt_depreciable_capital,
                     "Unit": "USD",
                     "Processed": {"Value"},
                 },
@@ -139,9 +145,6 @@ class DummyDCF:
                 "inflation_factor_full": (1 + 0.02) ** np.arange(-2, 5),
                 "inflation_correction": 1.01,
                 "financial_input_values": {
-                    "Fraction equity financing": {
-                        "Value": 0.6, 
-                        "Unit": "-"},
                     "Interest rate on debt": {
                         "Value": 0.05, 
                         "Unit": "-"},
@@ -179,6 +182,9 @@ class DummyDCF:
                 "annual_equity_depreciable_capital": np.array(
                     [400_000.0, 300_000.0, 0.0, 0.0, 0.0, 0.0, 0.0]
                 ),
+                "annual_debt_depreciable_capital": np.array(
+                    [300_000.0 * 1.02 ** -2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+                ),
                 "initial_equity_depreciable_capital": 700_000.0,
                 "depreciable_capital_inflation_corrected": 750_000.0,
                 "annual_non_depreciable_capital": np.array(
@@ -205,11 +211,11 @@ class DummyDCF:
                     "salvage": 48758.79946567656,
                     "decommissioning": 45427.4529183322,
                     "working_capital_reserve": 4924.708101634298,
-                    "interest": 76916.31210392262,
+                    "interest": 62498.780385352846,
                     "principal_payment": 161353.11262835842,
                     "depreciation_charge": 705126.1558786422,
                     "product_sales": 348261.90329598176,
-                    "revenue": 1471940.97916082,
+                    "revenue": 1457523.44744225,
                     "pre_depreciation_income": 968517.4675507309,
                     "taxable_income": 263391.3116720886,
                     "taxes": 67796.9236243956,
@@ -217,7 +223,7 @@ class DummyDCF:
                 },
                 "contributions": {
                     'Table Group': 'Total Cost of Product',
-                    'Total': Quantity(4.353749092037852, 'USD/kg'),
+                    'Total': Quantity(4.31110450470872, 'USD/kg'),
                     'Data': {
                         "Initial equity depreciable capital": Quantity(1.9886403026318826, 'USD/kg'),
                         "Non depreciable capital": Quantity(0.14789142885742612, 'USD/kg'),
@@ -227,7 +233,7 @@ class DummyDCF:
                         "Fixed operating costs": Quantity(0.8475924900513634, 'USD/kg'),
                         "Variable operating costs": Quantity(0.4237962450256817, 'USD/kg'),
                         "Working capital reserve": Quantity(0.014566442357128779, 'USD/kg'),
-                        "Interest": Quantity(0.22750526598985715, 'USD/kg'),
+                        "Interest": Quantity(0.1848606786607262, 'USD/kg'),
                         "Principal payment": Quantity(0.4772548475440227, 'USD/kg'),
                         "Taxes": Quantity(0.20053167813899309, 'USD/kg'),
                         }

@@ -1,6 +1,5 @@
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
-import pyH2A.Utilities.find_nearest as fn
 import numpy as np
 
 class Replacement_Plugin:
@@ -318,18 +317,19 @@ class Planned_Replacement:
 		'''Calculation of yearly replacement costs.
 
 		Replacement costs are billed annually, replacements which are performed at a non-integer rate 
-		are corrected using non_integer_correction.
+		are corrected using non_integer_correction. No costs are incurred if the replacement
+		frequency is equal to or longer than the plant life.
 		'''
 
 		replacement_frequency = int(np.ceil(dictionary['Frequency_Value'].unit['year']))
 		non_integer_correction = replacement_frequency / dictionary['Frequency_Value'].unit['year']
  
-		initial_replacement_year_idx = fn.find_nearest(plant_years_relative, replacement_frequency)[0]
-
 		self.cost = Quantity(dictionary['Cost_Value'].unit['USD'] 
 					   		 * non_integer_correction 
 							 * combined_inflator, 
 					'USD')
 
-		self.years = plant_years_relative[initial_replacement_year_idx:][0::replacement_frequency]
-		self.years_idx = fn.find_nearest(plant_years_relative, self.years)
+		is_operating_long_enough = plant_years_relative >= replacement_frequency
+		is_multiple_of_frequency = plant_years_relative % replacement_frequency == 0
+		self.years_idx = np.flatnonzero(is_operating_long_enough & is_multiple_of_frequency)
+		self.years = plant_years_relative[self.years_idx]

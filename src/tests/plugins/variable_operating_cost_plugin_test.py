@@ -139,9 +139,9 @@ class DummyDCF:
             "expected": {
                 "contributions": {
                     "Data": {
-                        "Dummy Left Other Variable Operating Cost Dummy Right": Quantity(15363.0, "USD"),
+                        "Dummy Left Other Variable Operating Cost Dummy Right": Quantity(18435.6, "USD"),
                     },
-                    "Total": Quantity(15363.0, "USD"),
+                    "Total": Quantity(18435.6, "USD"),
                     "Table Group": "Other Variable Operating Cost",
                 },
                 "utilities": Quantity(np.array([612000.0, 
@@ -155,10 +155,10 @@ class DummyDCF:
                                                 612000.0, 
                                                 612000.0]), 
                                         "USD"),
-                "other": Quantity(np.array(1500.), "USD"),
+                "other": Quantity(np.array(1800.), "USD"),
                 "annual_variable_operating_cost": Quantity(
-                    np.array([0., 0., 375462., 631905., 638040., 644175., 650310.,
-                              656445., 662580., 668715., 674850., 680985.]),
+                    np.array([0., 0., 375645.6, 632214., 638352., 644490., 650628.,
+                              656766., 662904., 669042., 675180., 681318.]),
                     "USD"),
             }
         }

@@ -51,7 +51,8 @@ class Variable_Operating_Cost_Plugin:
 	Variable Operating Costs > Utilities > Value : ndarray
 		Sum of inflation corrected utilities costs.
 	Variable Operating Costs > Other > Value : float
-		Sum of `Other Variable Operating Cost` entries.
+		Sum of `Other Variable Operating Cost` entries, multiplied by the chemical inflator
+		and corrected for the startup year offset.
 	Variable Operating Costs > Annual > Value : ndarray
 		Total variable operating cost for each year of the analysis, expanded to the full
 		analysis period (non-zero only from the start of operation onward), corrected for
@@ -253,7 +254,8 @@ class Variable_Operating_Cost_Plugin:
 						"dimension": "currency",
 					},
 					"optional": False,
-					"description": "Total variable operating costs for other variable operating costs."
+					"description": "Total other variable operating costs, multiplied by the chemical inflator "
+								   "and corrected for the startup year offset."
 				},
 				"Annual": {
 					"Value": {
@@ -340,11 +342,12 @@ class Variable_Operating_Cost_Plugin:
 		self.utilities = Quantity(self.utilities, 'USD')
 
 	def other_variable_costs(self):
-		'''
-		Applying inflation correct to summed other variable operating costs
+		'''Applying chemical inflator and inflation correction to summed other variable
+		operating costs.
 		'''
 		self.other = Quantity(
 						self.input_dict_resolved['Inflation']['Chemical inflator']['Value'].unit['-']
+						* self.input_dict_resolved['Inflation']['Inflation correction']['Value'].unit['-']
 						* self.input_dict_resolved['Other Variable Operating Cost']['Summed group total']['Value'].unit['USD'],
 					 'USD')
 
@@ -355,10 +358,11 @@ class Variable_Operating_Cost_Plugin:
 
 		other = self.input_dict_resolved['Other Variable Operating Cost']['Contributions']['Value']
 		chemical_inflator = self.input_dict_resolved['Inflation']['Chemical inflator']['Value'].unit['-']
+		inflation_correction = self.input_dict_resolved['Inflation']['Inflation correction']['Value'].unit['-']
 
 		data = {}
 		for table, yearly_cost in other['Data'].items():
-			yearly_cost_inflated = yearly_cost.unit['USD'] * chemical_inflator
+			yearly_cost_inflated = yearly_cost.unit['USD'] * chemical_inflator * inflation_correction
 			data[table] = Quantity(np.sum(yearly_cost_inflated * self.yearly_multiplier), 'USD')
 
 		self.contributions = {
