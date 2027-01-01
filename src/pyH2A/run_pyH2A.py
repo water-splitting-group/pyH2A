@@ -1,12 +1,21 @@
+from __future__ import annotations
+
 import sys
 import ast
-import os
+import logging
+from datetime import datetime, timezone
+from pathlib import Path
 from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
+from pyH2A.Utilities.IO.output_file import build_output, write_output
 from pyH2A.Utilities.input_modification import (convert_input_to_dictionary, 
 												execute_plugin, 
 												convert_dict_to_kwargs_dict, 
 												check_for_meta_module)
 
+from pyH2A.Utilities.logger import record_log
+
+
+logger = logging.getLogger(__name__)
 
 class pyH2A:
 	'''pyH2A class that performs discounted cash flow analysis and executes analysis modules.
@@ -18,7 +27,10 @@ class pyH2A:
 	output_directory : str
 		Path to output file.
 	print_info : bool, optional
-		Flag to control if detailed information during run of pyH2A is printed.
+		Flag to control if detailed information during run of pyH2A is printed and logged,
+		such as the values which plugins insert.
+	save_output : bool, optional
+		Flag to control if the output file is written to `output_directory`.
 
 	Returns
 	-------
@@ -35,26 +47,104 @@ class pyH2A:
 		attributes.
 	meta_modules : dict
 		Dictionary containing class instances of executes analysis modules.
+	model_inp : dict
+		`inp` of the base case. In contrast to `base_case`, it is also available
+		if the run fails.
+	log : list of dict
+		Messages which were logged during the run.
+	start : datetime.datetime
+		Time at which the run started.
+
+	Notes
+	-----
+	The output file is also written if the run fails after the input file was read.
+	It then contains the error and the state of the model at this point.
 	'''
 
-	def __init__(self, input_file, output_directory, print_info = False):
+	def __init__(self,
+				 input_file: str,
+				 output_directory: str,
+				 print_info: bool = False,
+				 save_output: bool = True) -> None:
 
+		self.start = datetime.now(timezone.utc)
 		self.input_file = input_file
-		self.file_name = os.path.basename(input_file).split('.')[0]
+		self.file_name = Path(input_file).stem
 		self.output_directory = output_directory
 		self.inp = convert_input_to_dictionary(self.input_file)
 
-		self.base_case = Discounted_Cash_Flow(self.input_file, print_info = print_info)
-
+		# The plugins change this dictionary, while the analysis modules need the original input.
+		self.model_inp = convert_input_to_dictionary(self.input_file)
+		self.base_case = None
 		self.meta_modules = {}
+
+		try:
+			with record_log(print_info) as self.log:
+				self.run_model(print_info)
+		except Exception as error:
+			if save_output:
+				self.save_output(error)
+			raise
+
+		if save_output:
+			self.save_output()
+
+	def run_model(self, print_info: bool) -> None:
+		'''Run the discounted cash flow analysis and the analysis modules.
+
+		Parameters
+		----------
+		print_info : bool
+			Flag to control if detailed information is printed.
+		'''
+
+		self.base_case = Discounted_Cash_Flow(self.model_inp, print_info = print_info)
 		self.meta_workflow(self.meta_modules)
 
 		# Print levelized cost of product for base case (if available, meaning that discounted cash flow analysis was performed)
 		try:
 			levelized_cost = self.base_case.inp['Dependent Variables']['Levelized cost']['Value']
-			print(f'Levelized cost of product (base case): {levelized_cost}')
+			logger.info('Levelized cost of product (base case): %s', levelized_cost)
 		except KeyError:
 			pass
+
+	def get_output(self, error: Exception | None = None) -> tuple[dict, dict]:
+		'''Get the content of the output file without writing it.
+
+		Parameters
+		----------
+		error : Exception or None, optional
+			Error which stopped the run.
+
+		Returns
+		-------
+		output : dict
+			Content of the JSON file, see `build_output()`.
+		arrays : dict
+			Large arrays, with their location as key.
+		'''
+
+		return build_output(
+			self.input_file,
+			self.start,
+			self.model_inp,
+			self.base_case,
+			self.meta_modules,
+			self.log,
+			error,
+		)
+
+	def save_output(self, error: Exception | None = None) -> None:
+		'''Write the output file and the array file to the output directory.
+
+		Parameters
+		----------
+		error : Exception or None, optional
+			Error which stopped the run.
+		'''
+
+		output, arrays = self.get_output(error)
+		write_output(output, arrays, self.output_directory, self.file_name)
 
 	def meta_workflow(self, meta_dict):
 		'''Meta modules (analysis modules) are identified and executed

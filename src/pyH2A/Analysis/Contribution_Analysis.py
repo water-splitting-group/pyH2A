@@ -231,6 +231,17 @@ class Contribution_Analysis:
             'Label': f'{name} / {unit}',
         }
 
+    def get_output(self) -> dict:
+        '''Get the results which are written to the output file.
+
+        Returns
+        -------
+        dict
+            Contributions, their total and the axis label.
+        '''
+
+        return self.contributions
+
     def contribution_plot(self,
                           ax: Axes | None = None,
                           figure_lean: bool = True,

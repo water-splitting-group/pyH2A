@@ -67,7 +67,7 @@ def test_development_distance_time(tmp_path: Path) -> None:
         'Linear model in 2060': analysis.linear_distance_model[-1],
         'Asymptotic model in 2060': analysis.asymptotic_distance_model[-1],
     }
-    figures = {path.name for path in tmp_path.iterdir()}
+    figures = {path.name for path in tmp_path.glob('*.png')}
 
     check_dicts(values, ground_truth)
     # The coefficients of the iterative fits agree within their tolerance.

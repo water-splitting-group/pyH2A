@@ -70,6 +70,8 @@ for entry in entries:
 return True
 ```
 
+- **Log instead of printing.** Use `logger = logging.getLogger(__name__)` at module level. Warnings about an input give its location with `extra = {'location': 'Table > Row > Column'}`. Insert varying values as arguments (`logger.warning('NPV: %s', npv)`), because repeated warnings are recognized by their template.
+
 ### Naming
 
 - **Use full words.** No single-letter or abbreviated variable names, even for mathematical quantities: `filtered_covariances`, not `P_f`; `lengthscale`, not `ell`. This includes loop variables.

@@ -216,7 +216,7 @@ def insert_flexible_middle_key_values(value_dict: dict,
                 plugin_name,
                 insert_path = insert_path,
                 path_key = path_key,
-                print_info = False,)
+                print_info = getattr(dcf_class, 'print_info', False),)
 
 def insert_value(top_key : str, 
                  middle_key : str, 
@@ -304,7 +304,7 @@ def insert_value(top_key : str,
            plugin_name,
            insert_path = insert_path,
            path_key = path_key,
-           print_info = False,)
+           print_info = getattr(dcf_class, 'print_info', False),)
 
 ## Top level inserter function
 def output_inserter_function(output_dict, 

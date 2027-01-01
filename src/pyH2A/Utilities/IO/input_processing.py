@@ -1,6 +1,7 @@
 
 from __future__ import annotations
 
+import logging
 import numpy as np
 import numbers
 
@@ -19,6 +20,8 @@ from pyH2A.Config.constants import (VALUE_KEY,
                                        PROCESSED_KEY,
                                        CELL_DELIMITER_OUTSIDE_BRACES,
                                        EMPTY_CELL_PLACEHOLDER)
+
+logger = logging.getLogger(__name__)
 
 def is_numerical(value: object) -> bool:
     '''Check if a value is a real number (including NumPy scalars) or an array.
@@ -187,7 +190,7 @@ def needs_no_processing(bottom_key: str) -> bool:
 
 def report_unused_inputs(dictionary: dict,
                          top_key: str) -> None:
-    '''Print a warning for each entry of a table which was not used.
+    '''Log a warning for each entry of a table which was not used.
 
     Columns which need no processing (see `needs_no_processing()`) and
     empty cells are not reported. Path columns are only reported if no
@@ -203,15 +206,24 @@ def report_unused_inputs(dictionary: dict,
 
     for middle_key, row in dictionary[top_key].items():
         for path_key in find_unused_path_columns(row):
-            print(f'Warning: "{top_key} > {middle_key} > {path_key}" is not used, '
-                  'since there is no value column with the matching name')
+            location = f'{top_key} > {middle_key} > {path_key}'
+            logger.warning(
+                '"%s" is not used, since there is no value column with the matching name',
+                location,
+                extra = {'location': location},
+            )
 
         for bottom_key, entry in row.items():
             if needs_no_processing(bottom_key) or is_empty_cell(entry):
                 continue
 
             if not is_processed(dictionary, top_key, middle_key, bottom_key):
-                print(f'Warning: "{top_key} > {middle_key} > {bottom_key}" has not been processed')
+                location = f'{top_key} > {middle_key} > {bottom_key}'
+                logger.warning(
+                    '"%s" has not been processed',
+                    location,
+                    extra = {'location': location},
+                )
 
 def identify_bottom_keys(row_dict,
                          return_paths=False,
