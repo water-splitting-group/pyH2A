@@ -43,10 +43,12 @@ def test_cash_flow_settings(input_file: str,
     [
         ('thermal_incomplete_construction_test.md', 'sum to 80.00%'),
         ('thermal_invalid_reference_year_test.md', 'Reference year > Value\' is 2024'),
+        ('thermal_invalid_plugin_order_test.md', 'Workflow > Replacement_Plugin > Position'),
     ],
     ids = [
         'Incomplete_Construction_Spending',
         'Reference_Year_Outside_Price_Indices',
+        'Consumables_After_Operating_Costs',
     ],
 )
 def test_invalid_settings(input_file: str,

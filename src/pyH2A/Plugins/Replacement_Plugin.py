@@ -301,7 +301,7 @@ class Replacement_Plugin:
 		self.calculate_unplanned_contributions()
 		self.calculate_unplanned_replacement()
 		self.calculate_total()
-		self.calculate_consumables()
+		self.calculate_consumables(dcf)
 		self.calculate_depreciation_charge()
 
 		output_inserter_function(self.output_dict, self, dcf, 'Replacement_Plugin') 
@@ -393,13 +393,28 @@ class Replacement_Plugin:
 		self.yearly_inflated = Quantity(yearly_inflated, 'USD')
 		self.contributions['Total'] = Quantity(np.sum(yearly_inflated), 'USD')
 
-	def calculate_consumables(self) -> None:
+	def calculate_consumables(self, dcf) -> None:
 		'''Calculate the yearly cost of consumables, which `Variable_Operating_Cost_Plugin` corrects
 		for inflation. If there are none, no variable operating cost is inserted.
+
+		Parameters
+		----------
+		dcf : Discounted_Cash_Flow
+			Model, to check which plugins have already run.
+
+		Raises
+		------
+		ValueError
+			If the variable operating costs have already been calculated.
 		'''
 
 		if not self.consumables:
 			return
+
+		# The cost of consumables would be missing from the levelized cost.
+		if 'Annual' in dcf.inp.get('Variable Operating Costs', {}):
+			raise ValueError("'Workflow > Replacement_Plugin > Position' has to be lower than the position of "
+							 "'Variable_Operating_Cost_Plugin', because consumables are variable operating costs.")
 
 		operation_years_relative = self.input_dict_resolved['Time']['Years']['Value']['Operation years relative'].unit['-']
 		yearly_cost = np.zeros(len(operation_years_relative))
