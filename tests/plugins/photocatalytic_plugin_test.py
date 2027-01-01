@@ -85,7 +85,7 @@ class DummyDCF:
                 "Lifetime": {
                     "Value": catalyst_lifetime, 
                     "Unit":"year"},
-                "Molar Weight": {
+                "Molar weight": {
                     "Value": molar_weight, 
                     "Unit":"g/mol"},
                 "Molar attenuation coefficient": {

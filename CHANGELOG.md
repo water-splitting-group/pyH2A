@@ -49,6 +49,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 
 ### Fixed
 
+- `Photocatalytic_Plugin` calculates the properties of homogeneous catalysts (TON, TOF, absorbance) again if `Molar weight` is specified. The levelized cost is not affected.
 - The multiplier of a value (path column) is only applied once if the value is read through several paths. Previously, it was applied again at every read, so that results of affected models change.
 - Analysis parameters accept a percentage which equals the base value except for rounding errors (e.g. `12.3%` for a base value of `0.123`).
 - `Replacement > Contributions` no longer includes unplanned replacement costs for the construction years. The levelized cost was not affected.
