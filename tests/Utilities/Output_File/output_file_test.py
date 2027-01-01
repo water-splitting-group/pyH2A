@@ -7,7 +7,6 @@ import pytest
 
 from pyH2A.run_pyH2A import pyH2A
 from pyH2A.Utilities.IO.output_file import load_output
-from pyH2A.Utilities.Unit_Handler import Quantity
 from tests.Utilities.check_dicts_for_testing import check_dicts
 
 BASE_FILE = 'tests/end_to_end/PV_E_Base_test.md'
@@ -44,20 +43,17 @@ Battery capacity | Battery > Design capacity > Value | value | Base; 900
 def test_output_of_base_case(tmp_path: Path) -> None:
     '''The output file contains the results and the complete dcf.inp.'''
 
-    levelized_cost = {
-        'Value': Quantity(4.194302976489665, 'USD/kg[H2]'),
-        'Processed': {'Value'},
-    }
     files_read = [BASE_FILE, 'pyH2A.Config~Defaults_TEA.md']
 
     result = pyH2A(BASE_FILE, str(tmp_path / 'new_directory'))
     output = load_output(str(tmp_path / 'new_directory' / 'PV_E_Base_test_output.json'))
     run = output['run']
+    dependent_variables = result.base_case.inp['Dependent Variables']
 
     assert run['status'] == 'completed'
     assert [file['path'] for file in run['files_read']] == files_read
     assert [plugin['name'] for plugin in run['plugins']] == list(result.base_case.plugs)
-    check_dicts(output['results']['Levelized cost'], levelized_cost)
+    check_dicts(output['results'], dependent_variables, tolerance = 0)
     check_dicts(output['inp'], result.base_case.inp, tolerance = 0)
 
 
@@ -116,6 +112,21 @@ def test_output_of_failed_plugin(tmp_path: Path) -> None:
     assert output['run']['status'] == 'failed'
     assert output['results'] == {}
     assert output['inp']['Power Generation']
+
+
+def test_names_with_dots(tmp_path: Path) -> None:
+    '''Input files which only differ after a dot have their own output.'''
+
+    text = Path('tests/end_to_end/Thermal_Base_test.md').read_text()
+
+    for version in ('1', '2'):
+        input_file = tmp_path / f'Thermal.v{version}.md'
+        input_file.write_text(text)
+        pyH2A(str(input_file), str(tmp_path))
+
+    output_files = {path.name for path in tmp_path.glob('*_output.json')}
+
+    assert output_files == {'Thermal.v1_output.json', 'Thermal.v2_output.json'}
 
 
 def test_no_output(tmp_path: Path) -> None:

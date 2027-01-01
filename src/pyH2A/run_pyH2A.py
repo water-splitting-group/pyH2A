@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import sys
 import ast
-import os
 from datetime import datetime, timezone
+from pathlib import Path
 from pyH2A.Discounted_Cash_Flow import Discounted_Cash_Flow
 from pyH2A.Utilities.IO.output_file import build_output, write_output
 from pyH2A.Utilities.input_modification import (convert_input_to_dictionary, 
@@ -63,7 +63,7 @@ class pyH2A:
 
 		self.start = datetime.now(timezone.utc)
 		self.input_file = input_file
-		self.file_name = os.path.basename(input_file).split('.')[0]
+		self.file_name = Path(input_file).stem
 		self.output_directory = output_directory
 		self.inp = convert_input_to_dictionary(self.input_file)
 

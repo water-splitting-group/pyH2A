@@ -51,6 +51,7 @@ User-visible changes to pyH2A. Versions follow [PEP 440](https://peps.python.org
 
 ### Fixed
 
+- Output files and figures are named after the full name of the input file, also if it contains a dot. Before, `Model.v1.md` and `Model.v2.md` overwrote the figures of each other.
 - The multiplier of a value (path column) is only applied once if the value is read through several paths. Previously, it was applied again at every read, so that results of affected models change.
 - Analysis parameters accept a percentage which equals the base value except for rounding errors (e.g. `12.3%` for a base value of `0.123`).
 - `Replacement > Contributions` no longer includes unplanned replacement costs for the construction years. The levelized cost was not affected.
