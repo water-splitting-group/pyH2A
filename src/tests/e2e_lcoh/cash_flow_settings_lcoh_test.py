@@ -8,9 +8,9 @@ from tests.Utilities.check_dicts_for_testing import check_dicts
 @pytest.mark.parametrize(
     'input_file, levelized_cost',
     [
-        ('Thermal/upper_level_files/thermal_three_year_construction_test.md', 3.324088339563744),
-        ('PV_E/upper_level_files/pv_e_short_plant_life_test.md', 6.114019372881751),
-        ('PEC/upper_level_files/pec_basis_year_test.md', 184.21363879554758),
+        ('Thermal/upper_level_files/thermal_three_year_construction_test.md', 3.3023686216126387),
+        ('PV_E/upper_level_files/pv_e_short_plant_life_test.md', 5.980457394554259),
+        ('PEC/upper_level_files/pec_basis_year_test.md', 184.00527885825713),
     ],
     ids = [
         'Three_Year_Construction',
@@ -63,5 +63,5 @@ def test_invalid_settings(input_file: str,
 if __name__ == '__main__':
     test_cash_flow_settings(
         'Thermal/upper_level_files/thermal_three_year_construction_test.md',
-        3.324088339563744,
+        3.3023686216126387,
     )

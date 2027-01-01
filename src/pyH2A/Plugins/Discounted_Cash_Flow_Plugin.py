@@ -636,15 +636,17 @@ class Discounted_Cash_Flow_Plugin:
 
     def calculate_debt_financing(self):
         '''Calculate constant debt financing. Debt is drawn as capital is spent during
-        construction, interest is paid on the outstanding debt, and the principal is repaid in
-        the last year.
+        construction. Interest is paid at the end of each year on the debt outstanding at its
+        start, so that no interest is paid in the year in which debt is drawn. The principal is
+        repaid in the last year.
         '''
 
         annual_debt = self.input_dict_resolved['Depreciable Capital Costs']['Annual debt']['Value'].unit['USD']
         outstanding_debt = np.cumsum(annual_debt)
+        debt_at_start_of_year = outstanding_debt - annual_debt
 
         self.debt_financed_capital = outstanding_debt[-1]
-        self.interest_per_year = outstanding_debt * self.fin['Interest rate on debt']['Value'].unit['-']
+        self.interest_per_year = debt_at_start_of_year * self.fin['Interest rate on debt']['Value'].unit['-']
 
         self.principal_payment = np.zeros_like(self.analysis_years_ones.unit['-'])
         self.principal_payment[-1] = self.debt_financed_capital
