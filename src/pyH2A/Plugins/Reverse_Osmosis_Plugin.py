@@ -1,5 +1,6 @@
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
+from pyH2A.Utilities.Flow import Flow, Material_Flow
 import numpy as np
 
 class Reverse_Osmosis_Plugin:
@@ -39,31 +40,9 @@ class Reverse_Osmosis_Plugin:
         self.functional_unit = dcf.functional_unit
 
         self.input_dict = {
-            "Technical Operating Parameters and Specifications": {
-                "Design output by year": {
-                    "Value": {
-                        "type": {np.ndarray},
-                        "bounds": (0, None),
-                    },
-                    "Unit": {
-                        "dimension": "mass",
-                    },
-                    "optional": False,
-                    "description": "Yearly output of hydrogen production (from water), ignoring capacity factor."
-                },
-        		"Operating capacity factor": { 
-        			"Value": {
-        				"type": {float, int},
-        				"bounds": (0, 1),
-                    },
-        			"Unit": {
-        				"dimension": "dimensionless",
-        			},
-        			"optional": False,
-        			"description": "Operating capacity factor value between 0 and 1 or percentage value."
-        		},	        
-            },
+            
             "Reverse Osmosis": {
+                "Required fresh water": {"Value": {"type": {Flow,}, "carrier": "material", "species": "H2O"}, "Unit": {"dimension": "mass / time"}, "optional": False},
                 "Power demand": {
                     "Value": {
                         "type": {int, float,},
@@ -113,22 +92,10 @@ class Reverse_Osmosis_Plugin:
         }
 
         self.output_dict = {
-            "Power Consumption": {
-                "Reverse osmosis consumption (yearly)": {
-                    "Value": {
-                        "inserted_value": "electricity_demand_by_year",
-                        "type": {np.ndarray,}, 
-                        "dimension": "energy",
-                    },
-                    "Type": {
-                        "inserted_value": "consumption_type",
-                        "type": {str,},
-                    },
-                    "description": "Electricity demand of reverse osmosis plant per year.",
-                    "optional": False,
-                },
-            },
+            
             "Reverse Osmosis": {
+                "Required electricity": {"Value": {"inserted_value": "required_electricity", "type": {Flow,}}, "optional": False},
+                "Output fresh water": {"Value": {"inserted_value": "output_water", "type": {Flow,}}, "optional": False},
                 "Capacity": {
                     "Value": {
                         "inserted_value": "maximum_sea_water_processing_flowrate",
@@ -163,22 +130,15 @@ class Reverse_Osmosis_Plugin:
         '''Calculation of electricity demand for reverse osmosis based on
         yearly amount of hydrogen production.
         '''
-        MOLAR_RATIO_WATER = 18.01528 / 2.016
         DENSITY_WATER_KG_PER_M3 = 997
+        table = self.input_dict_resolved['Reverse Osmosis']
+        water = table['Required fresh water']['Value']
+        self.output_water = water.with_rate(water.rate.unit['kg/s'])
 
-        output_per_year_kg_H2 = (self.input_dict_resolved['Technical Operating Parameters and Specifications']['Design output by year']['Value'].unit['kg'] 
-                                 * self.input_dict_resolved['Technical Operating Parameters and Specifications']['Operating capacity factor']['Value'].unit['-'])
-
-        fresh_water_demand_kg_by_year = output_per_year_kg_H2 * MOLAR_RATIO_WATER
-        fresh_water_demand_m3_by_year = fresh_water_demand_kg_by_year / DENSITY_WATER_KG_PER_M3
-
-        self.sea_water_demand_by_year = Quantity(fresh_water_demand_m3_by_year 
-                                                 / self.input_dict_resolved['Reverse Osmosis']['Recovery rate']['Value'].unit['-'], 
-                                        'm3')
-
-        electricity_demand_J_by_year = (self.sea_water_demand_by_year.unit['m3'] 
-                                        * self.input_dict_resolved['Reverse Osmosis']['Power demand']['Value'].unit['J/m3'])
-        self.electricity_demand_by_year = Quantity(electricity_demand_J_by_year, 'J')
+        sea_water = water.rate.unit['kg/s'] / DENSITY_WATER_KG_PER_M3 / table['Recovery rate']['Value'].unit['-']
+        power = sea_water * table['Power demand']['Value'].unit['J/m3']
+        self.required_electricity = Flow('electricity', Quantity(power, 'W'))
+        self.sea_water_demand_by_year = Quantity(sea_water.mean(axis = 1) * 365 * 86400, 'm3')
 
     def calculate_reverse_osmosis_scaling(self):
         '''

@@ -9,7 +9,7 @@ File A | src/tests/end_to_end/PV_E_Base_test.md
 
 Name | Value | Unit | Type | Comment
 --- | --- | --- | ---
-Test consumer | 1 | kWh | on_demand | Reference value is 0.
+Test consumer | 1 | kWh_per_year | on_demand | Reference value is 0.
 
 # Grid Electricity
 

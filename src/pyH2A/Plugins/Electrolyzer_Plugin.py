@@ -1,7 +1,10 @@
 from pyH2A.Utilities.input_modification import hourly_to_daily_power
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
+from pyH2A.Utilities.Flow import Flow, Material_Flow
 import numpy as np
+
+MOLAR_RATIO_WATER = 18.01528 / 2.016
 
 class Electrolyzer_Plugin:
     '''Simulation of hydrogen production using electrolysis.
@@ -72,6 +75,7 @@ class Electrolyzer_Plugin:
                 }, 
             },    
             "Electrolyzer": {
+                "Input electricity": {"Value": {"type": {Flow,}, "carrier": "electricity"}, "Unit": {"dimension": "power"}, "optional": False},
                 "Nominal power": {
                     "Value": {
                         "type": {int,float,},
@@ -140,19 +144,7 @@ class Electrolyzer_Plugin:
                     "description": "Operating time before stack replacement of electrolyzer is required."
                 },
             },
-            "Power Generation": {
-                "Available energy (hourly)": {
-                    "Value": {
-                        "type": {dict,},
-                        "bounds": (0, None),
-                    },
-                    "Unit": {
-                        "dimension": "energy",
-                    },
-                    "optional": False,
-                    "description": "Available energy, hourly basis, dictionary of years in (energy)."
-                },
-            },
+            
         }
 
         self.output_dict = {
@@ -176,15 +168,9 @@ class Electrolyzer_Plugin:
                     "optional": False,
                     "description": "Yearly operation data of electrolyzer: year, H2 produced, duration of operation."
                 },
-                "H2 production (yearly)": {
-                    "Value": {
-                        "inserted_value": "h2_production",
-                        "type": {np.ndarray,},
-                        "dimension": "mass",
-                    },
-                    "optional": False,
-                    "description": "Yearly hydrogen production."
-                },
+                "Output hydrogen": {"Value": {"inserted_value": "output_hydrogen", "type": {Flow,}}, "optional": False},
+                "Unused electricity": {"Value": {"inserted_value": "unused_electricity", "type": {Flow,}}, "optional": False},
+                "Required water": {"Value": {"inserted_value": "required_water", "type": {Flow,}}, "optional": False},
                 "Actual stack replacement time": {
                     "Value": {
                         "inserted_value": "replacement_frequency",
@@ -213,26 +199,7 @@ class Electrolyzer_Plugin:
                     "description": "Number of electrolyzer stacks required for the system, whole lifetime."
                 },
             },
-            "Power Generation": {
-                "Available energy (hourly)": {
-                    "Value": {
-                        "inserted_value": "yearly_data_unused_energy",
-                        "type": {dict,},
-                        "dimension": "energy",
-                    },
-                    "optional": False,
-                    "description": "Available energy (hourly) after subtracting power consumed by electrolyzer. (dictionary of years)."
-                },
-                "Available energy (daily)": {
-                    "Value": {
-                        "inserted_value": "yearly_data_unused_energy_daily",
-                        "type": {dict,},
-                        "dimension": "energy",
-                    },
-                    "optional": False,
-                    "description": "Available energy (daily) after subtracting power consumed by electrolyzer. (dictionary of years)."
-                },
-            },
+            
         }
 
     def _run(self, dcf):
@@ -256,56 +223,33 @@ class Electrolyzer_Plugin:
         H2 production is calculated.
         '''
 
-        energy_generation_yearly_data = self.input_dict_resolved['Power Generation']['Available energy (hourly)']['Value']
+        electrolyzer = self.input_dict_resolved['Electrolyzer']
+        years = self.input_dict_resolved['Time']['Years']['Value']['Operation years relative'].unit['-']
+        available = electrolyzer['Input electricity']['Value']
 
-        yearly_data_year = []
-        yearly_data_production = []
-        yearly_data_duration = []
-        yearly_data_unused_energy = {}
-        yearly_data_unused_energy_daily = {}
+        demand, increase = calculate_electrolyzer_power_demand(
+            electrolyzer['Power requirement increase per year']['Value'].unit['-'],
+            electrolyzer['Nominal power']['Value'].unit['W'],
+            years[:, np.newaxis],
+        )
+        consumed = np.minimum(available.rate.unit['W'], demand)
+        is_running = consumed / demand > electrolyzer['Minimum capacity']['Value'].unit['-']
+        consumed = consumed * is_running
+        hydrogen = calculate_hydrogen_production(
+            consumed,
+            electrolyzer['Hydrogen yield per unit energy']['Value'].unit['kg/J'],
+            increase,
+        )
 
-        for year in self.input_dict_resolved['Time']['Years']['Value']['Operation years relative'].unit['-']:
+        self.output_hydrogen = Material_Flow(
+            'material', Quantity(hydrogen, 'kg/s'), composition = {'H2': 1.}, phase = 'V')
+        self.required_water = Material_Flow(
+            'material', Quantity(hydrogen * MOLAR_RATIO_WATER, 'kg/s'), composition = {'H2O': 1.})
+        self.unused_electricity = available.with_rate(available.rate.unit['W'] - consumed)
 
-            energy_generation = energy_generation_yearly_data[year].unit['J']
-
-            electrolyzer_power_demand, power_increase_ratio = calculate_electrolyzer_power_demand(
-                              self.input_dict_resolved['Electrolyzer']['Power requirement increase per year']['Value'].unit['-'],
-                              self.input_dict_resolved['Electrolyzer']['Nominal power']['Value'].unit['W'],
-                              year) # returns: power (Watt), dimensionless
-
-            electrolyzer_energy_demand = 3600*electrolyzer_power_demand # integrate the power over 1 hour, since we ultimately think in terms of energy involved in each 1-hour slot
-            electrolyzer_energy_consumption = np.minimum(energy_generation, electrolyzer_energy_demand)
-
-            threshold = self.input_dict_resolved['Electrolyzer']['Minimum capacity']['Value'].unit['-']
-            electrolyzer_capacity = electrolyzer_energy_consumption / electrolyzer_energy_demand
-            electrolyzer_capacity[electrolyzer_capacity > threshold] = 1
-            electrolyzer_capacity[electrolyzer_capacity <= threshold] = 0
-
-            electrolyzer_energy_consumption *= electrolyzer_capacity
-
-            h2_produced = calculate_hydrogen_production(
-                                electrolyzer_energy_consumption,
-                                self.input_dict_resolved['Electrolyzer']['Hydrogen yield per unit energy']['Value'].unit['kg/J'],
-                                power_increase_ratio) # returns an array of kg of H2 produced during each hour
-            
-            yearly_data_year.append(year)
-            yearly_data_production.append(np.sum(h2_produced))
-            yearly_data_duration.append(np.sum(electrolyzer_capacity))
-
-
-            # Calculation of unused energy
-            unused_energy = energy_generation - electrolyzer_energy_consumption
-            yearly_data_unused_energy[year] = Quantity(unused_energy, 'J')
-            yearly_data_unused_energy_daily[year] = Quantity(hourly_to_daily_power(unused_energy), 'J')
-
-        self.yearly_data_year = Quantity(np.asarray(yearly_data_year), '-')
-        self.yearly_data_production = Quantity(np.asarray(yearly_data_production), 'kg')
-        self.yearly_data_duration = Quantity(np.asarray(yearly_data_duration), 'h')
-
-        self.h2_production = self.yearly_data_production
-        
-        self.yearly_data_unused_energy = yearly_data_unused_energy
-        self.yearly_data_unused_energy_daily = yearly_data_unused_energy_daily
+        self.yearly_data_year = Quantity(years, '-')
+        self.yearly_data_production = Quantity(hydrogen.sum(axis = 1) * 3600, 'kg')
+        self.yearly_data_duration = Quantity(is_running.sum(axis = 1) * 1., 'h')
 
 def calculate_electrolyzer_power_demand(power_requirement_increase, nominal_power, year):
     '''Calculation of yearly increase in electrolyzer power demand.

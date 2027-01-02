@@ -1,5 +1,8 @@
 from pyH2A.Utilities.input_modification import insert
 from pyH2A.Utilities.check_functions import check_type, check_dimension
+from dataclasses import replace
+
+from pyH2A.Utilities.Flow import Flow
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 from pyH2A.Utilities.constants import (WILDCARD_MARKER,
                                        OPTIONAL_KEY,
@@ -73,6 +76,23 @@ def _retrieve_value_to_be_inserted(inserted_value,
         raise TypeError(f"Inserted value for '{bottom_key} > {middle_key} > {top_key}' "
                         f"must be either a Quantity object or a string indicating a"
                         f"plugin class attribute, but got value of type '{type(inserted_value)}' instead")
+
+def _insert_flow(flow, dcf_class, top_key, middle_key, plugin_name):
+    '''Insert a flow and its key figures, which other tables can refer to.'''
+
+    years = len(dcf_class.inp['Time']['Years']['Value']['Operation years relative'].unit['-'])
+    amount_unit = {'W': 'J', 'J / s': 'J', 'kg / s': 'kg'}[flow.rate.base_unit]
+    yearly = flow.yearly_amount(years)
+
+    columns = {
+        'Value': replace(flow, source = f'{top_key} > {middle_key}', share = 1.),
+        'Yearly': Quantity(yearly, amount_unit),
+        'Total': Quantity(float(yearly.sum()), amount_unit),
+        'Peak': Quantity(float(flow.rate.base_value.max()), flow.rate.base_unit),
+    }
+
+    for bottom_key, value in columns.items():
+        insert(dcf_class, top_key, middle_key, bottom_key, value, plugin_name, print_info = False)
 
 def _perform_checks_on_value_to_be_inserted(value_to_be_inserted,
                                             value_dict,
@@ -274,6 +294,10 @@ def insert_value(top_key : str,
                                                           optional)
 
     if value_to_be_inserted is None:
+        return
+
+    if isinstance(value_to_be_inserted, Flow):
+        _insert_flow(value_to_be_inserted, dcf_class, top_key, middle_key, plugin_name)
         return
 
     # Detecting if the middle_key is a wildcard marker, 

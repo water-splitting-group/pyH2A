@@ -5,6 +5,7 @@ import re
 import numpy as np
 import numbers
 
+from pyH2A.Utilities.Flow import Flow
 from pyH2A.Utilities.Unit_Handler import Quantity
 from pyH2A.Utilities.input_modification import parse_parameter, num, insert, Inp_Wrapper
 from pyH2A.Utilities.constants import (VALUE_KEY, 
@@ -351,7 +352,7 @@ def process_path(dictionary,
 
     # If retrieved target value is dict or str, it is returned as is (after checking that 
     # in its path it was correctly specified as dimensionless (unit "-")
-    if isinstance(target_value, (dict, str)):
+    if isinstance(target_value, (dict, str, Flow)):
         assert unit == '-', f'Unexpected unit "{unit}" for non-numerical value at path "{path}" (at "{top_key} > {middle_key} > {bottom_key}"). Expected unit to be "-".'
         return target_value
 
@@ -455,7 +456,7 @@ def process_cell(dictionary,
         raise KeyError(f'Value at "{top_key} > {middle_key} > {bottom_key}" could not be retrieved.')
 
     # If value is already a valid type, simply return it
-    if is_numerical(cell_value) or isinstance(cell_value, (dict, Quantity)):
+    if is_numerical(cell_value) or isinstance(cell_value, (dict, Quantity, Flow)):
         return cell_value
 
     elif isinstance(cell_value, str):
@@ -513,6 +514,14 @@ def process_input(dictionary,
     # If value is a Quantity, dict or str, it cannot be multiplied, thus no further processing is needed
     elif isinstance(value, (Quantity, dict, str)):
         pass
+
+    # A multiplier takes a share of a flow
+    elif isinstance(value, Flow):
+        path_key = get_path_key(bottom_key)
+        if path_key in dictionary[top_key][middle_key]:
+            multiplier = process_cell(dictionary, top_key, middle_key, path_key)
+            if is_numerical(multiplier):
+                value = value.take_share(multiplier)
 
     # If value is numerical (float, int, np.ndarray), 
     # it can be multiplied with a multiplier retrieved from its path column (if it exists)

@@ -1,9 +1,12 @@
 import pprint as pp
 
+import numpy as np
+
 from pyH2A.Utilities.check_functions import (check_type, 
                                              check_if_in_options, 
                                              check_dimension, 
                                              check_bounds)
+from pyH2A.Utilities.Flow import Flow, Material_Flow
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
 from pyH2A.Utilities.input_modification import (sum_table_quantity, 
                                                 sum_all_tables_quantity, 
@@ -212,6 +215,49 @@ def _create_quantity_and_validate(value_retrieved,
             f"Unsupported type '{type(value_retrieved)}' when trying to resolve quantity value."
         )
 
+def _claim_share(flow, location, dcf_class):
+    '''Record that `location` uses a flow, so that no flow is used twice.'''
+
+    if not flow.source:
+        return
+
+    claims = dcf_class.__dict__.setdefault('flow_claims', {}).setdefault(flow.source, {})
+    claims[location] = flow.share
+
+    if sum(claims.values()) > 1 + 1e-9:
+        raise ValueError(f"'{flow.source}' is used more than once: {claims}. Connect the next "
+                         "plugin to the unused flow of the previous one, or take shares.")
+
+def _resolve_flow(value, unit, value_specification, unit_specification, location, dcf_class):
+    '''Check a linked flow, or create a constant flow from a number.'''
+
+    carrier = value_specification['carrier']
+
+    if is_numerical(value):
+        rate = Quantity(np.atleast_2d(np.asarray(value, dtype = float)), unit)
+        if carrier == 'material':
+            composition = {value_specification['species']: 1.}
+            value = Material_Flow(carrier, rate, composition = composition)
+        else:
+            value = Flow(carrier, rate)
+
+    if not isinstance(value, Flow):
+        raise TypeError(f"'{location}': expected a flow, but got '{value}'.")
+
+    if carrier not in (value.carrier, 'any'):
+        raise ValueError(f"'{location}': expected '{carrier}', but got '{value.carrier}' "
+                         f"from '{value.source}'.")
+
+    species = value_specification.get('species')
+    if species is not None and species not in value.composition:
+        raise ValueError(f"'{location}': expected '{species}', but '{value.source}' "
+                         f"contains {sorted(value.composition)}.")
+
+    check_dimension(*location.split(' > '), value.rate, unit_specification[DIMENSION_KEY])
+    _claim_share(value, location, dcf_class)
+
+    return value
+
 ## Value-level (bottom_key) resolver functions
 
 def value_resolver_function(top_key, 
@@ -269,11 +315,14 @@ def value_resolver_function(top_key,
     
     # Always check if the value is of the expected type
     # 'TYPE_KEY' must be present in value_specification
+    allowed_types = value_specification[TYPE_KEY]
+    if 'carrier' in value_specification:
+        allowed_types = allowed_types | {int, float}
     check_type(top_key, 
                middle_key, 
                bottom_key, 
                base_value, 
-               value_specification[TYPE_KEY])
+               allowed_types)
 
     # Optionally check if the value is within expected options (for categorical values)
     if OPTIONS_KEY in value_specification:
@@ -326,7 +375,15 @@ def value_with_unit_resolver_function(top_key,
                                                                    bottom_key_group[0], 
                                                                    row_dict, 
                                                                    dcf_class)
-    
+
+    if 'carrier' in value_specification:
+        return _resolve_flow(value_retrieved,
+                             dcf_class.inp[top_key][middle_key].get(bottom_key_group[1]),
+                             value_specification,
+                             row_dict[bottom_key_group[1]],
+                             f'{top_key} > {middle_key} > {bottom_key_group[0]}',
+                             dcf_class)
+
     # If retrieved value is already a Quantity, checks are performed based on specifications 
     # and the original Quantity object is returned 
     if isinstance(value_retrieved, Quantity):

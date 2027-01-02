@@ -1,6 +1,7 @@
 from pyH2A.Utilities.input_modification import read_textfile, hourly_to_daily_power
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
+from pyH2A.Utilities.Flow import Flow
 import numpy as np
 
 class Photovoltaic_Plugin:
@@ -112,6 +113,7 @@ class Photovoltaic_Plugin:
 
 		self.output_dict = {
 			"Photovoltaic": {
+				"Output electricity": {"Value": {"inserted_value": "output_electricity", "type": {Flow,}}, "optional": False},
 				"Module area": {
 					"Value": {
 						"inserted_value": "area",
@@ -122,44 +124,7 @@ class Photovoltaic_Plugin:
 					"optional": False,
 				},
 			},
-			"Power Generation": {
-				"PV hourly power generation": {
-					"Value": {
-						"inserted_value": "electric_energy_generation_yearly_data",
-						"type": {dict,},
-						"dimension": "energy",
-					},
-					"description": "Hourly power generation of PV array (dictionary of years).",
-					"optional": False,
-				},
-				"PV yearly power generation": {
-					"Value": {
-						"inserted_value": "electric_energy_generation_yearly_array",
-						"type": {np.ndarray,},
-						"dimension": "energy",
-					},
-					"description": "Yearly power generation of PV array (array).",
-					"optional": False,
-				},
-				"Available energy (hourly)": {
-					"Value": {
-						"inserted_value": "electric_energy_generation_yearly_data",
-						"type": {dict,},
-						"dimension": "energy",
-					},
-					"description": "Available energy, hourly basis, dictionary of years.",
-					"optional": False,
-				},
-				"Available energy (daily)": {
-					"Value": {
-						"inserted_value": "electric_energy_generation_yearly_data_daily_energy",
-						"type": {dict,},
-						"dimension": "energy",
-					},
-					"description": "Available energy, daily basis, dictionary of years.",
-					"optional": False,
-				},
-			},
+			
 			"Non-Depreciable Capital Costs": {
 				"Land required": {
 					"Value": {
@@ -201,27 +166,12 @@ class Photovoltaic_Plugin:
 		else:
 			data = self.input_dict_resolved['Irradiation Used']['Data']['Value'].unit['J/m2']
 
-		yearly_data = {}
-		yearly_data_daily_energy = {}
-		yearly_energy_generation = []
-
-		for year in self.input_dict_resolved['Time']['Years']['Value']['Operation years relative'].unit['-']:
-			data_loss_corrected = self.calculate_photovoltaic_loss_correction(data, year)
-
-			# Multiplying irradiance data (J/m2) by nominal power in kW 
-			# to obtain electrical energy generated in J, since peak irradiance is 1 kW/m2
-			# (which is used to define nominal power
-			# nominal power is essentially just the 1/m2 multiplier, to convert J/m2 to J
-			electric_energy_generation = (data_loss_corrected  
-										  * self.input_dict_resolved['Photovoltaic']['Nominal power']['Value'].unit['kW'])
-
-			yearly_data[year] = Quantity(electric_energy_generation, 'J') 
-			yearly_data_daily_energy[year] = Quantity(hourly_to_daily_power(electric_energy_generation), 'J')			
-			yearly_energy_generation.append(electric_energy_generation.sum())
-
-		self.electric_energy_generation_yearly_data = yearly_data
-		self.electric_energy_generation_yearly_data_daily_energy = yearly_data_daily_energy
-		self.electric_energy_generation_yearly_array = Quantity(np.array(yearly_energy_generation), 'J')
+		years = self.input_dict_resolved['Time']['Years']['Value']['Operation years relative'].unit['-']
+		irradiance = data / 3600
+		loss = self.input_dict_resolved['Photovoltaic']['Power loss per year']['Value'].unit['-']
+		power = np.outer((1. - loss) ** years, irradiance)
+		power *= self.input_dict_resolved['Photovoltaic']['Nominal power']['Value'].unit['kW']
+		self.output_electricity = Flow('electricity', Quantity(power, 'W'))
 
 	def calculate_photovoltaic_loss_correction(self, data, year):
 		'''Calculation of yearly reduction in electricity production by PV array.

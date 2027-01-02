@@ -1,5 +1,6 @@
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
+from pyH2A.Utilities.Flow import Flow
 import numpy as np
 
 class Battery_Plugin:
@@ -57,20 +58,9 @@ class Battery_Plugin:
                     "description": "Dictionary containing all time-related quantities."
                 }, 
             },        
-            "Power Generation": {
-                "Available energy (daily)": {
-                    "Value": {
-                        "type": {dict,},
-                        "bounds": (0, None),
-                    },
-                    "Unit": {
-                        "dimension": "energy",
-                    },                    
-                    "optional": False,
-                    "description": " Available energy, daily basis, dictionary of years."
-                },                      
-            },
+            
             "Battery": {
+                "Input electricity": {"Value": {"type": {Flow,}, "carrier": "electricity"}, "Unit": {"dimension": "power"}, "optional": False},
                 "Design capacity": { 
                     "Value": {
                         "type": {int, float,},
@@ -142,6 +132,8 @@ class Battery_Plugin:
 
         self.output_dict = {
             "Battery": {
+                "Output electricity": {"Value": {"inserted_value": "output_electricity", "type": {Flow,}}, "optional": False},
+                "Unused electricity": {"Value": {"inserted_value": "unused_electricity", "type": {Flow,}}, "optional": False},
                 "Initial battery mass": {
                     "Value": {
                         "inserted_value": "battery_mass",
@@ -161,35 +153,7 @@ class Battery_Plugin:
                     "optional": True,
                 }
             },
-            "Power Generation": {
-                "Stored energy (daily)": {
-                    "Value": {
-                        "inserted_value": "yearly_recovered_energy",
-                        "type": {dict,},
-                        "dimension": "energy",
-                    },
-                    "description": "Energy stored in battery daily (dictionary of years)",
-                    "optional": False,
-                },
-                "Available energy (daily)": {
-                    "Value": {
-                        "inserted_value": "yearly_unstored_energy",
-                        "type": {dict,},
-                        "dimension": "energy",
-                    },
-                    "description": "Available energy, daily basis, dictionary of years - energy which has not been stored in battery",
-                    "optional": False,
-                },
-                "Available energy (hourly)": {
-                    "Value": {
-                        "inserted_value": Quantity(0, 'J'),
-                         "type": {float,},
-                         "dimension": "energy",
-                    },
-                    "description": "Available energy is set to zero, since available energy is now only in daily format.",
-                    "optional": False,
-                }
-            }
+            
         }
 
     def _run(self, dcf):
@@ -206,25 +170,16 @@ class Battery_Plugin:
         '''Using hourly energy generation data and electrolyzer parameters,
         H2 production is calculated.
         '''
-        available_energy_yearly = self.input_dict_resolved['Power Generation']['Available energy (daily)']['Value']
+        years = self.input_dict_resolved['Time']['Years']['Value']['Operation years relative'].unit['-']
+        available = self.input_dict_resolved['Battery']['Input electricity']['Value'].average_over(365)
+        capacity, _ = self.calculate_battery_capacity(years[:, np.newaxis])
 
-        self.yearly_recovered_energy = {}
-        self.yearly_unstored_energy = {}
+        stored = np.minimum(available.rate.unit['W'], capacity / 86400)
+        efficiency = self.input_dict_resolved['Battery']['Round trip efficiency']['Value'].unit['-']
 
-        for year in self.input_dict_resolved['Time']['Years']['Value']['Operation years relative'].unit['-']:
-            daily_available_energy = available_energy_yearly[year].unit['J'] # array of floats
+        self.output_electricity = available.with_rate(stored * efficiency)
+        self.unused_electricity = available.with_rate(available.rate.unit['W'] - stored)
 
-            capacity, capacity_decrease = self.calculate_battery_capacity(year) # floats
-
-            capacity *= np.ones(len(daily_available_energy))
-            daily_stored_energy = np.amin(np.c_[daily_available_energy, capacity], axis = 1)
-            daily_recovered_energy = daily_stored_energy * self.input_dict_resolved['Battery']['Round trip efficiency']['Value'].unit['-']
-
-            unstored_energy = daily_available_energy - daily_stored_energy
-
-            self.yearly_recovered_energy[year] = Quantity(daily_recovered_energy, 'J')
-            self.yearly_unstored_energy[year] = Quantity(unstored_energy, 'J')
- 
     def calculate_battery_capacity(self, year):
 
         capacity_decrease = (1. - self.input_dict_resolved['Battery']['Capacity loss per year']['Value'].unit['-'] ) ** year

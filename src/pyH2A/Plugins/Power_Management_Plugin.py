@@ -1,6 +1,7 @@
 from pyH2A.Utilities.input_modification import daily_to_yearly_power_quantity
 from pyH2A.Utilities.IO import input_resolver_function, output_inserter_function
 from pyH2A.Utilities.Unit_Handler.quantity import Quantity
+from pyH2A.Utilities.Flow import Flow
 import numpy as np
 
 class Power_Management_Plugin:
@@ -65,44 +66,19 @@ class Power_Management_Plugin:
                     "description": "Dictionary containing all time-related quantities."
                 }, 
             },        
-            "Power Generation": {
-                "Available energy (daily)": {
-                    "Value": {
-                        "type": {dict,},
-                        "bounds": (0, None),
-                    },
-                    "Unit": {
-                        "dimension": "energy",
-                    },
-                    "optional": True,
-                    "description": "Available energy on a daily basis, as a dictionary of years. "
-                                    "If not provided, it is assumed that no energy is available."
-                },
-                "Stored energy (daily)": {
-                    "Value": {
-                        "type": {dict,},
-                        "bounds": (0, None),
-                    },
-                    "Unit": {
-                        "dimension": "energy",
-                    },
-                    "optional": True,
-                    "description": "Stored energy on a daily basis as a dictionary of years. "
-                                    "If not provided, it is assumed that no stored energy is generated."
-                },
-            },
+            "Power Management": {"Flexible electricity": {"Value": {"type": {Flow,}, "carrier": "electricity"}, "Unit": {"dimension": "power"}, "optional": False}, "Stored electricity": {"Value": {"type": {Flow,}, "carrier": "electricity"}, "Unit": {"dimension": "power"}, "optional": False},},
             "Power Consumption": {
                 "<...>": {
                     "Value": {
-                        "type": {np.ndarray,float,int,},
-                        "bounds": (0, None),
+                        "type": {Flow,},
+                        "carrier": "electricity",
                     },
                     "Type": {
                         "type": {str,},
                         "options": {'flexible', 'on_demand'},
                     },
                     "Unit": {
-                        "dimension": "energy",
+                        "dimension": "power",
                     },
                     "optional": True,
                     "description": "Power consumption values for each year. Can be provided for multiple consumers, "
@@ -130,42 +106,7 @@ class Power_Management_Plugin:
         }
 
         self.output_dict = {
-            "Power Generation": {
-                "Available energy (yearly)": {
-                    "Value": {
-                        "inserted_value": "remaining_flexible",
-                        "type": {np.ndarray,}, 
-                        "dimension": "energy",
-                    },
-                    "optional": True,
-                    "description": "Remaining available energy, yearly basis.",
-                },
-                "Stored energy (yearly)": {
-                    "Value": {
-                        "inserted_value": "remaining_stored",
-                        "type": {np.ndarray,},
-                        "dimension": "energy",
-                    },
-                    "optional": True,
-                    "description": "Remaining stored energy, yearly basis.",
-                },
-                "Available energy (daily)": {
-                    "Value": {
-                        "inserted_value": Quantity(0, 'J'),
-                        "type": {float,},
-                        "dimension": "energy",
-                    },
-                    "description": "Remaining available energy, daily basis set to 0.",
-                },
-                "Stored energy (daily)": {
-                    "Value": {
-                        "inserted_value": Quantity(0, 'J'),
-                        "type": {float,},
-                        "dimension": "energy",
-                    },
-                    "description": "Remaining stored energy, daily basis set to 0.",
-                },
-            },
+            "Power Management": {"Unused electricity": {"Value": {"inserted_value": "unused_electricity", "type": {Flow,}}, "optional": False}, "Required grid electricity": {"Value": {"inserted_value": "grid_electricity", "type": {Flow,}}, "optional": False},},
             "Grid Electricity": {
                 "Used grid electricity (yearly)": {
                     "Value": {
@@ -205,23 +146,25 @@ class Power_Management_Plugin:
         is not available). In those cases they are set to zero. 
         '''
 
-        try:
-            flexible_available_energy_yearly = daily_to_yearly_power_quantity(
-                self.input_dict_resolved['Power Generation']['Available energy (daily)']['Value'])
-        except KeyError:
-            flexible_available_energy_yearly = np.zeros_like(self.input_dict_resolved['Time']['Years']['Value']['Operation years ones'].unit['-'])
+        number_of_years = len(self.input_dict_resolved['Time']['Years']['Value']['Operation years ones'].unit['-'])
+        supplies = self.input_dict_resolved['Power Management']
+        flexible_available_energy_yearly = Quantity(supplies['Flexible electricity']['Value'].yearly_amount(number_of_years), 'J')
+        stored_available_energy_yearly = Quantity(supplies['Stored electricity']['Value'].yearly_amount(number_of_years), 'J')
 
-        try:
-            stored_available_energy_yearly = daily_to_yearly_power_quantity(
-                self.input_dict_resolved['Power Generation']['Stored energy (daily)']['Value'])
-        except KeyError:
-            stored_available_energy_yearly = np.zeros_like(self.input_dict_resolved['Time']['Years']['Value']['Operation years ones'].unit['-'])
+        for consumer in self.input_dict_resolved['Power Consumption'].values():
+            consumer['Value'] = Quantity(consumer['Value'].yearly_amount(number_of_years), 'J')
 
         (self.total_unfulfilled, 
          self.remaining_flexible, 
          self.remaining_stored) = allocate_power(self.input_dict_resolved['Power Consumption'], 
                                                  flexible_available_energy_yearly, 
                                                  stored_available_energy_yearly)
+
+        def to_flow(energy):
+            return Flow('electricity', Quantity(energy[:, np.newaxis] / (365 * 86400), 'W'))
+
+        self.unused_electricity = to_flow(self.remaining_flexible.unit['J'] + self.remaining_stored.unit['J'])
+        self.grid_electricity = to_flow(self.total_unfulfilled.unit['J'])
 
     def calculate_electricity_cost(self):
 

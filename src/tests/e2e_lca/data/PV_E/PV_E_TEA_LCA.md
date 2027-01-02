@@ -8,6 +8,7 @@ Default TEA + LCA | pyH2A.Config~Defaults_TEA_LCA.md
 
 Name | Position 
 --- | --- 
+Flow_Mixer_Plugin | 206
 Hourly_Irradiation_Plugin | 201 |
 Photovoltaic_Plugin | 202 |
 Electrolyzer_Plugin | 203 |
@@ -50,7 +51,7 @@ Data | {Hourly Irradiation > Horizontal single axis tracking > Value, kWh/m2} | 
 
 Name | Value | Unit | Comment 
 --- | --- | --- | --- 
-Design output by year | {Electrolyzer > H2 production (yearly) > Value, kg} | kg[H2] | Hydrogen production by electrolyzer (direct and via stored power) is considered as design output by year
+Design output by year | {Flow Mixer - Hydrogen > Output > Yearly, kg} | kg[H2] | Hydrogen production by electrolyzer (direct and via stored power) is considered as design output by year
 Operating capacity factor | 100% | - | Set to 100%, operating capacity factor is considered during modelling of electrolyzer operation
 Fraction of output that reaches gate | 100% | -
 Plant modules | 1 | - | Modelling of 10 modules for calculation of staff cost to facilitate comparison with PEC and photocatalytic model
@@ -65,6 +66,7 @@ Capital spent in 1st year of construction | 100% | -
 
 Name | Value | Unit | Comment
 --- | --- | --- | --- 
+Input electricity | {Photovoltaic > Output electricity > Value, -} | kW
 Nominal power | 550 | MW | Scaled based on Palmer EES 2021
 Unit nominal power | 1 | MW | Nominal power of one unit
 Minimum capacity | 5% | - | Based on Palmer EES 2021
@@ -76,6 +78,7 @@ Replacement time | 80,000 | h | Based on Chang 2020, operating time after which 
 
 Name | Value | Unit | Comment
 --- | --- | --- | --- 
+Input electricity | {Battery > Output electricity > Value, -} | kW
 Fraction of stored power used for electrolysis | 95% | - | Additional electrolysis using stored power 
 
 # Photovoltaic
@@ -90,6 +93,7 @@ Efficiency | 20% | - | Only used for area calculation
 
 Name | Value | Unit | Comment
 --- | --- | --- | ---
+Input electricity | {Electrolyzer > Unused electricity > Value, -} | kW
 Design capacity | 1,500 | MWh | Full design capacity
 Energy density | 0.144 | kWh/kg | Li-Ion energy density
 Lifetime | 10 | year | Li-Ion Lifetime placeholder
@@ -101,6 +105,7 @@ Round trip efficiency | 100% | - | For lithium ion battery
 
 Name | Value | Unit | Comment
 --- | --- | --- | ---
+Required fresh water | {Flow Mixer - Water > Output > Value, -} | kg/s
 Power demand | 2.71 | kWh/m3 | based on Hausmann 2021 and Kim 2008 (this was chosen for a purity of < 10 ppm of disolved salts in the obtained water), kWh per m3 of sea water
 Average operating time fraction | 0.16666666666666666 | - | Assumption that reverse osmosis runs for 4 h/day, relevant for scaling of reverse osmosis plant
 Recovery rate | 40% | - | Fraction of fresh water obtained from given volume of sea water, based Palmer 2021 and Terlouw 2022
@@ -110,7 +115,8 @@ Device output | 170,500 | m3/day | Large water works purification system, only a
 
 Name | Value | Unit | Type
 --- | --- | --- | ---
-Test consumer | 0 | kWh | on_demand
+Reverse osmosis | {Reverse Osmosis > Required electricity > Value, -} | kW | flexible
+Test consumer | 0 | kWh_per_year | on_demand
 
 # Direct Capital Costs - Reverse Osmosis
 
@@ -207,3 +213,24 @@ Battery lifetime mass | {Battery > Lifetime battery mass > Value, kg} | kg | c34
 Name | Value | Unit | UUID
 --- | --- | --- | ---
 Number of reverse osmosis units | {Reverse Osmosis > Number of devices > Value, -} | - | 056a11ab-0a7a-38dd-a1d3-4058c2a8662d
+
+# Flow Mixer - Hydrogen
+
+Name | Value
+--- | ---
+Direct | {Electrolyzer > Output hydrogen > Value, -}
+Stored power | {Electrolysis Using Stored Power > Output hydrogen > Value, -}
+
+# Flow Mixer - Water
+
+Name | Value
+--- | ---
+Direct | {Electrolyzer > Required water > Value, -}
+Stored power | {Electrolysis Using Stored Power > Required water > Value, -}
+
+# Power Management
+
+Name | Value
+--- | ---
+Flexible electricity | {Battery > Unused electricity > Value, -}
+Stored electricity | {Electrolysis Using Stored Power > Unused electricity > Value, -}
